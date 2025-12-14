@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { Trophy, Flame, Zap, Medal, Calendar, Settings } from 'lucide-react';
+import { Trophy, Flame, Zap, Medal, Calendar, Settings, User, LogOut, Star, Award, Target, Sparkles } from 'lucide-react';
 import { useGame } from '@/contexts/GameContext';
 import { GameHeader } from '@/components/user/GameHeader';
 import { BottomTabBar } from '@/components/user/BottomTabBar';
@@ -7,12 +7,12 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 
 const BADGES = [
-  { id: '1', emoji: '🔥', name: 'Première flamme', description: '1 jour de série', earned: true },
-  { id: '2', emoji: '📚', name: 'Lecteur', description: '5 leçons terminées', earned: true },
-  { id: '3', emoji: '🏆', name: 'Champion', description: 'Top 3 du classement', earned: false },
-  { id: '4', emoji: '💎', name: 'Collectionneur', description: '100 gemmes', earned: false },
-  { id: '5', emoji: '🚀', name: 'Fusée', description: '10 jours de série', earned: false },
-  { id: '6', emoji: '🌟', name: 'Étoile', description: '1000 XP', earned: false },
+  { id: '1', icon: Flame, name: 'Première flamme', description: '1 jour de série', earned: true },
+  { id: '2', icon: Target, name: 'Lecteur', description: '5 leçons terminées', earned: true },
+  { id: '3', icon: Trophy, name: 'Champion', description: 'Top 3 du classement', earned: false },
+  { id: '4', icon: Sparkles, name: 'Collectionneur', description: '100 gemmes', earned: false },
+  { id: '5', icon: Zap, name: 'Fusée', description: '10 jours de série', earned: false },
+  { id: '6', icon: Star, name: 'Étoile', description: '1000 XP', earned: false },
 ];
 
 export default function ProfilePage() {
@@ -30,8 +30,8 @@ export default function ProfilePage() {
           animate={{ opacity: 1, scale: 1 }}
           className="text-center mb-6"
         >
-          <div className="w-24 h-24 bg-gradient-to-br from-primary to-emerald-400 rounded-full mx-auto mb-4 flex items-center justify-center text-4xl shadow-lg">
-            🧑‍🎓
+          <div className="w-24 h-24 bg-gradient-to-br from-primary to-emerald-400 rounded-full mx-auto mb-4 flex items-center justify-center shadow-lg">
+            <User className="w-12 h-12 text-white" />
           </div>
           <h1 className="text-xl font-bold text-foreground">
             {user?.email?.split('@')[0] || 'Apprenant'}
@@ -87,7 +87,7 @@ export default function ProfilePage() {
                     : 'bg-muted opacity-50 grayscale'
                 }`}
               >
-                <span className="text-2xl block mb-1">{badge.emoji}</span>
+                <badge.icon className={`w-6 h-6 mx-auto mb-1 ${badge.earned ? 'text-primary' : 'text-muted-foreground'}`} />
                 <p className="text-xs font-medium truncate">{badge.name}</p>
               </motion.div>
             ))}
@@ -113,7 +113,8 @@ export default function ProfilePage() {
             onClick={() => signOut()}
             className="w-full justify-start gap-3 py-6 rounded-2xl text-destructive hover:text-destructive"
           >
-            🚪 Se déconnecter
+            <LogOut className="w-5 h-5" />
+            Se déconnecter
           </Button>
         </motion.div>
       </div>

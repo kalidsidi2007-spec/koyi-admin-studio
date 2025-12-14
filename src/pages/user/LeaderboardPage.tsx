@@ -20,11 +20,11 @@ interface LeaderboardUser {
 }
 
 const LEAGUES = [
-  { name: 'Bronze', color: 'from-amber-600 to-amber-800', emoji: '🥉', minXp: 0 },
-  { name: 'Argent', color: 'from-gray-400 to-gray-600', emoji: '🥈', minXp: 1000 },
-  { name: 'Or', color: 'from-yellow-400 to-yellow-600', emoji: '🥇', minXp: 5000 },
-  { name: 'Émeraude', color: 'from-emerald-400 to-emerald-600', emoji: '💎', minXp: 15000 },
-  { name: 'Diamant', color: 'from-blue-400 to-purple-600', emoji: '👑', minXp: 30000 },
+  { name: 'Bronze', color: 'from-amber-600 to-amber-800', icon: Medal, minXp: 0 },
+  { name: 'Argent', color: 'from-gray-400 to-gray-600', icon: Medal, minXp: 1000 },
+  { name: 'Or', color: 'from-yellow-400 to-yellow-600', icon: Trophy, minXp: 5000 },
+  { name: 'Émeraude', color: 'from-emerald-400 to-emerald-600', icon: Trophy, minXp: 15000 },
+  { name: 'Diamant', color: 'from-blue-400 to-purple-600', icon: Crown, minXp: 30000 },
 ];
 
 export default function LeaderboardPage() {
@@ -112,8 +112,11 @@ export default function LeaderboardPage() {
           className="mx-4 mt-4 mb-6"
         >
           <div className={`bg-gradient-to-r ${getUserLeague(currentUser.xp_total || 0).color} rounded-2xl p-4 text-white relative overflow-hidden`}>
-            <div className="absolute top-0 right-0 opacity-20 text-8xl">
-              {getUserLeague(currentUser.xp_total || 0).emoji}
+            <div className="absolute top-2 right-2 opacity-20">
+              {(() => {
+                const LeagueIcon = getUserLeague(currentUser.xp_total || 0).icon;
+                return <LeagueIcon className="w-20 h-20" />;
+              })()}
             </div>
             <div className="flex items-center gap-4 relative z-10">
               <div className="bg-white/20 rounded-full p-1">
@@ -152,7 +155,7 @@ export default function LeaderboardPage() {
                   : 'bg-muted text-muted-foreground hover:bg-muted/80'
               }`}
             >
-              <span>{league.emoji}</span>
+              <league.icon className="h-4 w-4" />
               {league.name}
             </button>
           ))}

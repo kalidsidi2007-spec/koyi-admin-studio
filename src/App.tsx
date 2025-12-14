@@ -11,6 +11,7 @@ import NotFound from "./pages/NotFound";
 // User App Pages
 import UserLayout from "./pages/user/UserLayout";
 import HomePage from "./pages/user/HomePage";
+import LanguageSelectionPage from "./pages/user/LanguageSelectionPage";
 import CoursesPage from "./pages/user/CoursesPage";
 import LeaderboardPage from "./pages/user/LeaderboardPage";
 import CreationPage from "./pages/user/CreationPage";
@@ -35,7 +36,7 @@ const App = () => (
             
             {/* User App Routes */}
             <Route path="/app" element={<UserLayout />}>
-              <Route index element={<Navigate to="/app/home" replace />} />
+              <Route index element={<LanguageSelectionPage />} />
               <Route path="home" element={<HomePage />} />
               <Route path="courses" element={<CoursesPage />} />
               <Route path="leaderboard" element={<LeaderboardPage />} />

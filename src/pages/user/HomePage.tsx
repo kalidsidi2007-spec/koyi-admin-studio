@@ -6,21 +6,20 @@ import { Stairway } from '@/components/user/Stairway';
 
 export default function HomePage() {
   const navigate = useNavigate();
-  const [hasSelectedLanguage, setHasSelectedLanguage] = useState(false);
+  const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
     const sourceLang = localStorage.getItem('koyi_source_lang');
     const targetLang = localStorage.getItem('koyi_target_lang');
     
     if (!sourceLang || !targetLang) {
-      navigate('/app');
-      return;
+      navigate('/app', { replace: true });
+    } else {
+      setIsReady(true);
     }
-    
-    setHasSelectedLanguage(true);
-  }, [navigate]);
+  }, []);
 
-  if (!hasSelectedLanguage) {
+  if (!isReady) {
     return null;
   }
 
