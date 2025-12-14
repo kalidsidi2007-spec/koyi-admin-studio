@@ -21,6 +21,7 @@ export default function TimedModePage() {
   const [isFinished, setIsFinished] = useState(false);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
+  const [shuffledAnswers, setShuffledAnswers] = useState<string[]>([]);
 
   // Fetch random exercises
   const { data: exercises, isLoading } = useQuery({
@@ -237,8 +238,15 @@ export default function TimedModePage() {
   }
 
   const currentExercise = exercises[currentIndex];
-  const allAnswers = [currentExercise.correct_answer, ...(currentExercise.distractors || [])].sort(() => Math.random() - 0.5);
   const timeProgress = (timeLeft / TIME_LIMIT) * 100;
+  
+  // Shuffle answers only when question changes
+  useEffect(() => {
+    if (currentExercise) {
+      const answers = [currentExercise.correct_answer, ...(currentExercise.distractors || [])];
+      setShuffledAnswers(answers.sort(() => Math.random() - 0.5));
+    }
+  }, [currentIndex, currentExercise?.id]);
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-blue-50 to-background p-4">
@@ -281,7 +289,7 @@ export default function TimedModePage() {
       {/* Answers */}
       <div className="space-y-3">
         <AnimatePresence mode="wait">
-          {allAnswers.map((answer, idx) => {
+          {shuffledAnswers.map((answer, idx) => {
             const isSelected = selectedAnswer === answer;
             const isCorrectAnswer = answer === currentExercise.correct_answer;
             
