@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Swords, Users, Search, Send, Trophy, Clock, Plus, Play, Crown, Medal, Award } from 'lucide-react';
+import { ArrowLeft, Swords, Users, Search, Send, Trophy, Clock, Plus, Play, Crown, Medal, Award, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -447,6 +447,57 @@ export default function FriendChallengePage() {
 
           {/* 1v1 Friends Tab */}
           <TabsContent value="friends" className="space-y-4">
+            {/* My Pending Challenges Sent */}
+            {activeChallenges && activeChallenges.filter(c => c.status === 'pending' && c.challenger_id === user?.id).length > 0 && (
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="space-y-3"
+              >
+                <h3 className="font-semibold text-sm text-muted-foreground">DÉFIS EN ATTENTE D'ACCEPTATION</h3>
+                {activeChallenges
+                  .filter(c => c.status === 'pending' && c.challenger_id === user?.id)
+                  .map((challenge: any) => {
+                    const friendProfile = friends?.find(f => f.user_id === challenge.challenged_id);
+                    return (
+                      <motion.div
+                        key={challenge.id}
+                        initial={{ opacity: 0, x: -10 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        className="bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/20 dark:to-orange-950/20 border border-amber-200 dark:border-amber-800 rounded-2xl p-4"
+                      >
+                        <div className="flex items-center gap-4">
+                          <Avatar className="h-12 w-12 border-2 border-amber-300">
+                            <AvatarImage src={friendProfile?.avatar_url || undefined} />
+                            <AvatarFallback className="bg-amber-100 text-amber-600">
+                              {friendProfile?.display_name?.[0] || '?'}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div className="flex-1">
+                            <p className="font-bold">{friendProfile?.display_name || 'Anonyme'}</p>
+                            <div className="flex items-center gap-2 text-sm text-amber-600">
+                              <motion.div
+                                animate={{ rotate: 360 }}
+                                transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
+                              >
+                                <Clock className="w-4 h-4" />
+                              </motion.div>
+                              <span>En attente de réponse...</span>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2 px-3 py-1.5 bg-amber-100 dark:bg-amber-900/30 rounded-full">
+                            <Swords className="w-4 h-4 text-amber-600" />
+                            <span className="text-xs font-medium text-amber-700 dark:text-amber-400">
+                              {challenge.exercises_count} Q
+                            </span>
+                          </div>
+                        </div>
+                      </motion.div>
+                    );
+                  })}
+              </motion.div>
+            )}
+
             {/* Search */}
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
@@ -474,7 +525,13 @@ export default function FriendChallengePage() {
               ) : (
                 <AnimatePresence>
                   {filteredFriends.map((friend, index) => {
-                    const isPending = hasPendingChallenge(friend.user_id);
+                    const pendingStatus = hasPendingChallenge(friend.user_id);
+                    const myChallengeToFriend = activeChallenges?.find(c => 
+                      c.challenger_id === user?.id && c.challenged_id === friend.user_id && c.status === 'pending'
+                    );
+                    const friendChallengeToMe = activeChallenges?.find(c => 
+                      c.challenged_id === user?.id && c.challenger_id === friend.user_id && c.status === 'pending'
+                    );
                     
                     return (
                       <motion.div
@@ -498,11 +555,25 @@ export default function FriendChallengePage() {
                             </div>
                           </div>
                           
-                          {isPending ? (
-                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                              <Clock className="w-4 h-4" />
-                              <span>En attente</span>
+                          {myChallengeToFriend ? (
+                            <div className="flex items-center gap-2 text-sm text-amber-600 bg-amber-50 dark:bg-amber-950/30 px-3 py-1.5 rounded-full">
+                              <motion.div
+                                animate={{ rotate: 360 }}
+                                transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
+                              >
+                                <Clock className="w-4 h-4" />
+                              </motion.div>
+                              <span className="text-xs font-medium">En attente</span>
                             </div>
+                          ) : friendChallengeToMe ? (
+                            <Button 
+                              size="sm"
+                              className="bg-gradient-to-r from-green-500 to-emerald-500"
+                              onClick={() => acceptChallenge.mutate(friendChallengeToMe.id)}
+                            >
+                              <Check className="w-4 h-4 mr-1" />
+                              Accepter
+                            </Button>
                           ) : (
                             <Button 
                               size="sm"
