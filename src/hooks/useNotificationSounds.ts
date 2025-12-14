@@ -1,10 +1,34 @@
 import { useCallback } from 'react';
 
-// Generate notification sounds using Web Audio API
+// Vibration patterns (in milliseconds)
+const VIBRATION_PATTERNS = {
+  challenge: [200, 100, 200], // Short-pause-short for challenge
+  accept: [100, 50, 100, 50, 200], // Quick pulses then longer for accept
+  notification: [150], // Simple single vibration
+  error: [300, 100, 300], // Two longer vibrations for error
+};
+
+// Generate notification sounds using Web Audio API with vibration support
 export function useNotificationSounds() {
-  const playSound = useCallback((type: 'challenge' | 'accept' | 'notification') => {
+  const vibrate = useCallback((pattern: number[]) => {
+    try {
+      if ('vibrate' in navigator) {
+        navigator.vibrate(pattern);
+      }
+    } catch (error) {
+      // Vibration not supported or blocked
+      console.log('Vibration not supported');
+    }
+  }, []);
+
+  const playSound = useCallback((type: 'challenge' | 'accept' | 'notification' | 'error') => {
     try {
       const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+      
+      // Trigger vibration on mobile
+      if (VIBRATION_PATTERNS[type]) {
+        vibrate(VIBRATION_PATTERNS[type]);
+      }
       
       if (type === 'challenge') {
         // Epic challenge sound - rising arpeggio
@@ -48,6 +72,22 @@ export function useNotificationSounds() {
         oscillator2.start(audioContext.currentTime + 0.1);
         oscillator1.stop(audioContext.currentTime + 0.5);
         oscillator2.stop(audioContext.currentTime + 0.5);
+      } else if (type === 'error') {
+        // Error buzz sound
+        const oscillator = audioContext.createOscillator();
+        const gainNode = audioContext.createGain();
+        
+        oscillator.connect(gainNode);
+        gainNode.connect(audioContext.destination);
+        
+        oscillator.frequency.value = 200; // Low frequency
+        oscillator.type = 'sawtooth';
+        
+        gainNode.gain.setValueAtTime(0.15, audioContext.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+        
+        oscillator.start(audioContext.currentTime);
+        oscillator.stop(audioContext.currentTime + 0.3);
       } else {
         // Simple notification ping
         const oscillator = audioContext.createOscillator();
@@ -68,7 +108,7 @@ export function useNotificationSounds() {
     } catch (error) {
       console.log('Audio not supported');
     }
-  }, []);
+  }, [vibrate]);
 
-  return { playSound };
+  return { playSound, vibrate };
 }

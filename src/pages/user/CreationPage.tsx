@@ -263,22 +263,40 @@ export default function CreationPage() {
 
   const uploadAudio = async (lessonId: string, audioBlob: Blob) => {
     try {
+      // Check if blob has data
+      if (audioBlob.size === 0) {
+        toast.error('Aucun audio enregistré');
+        return;
+      }
+      
+      console.log('Uploading audio blob:', audioBlob.size, 'bytes, type:', audioBlob.type);
+      
       const fileName = `user-audio/${user?.id}/${Date.now()}.webm`;
-      const { error: uploadError } = await supabase.storage
+      const { data: uploadData, error: uploadError } = await supabase.storage
         .from('audio-files')
-        .upload(fileName, audioBlob);
+        .upload(fileName, audioBlob, {
+          contentType: 'audio/webm',
+          upsert: true
+        });
 
-      if (uploadError) throw uploadError;
+      if (uploadError) {
+        console.error('Upload error:', uploadError);
+        throw uploadError;
+      }
+      
+      console.log('Upload successful:', uploadData);
 
       const { data: { publicUrl } } = supabase.storage
         .from('audio-files')
         .getPublicUrl(fileName);
 
-      setLessons(lessons.map(l => l.id === lessonId ? { ...l, audio_url: publicUrl } : l));
+      console.log('Public URL:', publicUrl);
+
+      setLessons(prev => prev.map(l => l.id === lessonId ? { ...l, audio_url: publicUrl } : l));
       toast.success('Audio enregistré');
     } catch (error) {
       console.error('Error uploading audio:', error);
-      toast.error('Erreur lors de l\'upload');
+      toast.error('Erreur lors de l\'upload de l\'audio');
     }
   };
 
