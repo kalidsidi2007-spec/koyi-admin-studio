@@ -50,6 +50,131 @@ export type Database = {
         }
         Relationships: []
       }
+      course_favorites: {
+        Row: {
+          course_id: string
+          created_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          course_id: string
+          created_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          course_id?: string
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_favorites_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "user_created_courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      course_likes: {
+        Row: {
+          course_id: string
+          created_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          course_id: string
+          created_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          course_id?: string
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_likes_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "user_created_courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      course_ratings: {
+        Row: {
+          course_id: string
+          created_at: string
+          id: string
+          rating: number
+          user_id: string
+        }
+        Insert: {
+          course_id: string
+          created_at?: string
+          id?: string
+          rating: number
+          user_id: string
+        }
+        Update: {
+          course_id?: string
+          created_at?: string
+          id?: string
+          rating?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_ratings_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "user_created_courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      course_shares: {
+        Row: {
+          course_id: string
+          created_at: string
+          id: string
+          receiver_id: string
+          sender_id: string
+          status: string | null
+        }
+        Insert: {
+          course_id: string
+          created_at?: string
+          id?: string
+          receiver_id: string
+          sender_id: string
+          status?: string | null
+        }
+        Update: {
+          course_id?: string
+          created_at?: string
+          id?: string
+          receiver_id?: string
+          sender_id?: string
+          status?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_shares_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "user_created_courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       courses: {
         Row: {
           created_at: string | null
@@ -256,6 +381,122 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      user_created_courses: {
+        Row: {
+          average_rating: number | null
+          color: string | null
+          created_at: string
+          description: string | null
+          favorites_count: number | null
+          id: string
+          is_public: boolean | null
+          likes_count: number | null
+          source_language: string
+          target_language: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          average_rating?: number | null
+          color?: string | null
+          created_at?: string
+          description?: string | null
+          favorites_count?: number | null
+          id?: string
+          is_public?: boolean | null
+          likes_count?: number | null
+          source_language: string
+          target_language: string
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          average_rating?: number | null
+          color?: string | null
+          created_at?: string
+          description?: string | null
+          favorites_count?: number | null
+          id?: string
+          is_public?: boolean | null
+          likes_count?: number | null
+          source_language?: string
+          target_language?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_created_lessons: {
+        Row: {
+          audio_url: string | null
+          course_id: string
+          created_at: string
+          id: string
+          order_index: number | null
+          source_text: string
+          target_text: string
+          user_id: string
+        }
+        Insert: {
+          audio_url?: string | null
+          course_id: string
+          created_at?: string
+          id?: string
+          order_index?: number | null
+          source_text: string
+          target_text: string
+          user_id: string
+        }
+        Update: {
+          audio_url?: string | null
+          course_id?: string
+          created_at?: string
+          id?: string
+          order_index?: number | null
+          source_text?: string
+          target_text?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_created_lessons_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "user_created_courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_language_preferences: {
+        Row: {
+          created_at: string
+          id: string
+          source_language: string
+          target_language: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          source_language: string
+          target_language: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          source_language?: string
+          target_language?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       user_profiles: {
         Row: {
