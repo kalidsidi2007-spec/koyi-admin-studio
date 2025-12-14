@@ -4,6 +4,7 @@ import DashboardHome from './dashboard/DashboardHome';
 import CoursesList from './CoursesList';
 import CourseForm from './CourseForm';
 import LessonEditor from './LessonEditor';
+import AICoursGenerator from './AICoursGenerator';
 import GamificationEngine from './admin/GamificationEngine';
 import UsersManagement from './admin/UsersManagement';
 import LanguagesManagement from './admin/LanguagesManagement';
@@ -21,8 +22,10 @@ import {
   BarChart3,
   Settings,
   Plus,
+  Wand2,
 } from 'lucide-react';
 import { Button } from './ui/button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 
 const VIEW_TITLES: Record<ViewType, { title: string; icon: typeof LayoutDashboard }> = {
   dashboard: { title: 'Tableau de Bord', icon: LayoutDashboard },
@@ -42,6 +45,7 @@ export default function Dashboard() {
   const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);
   const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [courseTab, setCourseTab] = useState<'list' | 'manual' | 'ai'>('list');
 
   const handleEditLesson = (courseId: string, lessonId: string) => {
     setSelectedCourseId(courseId);
@@ -58,15 +62,37 @@ export default function Dashboard() {
         return <DashboardHome />;
       case 'courses':
         return (
-          <div className="space-y-4 animate-slide-in">
-            <div className="flex justify-between items-center">
-              <h2 className="text-xl font-semibold">Bibliothèque des Cours</h2>
-              <Button onClick={() => setCurrentView('new-course')} className="gap-2">
-                <Plus className="w-4 h-4" />
-                Nouveau Cours
-              </Button>
-            </div>
-            <CoursesList onEditLesson={handleEditLesson} />
+          <div className="space-y-6 animate-slide-in">
+            <Tabs value={courseTab} onValueChange={(v) => setCourseTab(v as any)}>
+              <div className="flex justify-between items-center">
+                <TabsList className="grid w-auto grid-cols-3">
+                  <TabsTrigger value="list" className="gap-2">
+                    <BookOpen className="w-4 h-4" />
+                    Cours
+                  </TabsTrigger>
+                  <TabsTrigger value="manual" className="gap-2">
+                    <Plus className="w-4 h-4" />
+                    Manuel
+                  </TabsTrigger>
+                  <TabsTrigger value="ai" className="gap-2">
+                    <Wand2 className="w-4 h-4" />
+                    IA
+                  </TabsTrigger>
+                </TabsList>
+              </div>
+
+              <TabsContent value="list" className="mt-6">
+                <CoursesList onEditLesson={handleEditLesson} />
+              </TabsContent>
+
+              <TabsContent value="manual" className="mt-6">
+                <CourseForm onSuccess={() => setCourseTab('list')} />
+              </TabsContent>
+
+              <TabsContent value="ai" className="mt-6">
+                <AICoursGenerator onSuccess={() => setCourseTab('list')} />
+              </TabsContent>
+            </Tabs>
           </div>
         );
       case 'new-course':

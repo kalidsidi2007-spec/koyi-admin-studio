@@ -1,0 +1,138 @@
+import { useState } from 'react';
+import { useGenerateCourse } from '@/hooks/useGenerateCourse';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { LANGUAGES, LEVELS, LanguageCode } from '@/types/database';
+import { Loader2, Sparkles, Wand2 } from 'lucide-react';
+
+type LevelType = typeof LEVELS[number];
+
+interface AICoursGeneratorProps {
+  onSuccess: () => void;
+}
+
+export default function AICoursGenerator({ onSuccess }: AICoursGeneratorProps) {
+  const [title, setTitle] = useState('');
+  const [languageCode, setLanguageCode] = useState<LanguageCode>('ha');
+  const [level, setLevel] = useState<LevelType>(LEVELS[0]);
+  const [contentText, setContentText] = useState('');
+
+  const { generateCourse, isGenerating } = useGenerateCourse();
+
+  const handleGenerate = async () => {
+    if (!title.trim() || !contentText.trim()) return;
+
+    const success = await generateCourse({
+      courseTitle: title,
+      languageCode,
+      level,
+      contentText,
+    });
+
+    if (success) {
+      setTitle('');
+      setContentText('');
+      onSuccess();
+    }
+  };
+
+  return (
+    <Card className="max-w-2xl mx-auto animate-fade-in border-primary/20 bg-gradient-to-br from-primary/5 to-accent/5">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Wand2 className="w-6 h-6 text-primary" />
+          Génération IA de Cours Complet
+        </CardTitle>
+        <p className="text-sm text-muted-foreground">
+          Collez un texte et l'IA créera automatiquement les leçons et exercices
+        </p>
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium mb-2">Titre du cours</label>
+            <Input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Ex: Les salutations en Hausa"
+              required
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium mb-2">Langue</label>
+              <select
+                value={languageCode}
+                onChange={(e) => setLanguageCode(e.target.value as LanguageCode)}
+                className="w-full h-11 rounded-2xl border-2 border-input bg-background px-4"
+              >
+                {Object.entries(LANGUAGES).map(([code, name]) => (
+                  <option key={code} value={code}>{name}</option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium mb-2">Niveau</label>
+              <select
+                value={level}
+                onChange={(e) => setLevel(e.target.value as LevelType)}
+                className="w-full h-11 rounded-2xl border-2 border-input bg-background px-4"
+              >
+                {LEVELS.map((l) => (
+                  <option key={l} value={l}>{l.charAt(0).toUpperCase() + l.slice(1)}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium mb-2">
+              Contenu source (vocabulaire, phrases, dialogues...)
+            </label>
+            <Textarea
+              value={contentText}
+              onChange={(e) => setContentText(e.target.value)}
+              placeholder="Collez ici le texte que l'IA analysera pour créer le cours...
+
+Exemple:
+Sannu = Bonjour
+Yauwa = Oui
+A'a = Non
+Nagode = Merci
+Ina kwana? = Comment vas-tu?
+Lafiya lau = Je vais bien"
+              rows={8}
+              className="resize-none"
+            />
+            <p className="text-xs text-muted-foreground mt-1">
+              L'IA analysera ce contenu et créera 3-5 leçons avec 3-5 exercices chacune
+            </p>
+          </div>
+
+          <Button 
+            onClick={handleGenerate} 
+            className="w-full" 
+            variant="gradient" 
+            disabled={isGenerating || !title.trim() || !contentText.trim()}
+          >
+            {isGenerating ? (
+              <>
+                <Loader2 className="animate-spin mr-2" />
+                Génération en cours...
+              </>
+            ) : (
+              <>
+                <Sparkles className="w-4 h-4 mr-2" />
+                Générer le cours complet avec l'IA
+              </>
+            )}
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

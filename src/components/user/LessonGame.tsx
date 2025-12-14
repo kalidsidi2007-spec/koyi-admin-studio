@@ -1,54 +1,28 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, useParams } from 'react-router-dom';
-import { X, Volume2 } from 'lucide-react';
+import { X, Volume2, Loader2 } from 'lucide-react';
 import { useGame } from '@/contexts/GameContext';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
+import { useUserExercises } from '@/hooks/useUserCourses';
 
 interface Exercise {
   id: string;
-  type: 'flashcard' | 'mcq' | 'matching' | 'reorder';
+  type: string;
   prompt: string;
-  correctAnswer: string;
-  options?: string[];
+  correct_answer: string;
+  distractors: string[] | null;
+  audio_url: string | null;
 }
-
-const MOCK_EXERCISES: Exercise[] = [
-  {
-    id: '1',
-    type: 'mcq',
-    prompt: 'Comment dit-on "Bonjour" en Hausa ?',
-    correctAnswer: 'Sannu',
-    options: ['Sannu', 'Yauwa', 'A\'a', 'Nagode'],
-  },
-  {
-    id: '2',
-    type: 'mcq',
-    prompt: 'Que signifie "Nagode" ?',
-    correctAnswer: 'Merci',
-    options: ['Bonjour', 'Au revoir', 'Merci', 'S\'il te plaît'],
-  },
-  {
-    id: '3',
-    type: 'flashcard',
-    prompt: 'Yauwa',
-    correctAnswer: 'Oui',
-  },
-  {
-    id: '4',
-    type: 'mcq',
-    prompt: 'Comment dit-on "Non" en Hausa ?',
-    correctAnswer: 'A\'a',
-    options: ['Sannu', 'Yauwa', 'A\'a', 'Nagode'],
-  },
-];
 
 export function LessonGame() {
   const { lessonId } = useParams();
   const navigate = useNavigate();
   const { lives, loseLife, addXP, completeLesson, incrementStreak } = useGame();
+
+  const { data: exercises, isLoading } = useUserExercises(lessonId || '');
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
@@ -57,14 +31,21 @@ export function LessonGame() {
   const [score, setScore] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
 
-  const exercise = MOCK_EXERCISES[currentIndex];
-  const progress = ((currentIndex + 1) / MOCK_EXERCISES.length) * 100;
+  const exercise = exercises?.[currentIndex];
+  const progress = exercises ? ((currentIndex + 1) / exercises.length) * 100 : 0;
+
+  // Build options from correct answer and distractors
+  const getOptions = (ex: Exercise): string[] => {
+    const options = [ex.correct_answer, ...(ex.distractors || [])];
+    // Shuffle options
+    return options.sort(() => Math.random() - 0.5);
+  };
 
   const handleAnswer = (answer: string) => {
-    if (showFeedback) return;
+    if (showFeedback || !exercise) return;
 
     setSelectedAnswer(answer);
-    const correct = answer === exercise.correctAnswer;
+    const correct = answer === exercise.correct_answer;
     setIsCorrect(correct);
 
     if (correct) {
@@ -77,7 +58,9 @@ export function LessonGame() {
   };
 
   const handleContinue = () => {
-    if (currentIndex + 1 >= MOCK_EXERCISES.length) {
+    if (!exercises) return;
+
+    if (currentIndex + 1 >= exercises.length) {
       // Lesson complete
       addXP(score);
       completeLesson(lessonId || '');
@@ -105,6 +88,36 @@ export function LessonGame() {
       navigate('/app/no-lives');
     }
   }, [lives, navigate]);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <Loader2 className="w-8 h-8 animate-spin text-primary mx-auto mb-4" />
+          <p className="text-muted-foreground">Chargement des exercices...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!exercises || exercises.length === 0) {
+    return (
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6">
+        <span className="text-6xl mb-4">📝</span>
+        <h2 className="text-xl font-bold mb-2">Aucun exercice</h2>
+        <p className="text-muted-foreground text-center mb-6">
+          Cette leçon n'a pas encore d'exercices.
+        </p>
+        <Button onClick={() => navigate('/app')}>Retour</Button>
+      </div>
+    );
+  }
+
+  if (!exercise) {
+    return null;
+  }
+
+  const options = getOptions(exercise);
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -137,6 +150,20 @@ export function LessonGame() {
                 {exercise.type === 'flashcard' ? 'Retournez la carte' : 'Choisissez la bonne réponse'}
               </p>
               <h2 className="text-2xl font-bold text-foreground">{exercise.prompt}</h2>
+              
+              {exercise.audio_url && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="mt-2"
+                  onClick={() => {
+                    const audio = new Audio(exercise.audio_url!);
+                    audio.play();
+                  }}
+                >
+                  <Volume2 className="w-6 h-6 text-primary" />
+                </Button>
+              )}
             </div>
 
             {/* Flashcard */}
@@ -160,17 +187,17 @@ export function LessonGame() {
                     transform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
                   }}
                 >
-                  {isFlipped ? exercise.correctAnswer : '👆 Touchez pour retourner'}
+                  {isFlipped ? exercise.correct_answer : '👆 Touchez pour retourner'}
                 </div>
               </motion.div>
             )}
 
             {/* MCQ Options */}
-            {exercise.type === 'mcq' && exercise.options && (
+            {(exercise.type === 'multiple_choice' || exercise.type === 'mcq') && (
               <div className="grid grid-cols-2 gap-3">
-                {exercise.options.map((option) => (
+                {options.map((option, idx) => (
                   <motion.button
-                    key={option}
+                    key={`${option}-${idx}`}
                     onClick={() => handleAnswer(option)}
                     disabled={showFeedback}
                     whileTap={{ scale: 0.95 }}
@@ -178,7 +205,7 @@ export function LessonGame() {
                       'p-4 rounded-2xl border-2 text-lg font-semibold transition-all',
                       selectedAnswer === option && isCorrect && 'bg-primary border-primary text-primary-foreground',
                       selectedAnswer === option && !isCorrect && 'bg-destructive border-destructive text-destructive-foreground animate-shake',
-                      showFeedback && option === exercise.correctAnswer && selectedAnswer !== option && 'border-primary bg-primary/10',
+                      showFeedback && option === exercise.correct_answer && selectedAnswer !== option && 'border-primary bg-primary/10',
                       !showFeedback && 'bg-card border-border hover:border-primary hover:bg-primary/5'
                     )}
                   >
@@ -215,7 +242,7 @@ export function LessonGame() {
                   </h3>
                   {!isCorrect && (
                     <p className="text-muted-foreground">
-                      La bonne réponse était : <strong>{exercise.correctAnswer}</strong>
+                      La bonne réponse était : <strong>{exercise.correct_answer}</strong>
                     </p>
                   )}
                 </div>
