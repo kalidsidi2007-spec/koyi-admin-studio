@@ -186,7 +186,7 @@ export default function ProfilePage() {
     },
   });
 
-  // Fetch friends
+  // Fetch friends using leaderboard_profiles for friend details
   const { data: friends } = useQuery({
     queryKey: ['friends', user?.id],
     queryFn: async () => {
@@ -198,12 +198,12 @@ export default function ProfilePage() {
       
       if (error) throw error;
       
-      // Fetch friend profiles
+      // Fetch friend profiles using leaderboard_profiles (publicly accessible)
       const friendIds = data?.map(f => f.user_id === user.id ? f.friend_id : f.user_id) || [];
       if (friendIds.length === 0) return [];
       
       const { data: profiles } = await supabase
-        .from('user_profiles')
+        .from('leaderboard_profiles')
         .select('*')
         .in('user_id', friendIds);
       

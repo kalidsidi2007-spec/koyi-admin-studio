@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { 
   Plus, Trash2, Mic, MicOff, Globe, Lock, Users, Share2, Star, Heart, 
   Bookmark, ChevronRight, X, Search, Send, BookOpen, Sparkles, 
-  Play, Filter, RefreshCw, MoreVertical, Edit, Eye
+  Play, Filter, RefreshCw, MoreVertical, Edit, Eye, GlobeLock
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -19,11 +19,13 @@ import { GameHeader } from '@/components/user/GameHeader';
 import { BottomTabBar } from '@/components/user/BottomTabBar';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import { CourseDetailModal } from '@/components/user/CourseDetailModal';
 import { 
   DropdownMenu, 
   DropdownMenuContent, 
   DropdownMenuItem, 
-  DropdownMenuTrigger 
+  DropdownMenuTrigger,
+  DropdownMenuSeparator
 } from '@/components/ui/dropdown-menu';
 
 interface Lesson {
@@ -46,6 +48,7 @@ interface Course {
   average_rating: number;
   user_id: string;
   created_at: string;
+  plays_count?: number;
 }
 
 const LANGUAGES = [
@@ -71,6 +74,10 @@ export default function CreationPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [languageFilter, setLanguageFilter] = useState<string>('all');
   const [showFilterModal, setShowFilterModal] = useState(false);
+
+  // Course detail modal
+  const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
+  const [showCourseDetail, setShowCourseDetail] = useState(false);
 
   // Creation modal
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -187,8 +194,9 @@ export default function CreationPage() {
 
   const fetchUsers = async () => {
     try {
+      // Use leaderboard_profiles which is publicly accessible
       const { data } = await supabase
-        .from('user_profiles')
+        .from('leaderboard_profiles')
         .select('*')
         .limit(50);
       setAllUsers(data || []);
@@ -407,6 +415,21 @@ export default function CreationPage() {
     }
   };
 
+  const toggleCourseVisibility = async (course: Course) => {
+    try {
+      const newVisibility = !course.is_public;
+      await supabase
+        .from('user_created_courses')
+        .update({ is_public: newVisibility })
+        .eq('id', course.id);
+      
+      toast.success(newVisibility ? 'Cours rendu public' : 'Cours rendu privé');
+      fetchCourses();
+    } catch (error) {
+      toast.error('Erreur lors de la modification');
+    }
+  };
+
   const handleLike = async (courseId: string) => {
     if (!user) return;
     try {
@@ -419,11 +442,22 @@ export default function CreationPage() {
 
       if (existing) {
         await supabase.from('course_likes').delete().eq('id', existing.id);
-        await supabase.from('user_created_courses').update({ 
-          likes_count: supabase.rpc as any 
-        }).eq('id', courseId);
+        // Decrement likes_count
+        const course = [...myCourses, ...publicCourses].find(c => c.id === courseId);
+        if (course) {
+          await supabase.from('user_created_courses').update({ 
+            likes_count: Math.max(0, (course.likes_count || 1) - 1)
+          }).eq('id', courseId);
+        }
       } else {
         await supabase.from('course_likes').insert({ course_id: courseId, user_id: user.id });
+        // Increment likes_count
+        const course = [...myCourses, ...publicCourses].find(c => c.id === courseId);
+        if (course) {
+          await supabase.from('user_created_courses').update({ 
+            likes_count: (course.likes_count || 0) + 1
+          }).eq('id', courseId);
+        }
       }
       fetchCourses();
     } catch (error) {
@@ -517,21 +551,35 @@ export default function CreationPage() {
     (u.display_name?.toLowerCase().includes(userSearchQuery.toLowerCase()) || false)
   );
 
+  const openCourseDetail = (course: Course) => {
+    setSelectedCourse(course);
+    setShowCourseDetail(true);
+  };
+
   const renderCourseCard = (course: Course, isOwner = false) => (
     <motion.div
       key={course.id}
-      initial={{ opacity: 0, scale: 0.95 }}
-      animate={{ opacity: 1, scale: 1 }}
-      whileHover={{ scale: 1.02 }}
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      whileHover={{ scale: 1.02, y: -2 }}
       whileTap={{ scale: 0.98 }}
-      className="bg-card border border-border rounded-2xl overflow-hidden shadow-soft cursor-pointer"
-      onClick={() => !isOwner && startCourse(course)}
+      transition={{ type: 'spring', stiffness: 300, damping: 25 }}
+      className="bg-card border border-border rounded-2xl overflow-hidden shadow-soft cursor-pointer group"
+      onClick={() => isOwner ? startCourse(course) : openCourseDetail(course)}
     >
-      <div className="h-2" style={{ backgroundColor: course.color }} />
+      {/* Color header with gradient effect */}
+      <div 
+        className="h-2 transition-all group-hover:h-3"
+        style={{ 
+          background: `linear-gradient(90deg, ${course.color}, ${course.color}cc)`
+        }} 
+      />
       <div className="p-4">
         <div className="flex items-start justify-between mb-2">
           <div className="flex-1">
-            <h3 className="font-bold text-foreground line-clamp-1">{course.title}</h3>
+            <h3 className="font-bold text-foreground line-clamp-1 group-hover:text-primary transition-colors">
+              {course.title}
+            </h3>
             <p className="text-sm text-muted-foreground flex items-center gap-1 mt-1">
               <span className="bg-muted px-1.5 py-0.5 rounded text-xs font-bold">
                 {getLanguage(course.source_language)?.icon}
@@ -558,6 +606,21 @@ export default function CreationPage() {
                   <Play className="h-4 w-4 mr-2" />
                   Pratiquer
                 </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={(e) => { e.stopPropagation(); toggleCourseVisibility(course); }}>
+                  {course.is_public ? (
+                    <>
+                      <Lock className="h-4 w-4 mr-2" />
+                      Rendre privé
+                    </>
+                  ) : (
+                    <>
+                      <Globe className="h-4 w-4 mr-2" />
+                      Rendre public
+                    </>
+                  )}
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
                 <DropdownMenuItem 
                   onClick={(e) => { e.stopPropagation(); deleteCourse(course.id); }}
                   className="text-destructive"
@@ -569,7 +632,10 @@ export default function CreationPage() {
             </DropdownMenu>
           )}
           {!isOwner && (
-            <Badge variant={course.is_public ? 'default' : 'secondary'} className="text-xs">
+            <Badge 
+              variant={course.is_public ? 'default' : 'secondary'} 
+              className="text-xs opacity-0 group-hover:opacity-100 transition-opacity"
+            >
               {course.is_public ? <Globe className="h-3 w-3" /> : <Lock className="h-3 w-3" />}
             </Badge>
           )}
@@ -581,54 +647,33 @@ export default function CreationPage() {
 
         <div className="flex items-center justify-between pt-3 border-t border-border">
           <div className="flex items-center gap-3">
-            <motion.button 
-              whileTap={{ scale: 0.9 }}
-              onClick={(e) => { e.stopPropagation(); handleLike(course.id); }} 
-              className="flex items-center gap-1 text-muted-foreground hover:text-red-500 transition-colors"
+            <motion.div 
+              whileHover={{ scale: 1.1 }}
+              className="flex items-center gap-1 text-muted-foreground"
             >
-              <Heart className="h-4 w-4" />
-              <span className="text-sm">{course.likes_count || 0}</span>
-            </motion.button>
-            <motion.button 
-              whileTap={{ scale: 0.9 }}
-              onClick={(e) => { e.stopPropagation(); handleFavorite(course.id); }} 
-              className="flex items-center gap-1 text-muted-foreground hover:text-yellow-500 transition-colors"
+              <Heart className="h-4 w-4 text-red-400" />
+              <span className="text-sm font-medium">{course.likes_count || 0}</span>
+            </motion.div>
+            <motion.div 
+              whileHover={{ scale: 1.1 }}
+              className="flex items-center gap-1"
             >
-              <Bookmark className="h-4 w-4" />
-            </motion.button>
-            <div className="flex items-center gap-0.5">
-              {[1, 2, 3, 4, 5].map((star) => (
-                <motion.button
-                  key={star}
-                  whileTap={{ scale: 0.8 }}
-                  onClick={(e) => { e.stopPropagation(); handleRate(course.id, star); }}
-                  className="text-muted-foreground hover:text-yellow-500 transition-colors"
-                >
-                  <Star className={`h-3 w-3 ${star <= (course.average_rating || 0) ? 'text-yellow-500 fill-yellow-500' : ''}`} />
-                </motion.button>
-              ))}
-            </div>
+              <Star className="h-4 w-4 text-yellow-500 fill-yellow-500" />
+              <span className="text-sm font-medium text-muted-foreground">
+                {(course.average_rating || 0).toFixed(1)}
+              </span>
+            </motion.div>
           </div>
-          <div className="flex items-center gap-1">
-            <motion.button
-              whileTap={{ scale: 0.9 }}
-              onClick={(e) => { e.stopPropagation(); shareToWhatsApp(course); }}
-              className="p-1.5 hover:bg-muted rounded-lg transition-colors"
-            >
-              <Share2 className="h-4 w-4 text-muted-foreground" />
-            </motion.button>
-            <motion.button
-              whileTap={{ scale: 0.9 }}
-              onClick={(e) => { 
-                e.stopPropagation(); 
-                setSelectedCourseToShare(course);
-                setShareDialogOpen(true);
-              }}
-              className="p-1.5 hover:bg-muted rounded-lg transition-colors"
-            >
-              <Send className="h-4 w-4 text-muted-foreground" />
-            </motion.button>
-          </div>
+          
+          {/* Quick action on hover */}
+          <motion.div
+            initial={{ opacity: 0, x: 10 }}
+            animate={{ opacity: 1, x: 0 }}
+            className="flex items-center gap-1 text-primary font-medium text-sm"
+          >
+            <Play className="h-4 w-4" />
+            <span className="hidden group-hover:inline">Voir</span>
+          </motion.div>
         </div>
       </div>
     </motion.div>
@@ -1045,6 +1090,26 @@ export default function CreationPage() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Course Detail Modal */}
+      {selectedCourse && (
+        <CourseDetailModal
+          course={selectedCourse}
+          isOpen={showCourseDetail}
+          onClose={() => setShowCourseDetail(false)}
+          onStartCourse={() => {
+            setShowCourseDetail(false);
+            startCourse(selectedCourse);
+          }}
+          onShare={() => {
+            setSelectedCourseToShare(selectedCourse);
+            setShareDialogOpen(true);
+          }}
+          onLike={() => handleLike(selectedCourse.id)}
+          onFavorite={() => handleFavorite(selectedCourse.id)}
+          onRate={(rating) => handleRate(selectedCourse.id, rating)}
+        />
+      )}
 
       <BottomTabBar />
     </div>
