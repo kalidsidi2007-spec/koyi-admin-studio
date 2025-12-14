@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Swords, Users, Search, Send, Trophy, Clock, Plus, Play, Crown, Medal, Award, Check, Info, HelpCircle, Timer, X, Trash2, Layers, Shuffle, Type, ListChecks } from 'lucide-react';
+import { ArrowLeft, Swords, Users, Search, Send, Trophy, Clock, Plus, Play, Crown, Medal, Award, Check, Info, HelpCircle, Timer, X, Trash2, Layers, Shuffle, Type, ListChecks, Eye, CheckCircle, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -17,20 +17,23 @@ import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
 
 const CHALLENGE_EXPIRY_MS = 60 * 1000; // 1 minute
 
 const EXERCISE_TYPES = [
-  { code: 'matching_pairs', name: 'Paires associées', icon: Shuffle, description: 'Associer mots et traductions' },
-  { code: 'multiple_choice', name: 'Choix multiples', icon: ListChecks, description: 'QCM avec 4 options' },
-  { code: 'flashcard', name: 'Flashcard', icon: Layers, description: 'Mémorisation par répétition' },
-  { code: 'fill_blank', name: 'Texte à trous', icon: Type, description: 'Compléter la phrase' },
+  { code: 'matching_pairs', name: 'Paires associées', icon: Shuffle, description: 'Associer mots et traductions', color: 'from-purple-500 to-indigo-500' },
+  { code: 'multiple_choice', name: 'Choix multiples', icon: ListChecks, description: 'QCM avec 4 options', color: 'from-blue-500 to-cyan-500' },
+  { code: 'flashcard', name: 'Flashcard', icon: Layers, description: 'Mémorisation par répétition', color: 'from-amber-500 to-orange-500' },
+  { code: 'fill_blank', name: 'Texte à trous', icon: Type, description: 'Compléter la phrase', color: 'from-green-500 to-emerald-500' },
+  { code: 'true_false', name: 'Vrai ou Faux', icon: CheckCircle, description: 'Affirmation vraie ou fausse', color: 'from-pink-500 to-rose-500' },
 ];
 
 interface ChallengePair {
   id: string;
   source_text: string;
   target_text: string;
+  is_true?: boolean; // For true/false type
 }
 
 export default function FriendChallengePage() {
@@ -44,13 +47,15 @@ export default function FriendChallengePage() {
   const [showCountdown, setShowCountdown] = useState(false);
   const [countdown, setCountdown] = useState(10);
   const [pendingChallengeId, setPendingChallengeId] = useState<string | null>(null);
+  const [showPreview, setShowPreview] = useState(false);
+  const [previewIndex, setPreviewIndex] = useState(0);
   
   // New state for custom challenges
   const [challengeDuration, setChallengeDuration] = useState(60);
   const [exerciseType, setExerciseType] = useState('matching_pairs');
   const [challengePairs, setChallengePairs] = useState<ChallengePair[]>([
-    { id: '1', source_text: '', target_text: '' },
-    { id: '2', source_text: '', target_text: '' }
+    { id: '1', source_text: '', target_text: '', is_true: true },
+    { id: '2', source_text: '', target_text: '', is_true: true }
   ]);
   const [selectedFriendForChallenge, setSelectedFriendForChallenge] = useState<string | null>(null);
   const [createStep, setCreateStep] = useState<'pairs' | 'settings' | 'friend'>('pairs');
@@ -73,7 +78,7 @@ export default function FriendChallengePage() {
     };
 
     expireOldChallenges();
-    const interval = setInterval(expireOldChallenges, 10000); // Check every 10 seconds
+    const interval = setInterval(expireOldChallenges, 10000);
     
     return () => clearInterval(interval);
   }, [user]);
@@ -109,7 +114,7 @@ export default function FriendChallengePage() {
       return data || [];
     },
     enabled: !!user,
-    refetchInterval: 5000, // Refresh every 5 seconds for live updates
+    refetchInterval: 5000,
   });
 
   // Fetch pending challenges received with remaining time
@@ -118,7 +123,6 @@ export default function FriendChallengePage() {
     queryFn: async () => {
       if (!user) return [];
       
-      // Only get non-expired pending challenges
       const expiryTime = new Date(Date.now() - CHALLENGE_EXPIRY_MS).toISOString();
       
       const { data } = await supabase
@@ -143,10 +147,10 @@ export default function FriendChallengePage() {
       }));
     },
     enabled: !!user,
-    refetchInterval: 1000, // Refresh every second for countdown
+    refetchInterval: 1000,
   });
 
-  // Fetch group challenges (challenges created by friends that user can participate in)
+  // Fetch group challenges
   const { data: groupChallenges } = useQuery({
     queryKey: ['group-challenges', user?.id],
     queryFn: async () => {
@@ -155,7 +159,6 @@ export default function FriendChallengePage() {
       const friendIds = friends.map(f => f.user_id);
       if (friendIds.length === 0) return [];
 
-      // Fetch challenges created by friends that are still active
       const { data } = await supabase
         .from('friend_challenges')
         .select('*')
@@ -165,7 +168,6 @@ export default function FriendChallengePage() {
 
       if (!data || data.length === 0) return [];
 
-      // Get creator profiles from leaderboard_profiles
       const creatorIds = [...new Set(data.map(c => c.challenger_id))];
       const { data: profiles } = await supabase
         .from('leaderboard_profiles')
@@ -196,7 +198,6 @@ export default function FriendChallengePage() {
 
       if (!data || data.length === 0) return [];
 
-      // Get all user profiles involved from leaderboard_profiles
       const userIds = [...new Set(data.flatMap(c => [c.challenger_id, c.challenged_id]))];
       const { data: profiles } = await supabase
         .from('leaderboard_profiles')
@@ -241,10 +242,18 @@ export default function FriendChallengePage() {
   const createCustomChallenge = useMutation({
     mutationFn: async () => {
       if (!user || !selectedFriendForChallenge) throw new Error('Sélectionnez un ami');
-      if (challengePairs.some(p => !p.source_text.trim() || !p.target_text.trim())) {
-        throw new Error('Remplissez toutes les paires');
+      
+      // For true_false, validate differently
+      if (exerciseType === 'true_false') {
+        if (challengePairs.some(p => !p.source_text.trim())) {
+          throw new Error('Remplissez toutes les affirmations');
+        }
+      } else {
+        if (challengePairs.some(p => !p.source_text.trim() || !p.target_text.trim())) {
+          throw new Error('Remplissez toutes les paires');
+        }
       }
-      if (challengePairs.length < 2) throw new Error('Ajoutez au moins 2 paires');
+      if (challengePairs.length < 2) throw new Error('Ajoutez au moins 2 exercices');
       
       // Create the challenge
       const { data: challenge, error: challengeError } = await supabase
@@ -262,11 +271,11 @@ export default function FriendChallengePage() {
 
       if (challengeError) throw challengeError;
       
-      // Create the pairs
+      // Create the pairs - for true_false, target_text stores "true" or "false"
       const pairsData = challengePairs.map((p, index) => ({
         challenge_id: challenge.id,
         source_text: p.source_text,
-        target_text: p.target_text,
+        target_text: exerciseType === 'true_false' ? (p.is_true ? 'true' : 'false') : p.target_text,
         order_index: index
       }));
       
@@ -294,7 +303,6 @@ export default function FriendChallengePage() {
     mutationFn: async () => {
       if (!user || selectedFriends.length < 2) throw new Error('Sélectionnez au moins 2 amis');
       
-      // Create a challenge for each selected friend
       const challenges = selectedFriends.map(friendId => ({
         challenger_id: user.id,
         challenged_id: friendId,
@@ -333,7 +341,6 @@ export default function FriendChallengePage() {
       toast.success('Défi accepté!');
       queryClient.invalidateQueries({ queryKey: ['pending-challenges'] });
       queryClient.invalidateQueries({ queryKey: ['active-challenges'] });
-      // Start countdown
       setPendingChallengeId(challengeId);
       setCountdown(10);
       setShowCountdown(true);
@@ -349,9 +356,14 @@ export default function FriendChallengePage() {
     f.display_name?.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  // Helper functions for challenge creation - NO LIMIT
+  // Helper functions - NO LIMIT on pairs
   const addPair = () => {
-    setChallengePairs([...challengePairs, { id: Date.now().toString(), source_text: '', target_text: '' }]);
+    setChallengePairs([...challengePairs, { 
+      id: Date.now().toString(), 
+      source_text: '', 
+      target_text: '',
+      is_true: true 
+    }]);
   };
 
   const removePair = (id: string) => {
@@ -359,19 +371,21 @@ export default function FriendChallengePage() {
     setChallengePairs(challengePairs.filter(p => p.id !== id));
   };
 
-  const updatePair = (id: string, field: 'source_text' | 'target_text', value: string) => {
+  const updatePair = (id: string, field: 'source_text' | 'target_text' | 'is_true', value: string | boolean) => {
     setChallengePairs(challengePairs.map(p => p.id === id ? { ...p, [field]: value } : p));
   };
 
   const resetChallengeForm = () => {
     setChallengePairs([
-      { id: '1', source_text: '', target_text: '' },
-      { id: '2', source_text: '', target_text: '' }
+      { id: '1', source_text: '', target_text: '', is_true: true },
+      { id: '2', source_text: '', target_text: '', is_true: true }
     ]);
     setChallengeDuration(60);
     setExerciseType('matching_pairs');
     setSelectedFriendForChallenge(null);
     setCreateStep('pairs');
+    setShowPreview(false);
+    setPreviewIndex(0);
   };
 
   const hasPendingChallenge = (friendId: string) => {
@@ -398,8 +412,396 @@ export default function FriendChallengePage() {
     }
   };
 
+  // Render exercise input based on type
+  const renderExerciseInput = (pair: ChallengePair, index: number) => {
+    if (exerciseType === 'true_false') {
+      return (
+        <motion.div
+          key={pair.id}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="p-4 bg-gradient-to-br from-pink-50 to-rose-50 dark:from-pink-950/30 dark:to-rose-950/30 border border-pink-200 dark:border-pink-800 rounded-2xl space-y-3"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-pink-600 dark:text-pink-400 bg-pink-100 dark:bg-pink-900/50 px-2 py-1 rounded-full">
+              Question {index + 1}
+            </span>
+            {challengePairs.length > 2 && (
+              <Button
+                size="icon"
+                variant="ghost"
+                className="h-8 w-8 text-red-500 hover:text-red-600 hover:bg-red-50"
+                onClick={() => removePair(pair.id)}
+              >
+                <Trash2 className="w-4 h-4" />
+              </Button>
+            )}
+          </div>
+          
+          <Textarea
+            placeholder="Écrivez une affirmation (ex: Le soleil est une étoile)"
+            value={pair.source_text}
+            onChange={(e) => updatePair(pair.id, 'source_text', e.target.value)}
+            className="min-h-[80px] bg-white dark:bg-background border-pink-200 dark:border-pink-800"
+          />
+          
+          <div className="flex items-center justify-between p-3 bg-white dark:bg-background rounded-xl border border-pink-200 dark:border-pink-800">
+            <div className="flex items-center gap-3">
+              <span className="text-sm font-medium">Réponse correcte:</span>
+              <div className="flex items-center gap-2">
+                <motion.button
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => updatePair(pair.id, 'is_true', true)}
+                  className={`flex items-center gap-2 px-4 py-2 rounded-xl font-medium transition-all ${
+                    pair.is_true 
+                      ? 'bg-green-500 text-white shadow-lg shadow-green-500/30' 
+                      : 'bg-muted text-muted-foreground hover:bg-green-100'
+                  }`}
+                >
+                  <CheckCircle className="w-4 h-4" />
+                  Vrai
+                </motion.button>
+                <motion.button
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => updatePair(pair.id, 'is_true', false)}
+                  className={`flex items-center gap-2 px-4 py-2 rounded-xl font-medium transition-all ${
+                    !pair.is_true 
+                      ? 'bg-red-500 text-white shadow-lg shadow-red-500/30' 
+                      : 'bg-muted text-muted-foreground hover:bg-red-100'
+                  }`}
+                >
+                  <XCircle className="w-4 h-4" />
+                  Faux
+                </motion.button>
+              </div>
+            </div>
+          </div>
+        </motion.div>
+      );
+    }
+
+    if (exerciseType === 'fill_blank') {
+      return (
+        <motion.div
+          key={pair.id}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="p-4 bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950/30 dark:to-emerald-950/30 border border-green-200 dark:border-green-800 rounded-2xl space-y-3"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-green-600 dark:text-green-400 bg-green-100 dark:bg-green-900/50 px-2 py-1 rounded-full">
+              Exercice {index + 1}
+            </span>
+            {challengePairs.length > 2 && (
+              <Button
+                size="icon"
+                variant="ghost"
+                className="h-8 w-8 text-red-500 hover:text-red-600 hover:bg-red-50"
+                onClick={() => removePair(pair.id)}
+              >
+                <Trash2 className="w-4 h-4" />
+              </Button>
+            )}
+          </div>
+          
+          <div className="space-y-2">
+            <Label className="text-green-700 dark:text-green-400">Phrase à compléter</Label>
+            <Input
+              placeholder="Ex: Le chat mange la _____"
+              value={pair.source_text}
+              onChange={(e) => updatePair(pair.id, 'source_text', e.target.value)}
+              className="bg-white dark:bg-background border-green-200 dark:border-green-800"
+            />
+          </div>
+          
+          <div className="space-y-2">
+            <Label className="text-green-700 dark:text-green-400">Réponse correcte (mot manquant)</Label>
+            <Input
+              placeholder="Ex: souris"
+              value={pair.target_text}
+              onChange={(e) => updatePair(pair.id, 'target_text', e.target.value)}
+              className="bg-white dark:bg-background border-green-200 dark:border-green-800"
+            />
+          </div>
+        </motion.div>
+      );
+    }
+
+    if (exerciseType === 'flashcard') {
+      return (
+        <motion.div
+          key={pair.id}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="p-4 bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-950/30 dark:to-orange-950/30 border border-amber-200 dark:border-amber-800 rounded-2xl space-y-3"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-amber-600 dark:text-amber-400 bg-amber-100 dark:bg-amber-900/50 px-2 py-1 rounded-full">
+              Carte {index + 1}
+            </span>
+            {challengePairs.length > 2 && (
+              <Button
+                size="icon"
+                variant="ghost"
+                className="h-8 w-8 text-red-500 hover:text-red-600 hover:bg-red-50"
+                onClick={() => removePair(pair.id)}
+              >
+                <Trash2 className="w-4 h-4" />
+              </Button>
+            )}
+          </div>
+          
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-2">
+              <Label className="text-amber-700 dark:text-amber-400">Recto (question)</Label>
+              <Input
+                placeholder="Ex: Bonjour"
+                value={pair.source_text}
+                onChange={(e) => updatePair(pair.id, 'source_text', e.target.value)}
+                className="bg-white dark:bg-background border-amber-200 dark:border-amber-800"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-amber-700 dark:text-amber-400">Verso (réponse)</Label>
+              <Input
+                placeholder="Ex: Sannu"
+                value={pair.target_text}
+                onChange={(e) => updatePair(pair.id, 'target_text', e.target.value)}
+                className="bg-white dark:bg-background border-amber-200 dark:border-amber-800"
+              />
+            </div>
+          </div>
+        </motion.div>
+      );
+    }
+
+    if (exerciseType === 'multiple_choice') {
+      return (
+        <motion.div
+          key={pair.id}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="p-4 bg-gradient-to-br from-blue-50 to-cyan-50 dark:from-blue-950/30 dark:to-cyan-950/30 border border-blue-200 dark:border-blue-800 rounded-2xl space-y-3"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-100 dark:bg-blue-900/50 px-2 py-1 rounded-full">
+              Question {index + 1}
+            </span>
+            {challengePairs.length > 2 && (
+              <Button
+                size="icon"
+                variant="ghost"
+                className="h-8 w-8 text-red-500 hover:text-red-600 hover:bg-red-50"
+                onClick={() => removePair(pair.id)}
+              >
+                <Trash2 className="w-4 h-4" />
+              </Button>
+            )}
+          </div>
+          
+          <div className="space-y-2">
+            <Label className="text-blue-700 dark:text-blue-400">Question / Mot à traduire</Label>
+            <Input
+              placeholder="Ex: Bonjour"
+              value={pair.source_text}
+              onChange={(e) => updatePair(pair.id, 'source_text', e.target.value)}
+              className="bg-white dark:bg-background border-blue-200 dark:border-blue-800"
+            />
+          </div>
+          
+          <div className="space-y-2">
+            <Label className="text-blue-700 dark:text-blue-400">Réponse correcte</Label>
+            <Input
+              placeholder="Ex: Sannu"
+              value={pair.target_text}
+              onChange={(e) => updatePair(pair.id, 'target_text', e.target.value)}
+              className="bg-white dark:bg-background border-blue-200 dark:border-blue-800"
+            />
+            <p className="text-xs text-muted-foreground">Les autres options seront générées automatiquement</p>
+          </div>
+        </motion.div>
+      );
+    }
+
+    // Default: matching_pairs
+    return (
+      <motion.div
+        key={pair.id}
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="p-4 bg-gradient-to-br from-purple-50 to-indigo-50 dark:from-purple-950/30 dark:to-indigo-950/30 border border-purple-200 dark:border-purple-800 rounded-2xl space-y-3"
+      >
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-bold text-purple-600 dark:text-purple-400 bg-purple-100 dark:bg-purple-900/50 px-2 py-1 rounded-full">
+            Paire {index + 1}
+          </span>
+          {challengePairs.length > 2 && (
+            <Button
+              size="icon"
+              variant="ghost"
+              className="h-8 w-8 text-red-500 hover:text-red-600 hover:bg-red-50"
+              onClick={() => removePair(pair.id)}
+            >
+              <Trash2 className="w-4 h-4" />
+            </Button>
+          )}
+        </div>
+        
+        <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-2">
+            <Label className="text-purple-700 dark:text-purple-400">Mot source</Label>
+            <Input
+              placeholder="Ex: Bonjour"
+              value={pair.source_text}
+              onChange={(e) => updatePair(pair.id, 'source_text', e.target.value)}
+              className="bg-white dark:bg-background border-purple-200 dark:border-purple-800"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label className="text-purple-700 dark:text-purple-400">Traduction</Label>
+            <Input
+              placeholder="Ex: Sannu"
+              value={pair.target_text}
+              onChange={(e) => updatePair(pair.id, 'target_text', e.target.value)}
+              className="bg-white dark:bg-background border-purple-200 dark:border-purple-800"
+            />
+          </div>
+        </div>
+      </motion.div>
+    );
+  };
+
+  // Preview component
+  const renderPreview = () => {
+    const pair = challengePairs[previewIndex];
+    if (!pair) return null;
+
+    return (
+      <Dialog open={showPreview} onOpenChange={setShowPreview}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Eye className="w-5 h-5 text-primary" />
+              Prévisualisation
+            </DialogTitle>
+          </DialogHeader>
+          
+          <div className="space-y-4">
+            <div className="flex items-center justify-between text-sm text-muted-foreground">
+              <span>Exercice {previewIndex + 1} / {challengePairs.length}</span>
+              <span className="px-2 py-1 bg-primary/10 text-primary rounded-full text-xs">
+                {EXERCISE_TYPES.find(t => t.code === exerciseType)?.name}
+              </span>
+            </div>
+
+            {exerciseType === 'true_false' && (
+              <div className="bg-gradient-to-br from-pink-100 to-rose-100 dark:from-pink-900/30 dark:to-rose-900/30 rounded-2xl p-6 text-center space-y-4">
+                <p className="text-lg font-medium">{pair.source_text || 'Affirmation...'}</p>
+                <div className="flex justify-center gap-4">
+                  <div className={`px-6 py-3 rounded-xl font-bold ${pair.is_true ? 'bg-green-500 text-white' : 'bg-muted'}`}>
+                    <CheckCircle className="w-5 h-5 inline mr-2" />
+                    Vrai
+                  </div>
+                  <div className={`px-6 py-3 rounded-xl font-bold ${!pair.is_true ? 'bg-red-500 text-white' : 'bg-muted'}`}>
+                    <XCircle className="w-5 h-5 inline mr-2" />
+                    Faux
+                  </div>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Réponse correcte: {pair.is_true ? 'Vrai' : 'Faux'}
+                </p>
+              </div>
+            )}
+
+            {exerciseType === 'flashcard' && (
+              <div className="bg-gradient-to-br from-amber-100 to-orange-100 dark:from-amber-900/30 dark:to-orange-900/30 rounded-2xl p-6 text-center space-y-4">
+                <div className="min-h-[120px] flex flex-col items-center justify-center">
+                  <p className="text-xs text-muted-foreground mb-2">Recto</p>
+                  <p className="text-2xl font-bold">{pair.source_text || '...'}</p>
+                </div>
+                <div className="border-t border-amber-300 dark:border-amber-700 pt-4">
+                  <p className="text-xs text-muted-foreground mb-2">Verso (après retournement)</p>
+                  <p className="text-xl font-medium text-amber-700 dark:text-amber-400">{pair.target_text || '...'}</p>
+                </div>
+              </div>
+            )}
+
+            {exerciseType === 'fill_blank' && (
+              <div className="bg-gradient-to-br from-green-100 to-emerald-100 dark:from-green-900/30 dark:to-emerald-900/30 rounded-2xl p-6 text-center space-y-4">
+                <p className="text-lg font-medium">{pair.source_text || 'Phrase à compléter...'}</p>
+                <Input disabled placeholder="Réponse..." className="text-center" />
+                <p className="text-xs text-muted-foreground">
+                  Réponse attendue: <span className="font-bold text-green-600">{pair.target_text}</span>
+                </p>
+              </div>
+            )}
+
+            {exerciseType === 'multiple_choice' && (
+              <div className="bg-gradient-to-br from-blue-100 to-cyan-100 dark:from-blue-900/30 dark:to-cyan-900/30 rounded-2xl p-6 space-y-4">
+                <p className="text-lg font-medium text-center">{pair.source_text || 'Question...'}</p>
+                <div className="space-y-2">
+                  {['A', 'B', 'C', 'D'].map((letter, i) => (
+                    <div 
+                      key={letter}
+                      className={`p-3 rounded-xl ${i === 0 ? 'bg-green-500 text-white' : 'bg-white/50'}`}
+                    >
+                      <span className="font-bold mr-3">{letter}.</span>
+                      {i === 0 ? pair.target_text || '...' : 'Option...'}
+                    </div>
+                  ))}
+                </div>
+                <p className="text-xs text-muted-foreground text-center">
+                  Réponse correcte: A
+                </p>
+              </div>
+            )}
+
+            {exerciseType === 'matching_pairs' && (
+              <div className="bg-gradient-to-br from-purple-100 to-indigo-100 dark:from-purple-900/30 dark:to-indigo-900/30 rounded-2xl p-6">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="p-4 bg-white/50 rounded-xl text-center">
+                    <p className="text-xs text-muted-foreground mb-1">Source</p>
+                    <p className="font-bold">{pair.source_text || '...'}</p>
+                  </div>
+                  <div className="p-4 bg-white/50 rounded-xl text-center">
+                    <p className="text-xs text-muted-foreground mb-1">Cible</p>
+                    <p className="font-bold">{pair.target_text || '...'}</p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div className="flex items-center justify-between">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={previewIndex === 0}
+                onClick={() => setPreviewIndex(i => i - 1)}
+              >
+                <ArrowLeft className="w-4 h-4 mr-1" />
+                Précédent
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={previewIndex === challengePairs.length - 1}
+                onClick={() => setPreviewIndex(i => i + 1)}
+              >
+                Suivant
+                <ArrowLeft className="w-4 h-4 ml-1 rotate-180" />
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    );
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-pink-50 to-background pb-24">
+      {/* Preview Modal */}
+      {renderPreview()}
+
       {/* Countdown Overlay */}
       <AnimatePresence>
         {showCountdown && (
@@ -525,7 +927,7 @@ export default function FriendChallengePage() {
                         <div className="flex-1">
                           <p className="font-bold">{challenge.challenger?.display_name || 'Anonyme'}</p>
                           <div className="flex items-center gap-2 text-sm text-white/80">
-                            <span>{challenge.exercises_count} questions</span>
+                            <span>{challenge.exercises_count} exercices</span>
                             <span className="text-xs bg-white/20 px-2 py-0.5 rounded-full flex items-center gap-1">
                               <Timer className="w-3 h-3" />
                               {remainingSeconds}s
@@ -578,7 +980,7 @@ export default function FriendChallengePage() {
                         </Avatar>
                         <div className="flex-1">
                           <p className="font-bold">Défi de {challenge.creator?.display_name || 'un ami'}</p>
-                          <p className="text-sm text-muted-foreground">{challenge.exercises_count} questions</p>
+                          <p className="text-sm text-muted-foreground">{challenge.exercises_count} exercices</p>
                         </div>
                         <Button 
                           size="sm"
@@ -590,7 +992,6 @@ export default function FriendChallengePage() {
                         </Button>
                       </div>
                       
-                      {/* Show scores if available */}
                       {(challenge.challenger_score > 0 || challenge.challenged_score > 0) && (
                         <div className="mt-3 pt-3 border-t flex items-center justify-between text-sm">
                           <span className="text-muted-foreground">Scores:</span>
@@ -607,7 +1008,7 @@ export default function FriendChallengePage() {
               )}
             </div>
 
-            {/* Active challenges user is participating in */}
+            {/* Active challenges */}
             {activeChallenges && activeChallenges.filter(c => c.status === 'active').length > 0 && (
               <div className="space-y-3">
                 <h3 className="font-semibold text-sm text-muted-foreground">MES DÉFIS EN COURS</h3>
@@ -622,7 +1023,7 @@ export default function FriendChallengePage() {
                     <div className="flex items-center justify-between">
                       <div>
                         <p className="font-bold">Défi actif</p>
-                        <p className="text-sm text-white/80">{challenge.exercises_count} questions</p>
+                        <p className="text-sm text-white/80">{challenge.exercises_count} exercices</p>
                       </div>
                       <Button 
                         variant="secondary" 
@@ -634,7 +1035,6 @@ export default function FriendChallengePage() {
                       </Button>
                     </div>
                     
-                    {/* Show current scores */}
                     <div className="mt-3 pt-3 border-t border-white/20 flex justify-around text-center">
                       <div>
                         <p className="text-2xl font-bold">{challenge.challenger_score || 0}</p>
@@ -654,7 +1054,7 @@ export default function FriendChallengePage() {
 
           {/* 1v1 Friends Tab */}
           <TabsContent value="friends" className="space-y-4">
-            {/* My Pending Challenges Sent */}
+            {/* Pending challenges sent */}
             {activeChallenges && activeChallenges.filter(c => c.status === 'pending' && c.challenger_id === user?.id).length > 0 && (
               <motion.div
                 initial={{ opacity: 0, y: 10 }}
@@ -695,7 +1095,7 @@ export default function FriendChallengePage() {
                           <div className="flex items-center gap-2 px-3 py-1.5 bg-amber-100 dark:bg-amber-900/30 rounded-full">
                             <Swords className="w-4 h-4 text-amber-600" />
                             <span className="text-xs font-medium text-amber-700 dark:text-amber-400">
-                              {challenge.exercises_count} Q
+                              {challenge.exercises_count} ex.
                             </span>
                           </div>
                         </div>
@@ -732,7 +1132,6 @@ export default function FriendChallengePage() {
               ) : (
                 <AnimatePresence>
                   {filteredFriends.map((friend, index) => {
-                    const pendingStatus = hasPendingChallenge(friend.user_id);
                     const myChallengeToFriend = activeChallenges?.find(c => 
                       c.challenger_id === user?.id && c.challenged_id === friend.user_id && c.status === 'pending'
                     );
@@ -901,67 +1300,79 @@ export default function FriendChallengePage() {
                 <ArrowLeft className="w-5 h-5" />
               </Button>
               <Swords className="w-5 h-5 text-pink-500" />
-              {createStep === 'pairs' && 'Créer les paires'}
+              {createStep === 'pairs' && 'Créer les exercices'}
               {createStep === 'settings' && 'Paramètres du défi'}
               {createStep === 'friend' && 'Choisir un adversaire'}
             </DialogTitle>
           </DialogHeader>
           
           <div className="space-y-6 pt-4">
-            {/* Step 1: Create Pairs */}
+            {/* Step 1: Create Pairs/Exercises */}
             {createStep === 'pairs' && (
               <>
+                {/* Exercise Type Selector First */}
+                <div className="space-y-3">
+                  <Label>Type d'exercice</Label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {EXERCISE_TYPES.map((type) => {
+                      const Icon = type.icon;
+                      const isSelected = exerciseType === type.code;
+                      return (
+                        <motion.button
+                          key={type.code}
+                          whileTap={{ scale: 0.95 }}
+                          onClick={() => setExerciseType(type.code)}
+                          className={`p-3 rounded-xl border text-left transition-all ${
+                            isSelected 
+                              ? `bg-gradient-to-br ${type.color} text-white border-transparent` 
+                              : 'bg-card hover:bg-muted'
+                          }`}
+                        >
+                          <Icon className={`w-5 h-5 mb-1 ${isSelected ? 'text-white' : 'text-muted-foreground'}`} />
+                          <p className={`font-medium text-sm ${isSelected ? 'text-white' : ''}`}>{type.name}</p>
+                          <p className={`text-xs ${isSelected ? 'text-white/80' : 'text-muted-foreground'}`}>{type.description}</p>
+                        </motion.button>
+                      );
+                    })}
+                  </div>
+                </div>
+
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <Label>Paires ({challengePairs.length}/10)</Label>
-                    <Button size="sm" variant="outline" onClick={addPair} disabled={challengePairs.length >= 10}>
-                      <Plus className="w-4 h-4 mr-1" />
-                      Ajouter
-                    </Button>
+                    <Label>Exercices ({challengePairs.length})</Label>
+                    <div className="flex gap-2">
+                      <Button 
+                        size="sm" 
+                        variant="outline" 
+                        onClick={() => {
+                          setPreviewIndex(0);
+                          setShowPreview(true);
+                        }}
+                        disabled={challengePairs.some(p => !p.source_text.trim())}
+                      >
+                        <Eye className="w-4 h-4 mr-1" />
+                        Aperçu
+                      </Button>
+                      <Button size="sm" variant="outline" onClick={addPair}>
+                        <Plus className="w-4 h-4 mr-1" />
+                        Ajouter
+                      </Button>
+                    </div>
                   </div>
                   
-                  <div className="space-y-3 max-h-60 overflow-y-auto">
-                    {challengePairs.map((pair, index) => (
-                      <motion.div
-                        key={pair.id}
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        className="flex items-start gap-2 p-3 bg-muted rounded-xl"
-                      >
-                        <span className="text-xs text-muted-foreground font-bold mt-2">{index + 1}</span>
-                        <div className="flex-1 space-y-2">
-                          <Input
-                            placeholder="Mot source (ex: Bonjour)"
-                            value={pair.source_text}
-                            onChange={(e) => updatePair(pair.id, 'source_text', e.target.value)}
-                            className="h-9"
-                          />
-                          <Input
-                            placeholder="Traduction (ex: Sannu)"
-                            value={pair.target_text}
-                            onChange={(e) => updatePair(pair.id, 'target_text', e.target.value)}
-                            className="h-9"
-                          />
-                        </div>
-                        {challengePairs.length > 2 && (
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            className="text-red-500 hover:text-red-600"
-                            onClick={() => removePair(pair.id)}
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        )}
-                      </motion.div>
-                    ))}
+                  <div className="space-y-3 max-h-[50vh] overflow-y-auto pr-1">
+                    {challengePairs.map((pair, index) => renderExerciseInput(pair, index))}
                   </div>
                 </div>
                 
                 <Button 
                   className="w-full bg-gradient-to-r from-pink-500 to-rose-500"
                   onClick={() => setCreateStep('settings')}
-                  disabled={challengePairs.some(p => !p.source_text.trim() || !p.target_text.trim())}
+                  disabled={
+                    exerciseType === 'true_false'
+                      ? challengePairs.some(p => !p.source_text.trim())
+                      : challengePairs.some(p => !p.source_text.trim() || !p.target_text.trim())
+                  }
                 >
                   Continuer
                   <ArrowLeft className="w-4 h-4 ml-2 rotate-180" />
@@ -989,30 +1400,26 @@ export default function FriendChallengePage() {
                   </div>
                 </div>
 
-                {/* Exercise Type */}
-                <div className="space-y-3">
-                  <Label>Type d'exercice</Label>
-                  <div className="grid grid-cols-2 gap-2">
-                    {EXERCISE_TYPES.map((type) => {
-                      const Icon = type.icon;
-                      const isSelected = exerciseType === type.code;
-                      return (
-                        <motion.button
-                          key={type.code}
-                          whileTap={{ scale: 0.95 }}
-                          onClick={() => setExerciseType(type.code)}
-                          className={`p-3 rounded-xl border text-left transition-all ${
-                            isSelected 
-                              ? 'bg-primary/10 border-primary' 
-                              : 'bg-card hover:bg-muted'
-                          }`}
-                        >
-                          <Icon className={`w-5 h-5 mb-1 ${isSelected ? 'text-primary' : 'text-muted-foreground'}`} />
-                          <p className="font-medium text-sm">{type.name}</p>
-                          <p className="text-xs text-muted-foreground">{type.description}</p>
-                        </motion.button>
-                      );
-                    })}
+                {/* Summary Card */}
+                <div className="bg-muted rounded-xl p-4 space-y-3">
+                  <h4 className="font-semibold text-sm">Récapitulatif</h4>
+                  <div className="grid grid-cols-2 gap-3 text-sm">
+                    <div className="flex items-center gap-2">
+                      {(() => {
+                        const type = EXERCISE_TYPES.find(t => t.code === exerciseType);
+                        const Icon = type?.icon || Shuffle;
+                        return <Icon className="w-4 h-4 text-primary" />;
+                      })()}
+                      <span>{EXERCISE_TYPES.find(t => t.code === exerciseType)?.name}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <ListChecks className="w-4 h-4 text-primary" />
+                      <span>{challengePairs.length} exercices</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Timer className="w-4 h-4 text-primary" />
+                      <span>{challengeDuration}s</span>
+                    </div>
                   </div>
                 </div>
                 
@@ -1074,25 +1481,6 @@ export default function FriendChallengePage() {
                       })}
                     </div>
                   )}
-                </div>
-
-                {/* Summary */}
-                <div className="bg-muted rounded-xl p-4 space-y-2">
-                  <h4 className="font-semibold text-sm">Résumé du défi</h4>
-                  <div className="grid grid-cols-2 gap-2 text-sm">
-                    <div>
-                      <p className="text-muted-foreground">Paires</p>
-                      <p className="font-medium">{challengePairs.length}</p>
-                    </div>
-                    <div>
-                      <p className="text-muted-foreground">Durée</p>
-                      <p className="font-medium">{challengeDuration}s</p>
-                    </div>
-                    <div className="col-span-2">
-                      <p className="text-muted-foreground">Type</p>
-                      <p className="font-medium">{EXERCISE_TYPES.find(t => t.code === exerciseType)?.name}</p>
-                    </div>
-                  </div>
                 </div>
                 
                 <Button 
