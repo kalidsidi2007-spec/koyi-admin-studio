@@ -161,12 +161,13 @@ export default function ProfilePage() {
     enabled: !!user,
   });
 
-  // Fetch all users for search
+  // Fetch all users for search (using leaderboard_profiles view which is public)
   const { data: allUsers } = useQuery({
     queryKey: ['all-users-search'],
     queryFn: async () => {
+      // Use leaderboard_profiles view which has public read access
       const { data, error } = await supabase
-        .from('user_profiles')
+        .from('leaderboard_profiles')
         .select('*')
         .limit(100);
       
