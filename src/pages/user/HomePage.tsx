@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { GameHeader } from '@/components/user/GameHeader';
 import { BottomTabBar } from '@/components/user/BottomTabBar';
@@ -13,6 +13,8 @@ export default function HomePage() {
   const { user, loading } = useAuth();
   const [isReady, setIsReady] = useState(false);
   const [bannerVisible, setBannerVisible] = useState(true);
+  const [scrollY, setScrollY] = useState(0);
+  const scrollRef = useRef<HTMLDivElement>(null);
   
   const { 
     currentStreak, 
@@ -41,6 +43,12 @@ export default function HomePage() {
     }
   }, [user, loading, navigate]);
 
+  // Handle scroll for parallax effect
+  const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLDivElement;
+    setScrollY(target.scrollTop);
+  };
+
   if (loading || !isReady) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-emerald-50 to-green-100">
@@ -50,16 +58,47 @@ export default function HomePage() {
   }
 
   // Calculate header height based on banner visibility
-  const headerHeight = bannerVisible ? 'top-[120px] sm:top-[130px]' : 'top-[60px] sm:top-[70px]';
+  const headerHeight = bannerVisible ? 130 : 70;
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="min-h-screen bg-background flex flex-col relative overflow-hidden">
+      {/* Parallax Background */}
+      <div 
+        className="fixed inset-0 pointer-events-none z-0"
+        style={{
+          transform: `translateY(${scrollY * 0.3}px)`,
+        }}
+      >
+        <div className="absolute inset-0 bg-gradient-to-b from-emerald-100/50 via-green-50/30 to-transparent" />
+        <div 
+          className="absolute top-20 left-10 w-32 h-32 rounded-full bg-primary/10 blur-3xl"
+          style={{ transform: `translateY(${scrollY * 0.2}px)` }}
+        />
+        <div 
+          className="absolute top-40 right-10 w-40 h-40 rounded-full bg-accent/10 blur-3xl"
+          style={{ transform: `translateY(${scrollY * 0.15}px)` }}
+        />
+        <div 
+          className="absolute bottom-40 left-1/2 w-60 h-60 rounded-full bg-emerald-200/20 blur-3xl"
+          style={{ transform: `translateX(-50%) translateY(${scrollY * 0.1}px)` }}
+        />
+      </div>
+
       <GameHeader onBannerVisibilityChange={setBannerVisible} />
       
       {/* Main content area with proper scroll */}
-      <main className={`fixed ${headerHeight} left-0 right-0 bottom-[70px] overflow-y-auto transition-all duration-300`}>
+      <div 
+        ref={scrollRef}
+        onScroll={handleScroll}
+        className="flex-1 overflow-y-auto relative z-10"
+        style={{ 
+          marginTop: headerHeight,
+          marginBottom: 70,
+          height: `calc(100vh - ${headerHeight}px - 70px)`
+        }}
+      >
         <Stairway />
-      </main>
+      </div>
       
       <BottomTabBar />
       

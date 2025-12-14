@@ -73,8 +73,9 @@ export default function LeaderboardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-primary/5 to-background pb-24">
+    <div className="min-h-screen bg-gradient-to-b from-primary/5 to-background">
       <GameHeader />
+      <div className="pb-28 overflow-y-auto" style={{ minHeight: 'calc(100vh - 70px)' }}>
 
       {/* Current User Card */}
       {currentUser && (
@@ -376,6 +377,7 @@ export default function LeaderboardPage() {
             </motion.div>
           )}
         </AnimatePresence>
+        </div>
       </div>
 
       {/* User Profile Modal */}
