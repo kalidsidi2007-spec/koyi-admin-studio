@@ -1,4 +1,4 @@
-import { NoLives } from '@/components/user/NoLives';
+import { NoLives } from '@/user/components/NoLives';
 
 export default function NoLivesPage() {
   return <NoLives />;

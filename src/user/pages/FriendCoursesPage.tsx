@@ -20,7 +20,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useFriends } from '@/hooks/useFriends';
 import { toast } from 'sonner';
 import { useRef } from 'react';
-import ExerciseTypeInput from '@/components/user/ExerciseTypeInput';
+import ExerciseTypeInput from '@/user/components/ExerciseTypeInput';
 
 const LANGUAGES = [
   { code: 'fr', name: 'Français', icon: 'FR' },

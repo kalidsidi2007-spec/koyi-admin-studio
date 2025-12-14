@@ -5,36 +5,38 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
-import Index from "./pages/Index";
-import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 
+// Admin App Pages
+import AdminIndexPage from "./admin/pages/AdminIndexPage";
+import AdminAuthPage from "./admin/pages/AdminAuthPage";
+
 // User App Pages
-import UserLayout from "./pages/user/UserLayout";
-import UserAuthPage from "./pages/user/UserAuthPage";
-import HomePage from "./pages/user/HomePage";
-import LanguageSelectionPage from "./pages/user/LanguageSelectionPage";
-import CoursesPage from "./pages/user/CoursesPage";
-import LeaderboardPage from "./pages/user/LeaderboardPage";
-import CreationPage from "./pages/user/CreationPage";
-import ProfilePage from "./pages/user/ProfilePage";
-import LessonPage from "./pages/user/LessonPage";
-import LessonCompletePage from "./pages/user/LessonCompletePage";
-import NoLivesPage from "./pages/user/NoLivesPage";
-import DojoPage from "./pages/user/DojoPage";
-import ShopPage from "./pages/user/ShopPage";
-import PracticePage from "./pages/user/PracticePage";
-import HardModePage from "./pages/user/HardModePage";
-import QuickReviewPage from "./pages/user/QuickReviewPage";
-import TimedModePage from "./pages/user/TimedModePage";
-import DailyChallengesPage from "./pages/user/DailyChallengesPage";
-import FriendChallengePage from "./pages/user/FriendChallengePage";
-import ChallengePlayPage from "./pages/user/ChallengePlayPage";
-import DojoLeaderboardPage from "./pages/user/DojoLeaderboardPage";
-import DojoFriendsLeaderboardPage from "./pages/user/DojoFriendsLeaderboardPage";
-import BossBattlePage from "./pages/user/BossBattlePage";
-import CoopBossBattlePage from "./pages/user/CoopBossBattlePage";
-import FriendCoursesPage from "./pages/user/FriendCoursesPage";
+import UserLayout from "./user/pages/UserLayout";
+import UserAuthPage from "./user/pages/UserAuthPage";
+import HomePage from "./user/pages/HomePage";
+import LanguageSelectionPage from "./user/pages/LanguageSelectionPage";
+import CoursesPage from "./user/pages/CoursesPage";
+import LeaderboardPage from "./user/pages/LeaderboardPage";
+import CreationPage from "./user/pages/CreationPage";
+import ProfilePage from "./user/pages/ProfilePage";
+import LessonPage from "./user/pages/LessonPage";
+import LessonCompletePage from "./user/pages/LessonCompletePage";
+import NoLivesPage from "./user/pages/NoLivesPage";
+import DojoPage from "./user/pages/DojoPage";
+import ShopPage from "./user/pages/ShopPage";
+import PracticePage from "./user/pages/PracticePage";
+import HardModePage from "./user/pages/HardModePage";
+import QuickReviewPage from "./user/pages/QuickReviewPage";
+import TimedModePage from "./user/pages/TimedModePage";
+import DailyChallengesPage from "./user/pages/DailyChallengesPage";
+import FriendChallengePage from "./user/pages/FriendChallengePage";
+import ChallengePlayPage from "./user/pages/ChallengePlayPage";
+import DojoLeaderboardPage from "./user/pages/DojoLeaderboardPage";
+import DojoFriendsLeaderboardPage from "./user/pages/DojoFriendsLeaderboardPage";
+import BossBattlePage from "./user/pages/BossBattlePage";
+import CoopBossBattlePage from "./user/pages/CoopBossBattlePage";
+import FriendCoursesPage from "./user/pages/FriendCoursesPage";
 
 const queryClient = new QueryClient();
 
@@ -46,11 +48,23 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           <Routes>
-            {/* Admin Dashboard */}
-            <Route path="/" element={<Index />} />
-            <Route path="/auth" element={<Auth />} />
+            {/* ========================================= */}
+            {/* ADMIN DASHBOARD - /admin routes          */}
+            {/* Dashboard for managing courses, users,   */}
+            {/* gamification, languages, and statistics  */}
+            {/* ========================================= */}
+            <Route path="/admin" element={<AdminIndexPage />} />
+            <Route path="/admin/auth" element={<AdminAuthPage />} />
             
-            {/* User App Routes */}
+            {/* Legacy route - redirect to admin */}
+            <Route path="/" element={<AdminIndexPage />} />
+            <Route path="/auth" element={<AdminAuthPage />} />
+            
+            {/* ========================================= */}
+            {/* USER APP (PWA) - /app routes             */}
+            {/* Language learning app with gamification, */}
+            {/* lessons, dojo challenges, and social     */}
+            {/* ========================================= */}
             <Route path="/app" element={<UserLayout />}>
               <Route index element={<UserAuthPage />} />
               <Route path="select-language" element={<LanguageSelectionPage />} />

@@ -1,4 +1,4 @@
-import { LessonGame } from '@/components/user/LessonGame';
+import { LessonGame } from '@/user/components/LessonGame';
 
 export default function LessonPage() {
   return <LessonGame />;

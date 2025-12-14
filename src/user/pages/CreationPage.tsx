@@ -8,7 +8,7 @@ import {
   Play, Filter, RefreshCw, MoreVertical, Edit, Eye, GlobeLock, Inbox, Check, User,
   Layers, HelpCircle, ArrowLeftRight, Headphones, Type, CheckCircle2, ToggleLeft
 } from 'lucide-react';
-import ExerciseTypeInput from '@/components/user/ExerciseTypeInput';
+import ExerciseTypeInput from '@/user/components/ExerciseTypeInput';
 import { useFriends, useReceivedCourses, useAcceptShare, useDeclineShare } from '@/hooks/useFriends';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -19,11 +19,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
-import { GameHeader } from '@/components/user/GameHeader';
-import { BottomTabBar } from '@/components/user/BottomTabBar';
+import { GameHeader } from '@/user/components/GameHeader';
+import { BottomTabBar } from '@/user/components/BottomTabBar';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { CourseDetailModal } from '@/components/user/CourseDetailModal';
+import { CourseDetailModal } from '@/user/components/CourseDetailModal';
 import { 
   DropdownMenu, 
   DropdownMenuContent, 

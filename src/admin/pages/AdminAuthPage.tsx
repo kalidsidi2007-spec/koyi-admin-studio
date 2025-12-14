@@ -11,7 +11,7 @@ import { z } from 'zod';
 const emailSchema = z.string().email('Email invalide');
 const passwordSchema = z.string().min(6, 'Le mot de passe doit contenir au moins 6 caractères');
 
-export default function Auth() {
+export default function AdminAuthPage() {
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -24,7 +24,7 @@ export default function Auth() {
 
   useEffect(() => {
     if (user) {
-      navigate('/');
+      navigate('/admin');
     }
   }, [user, navigate]);
 
@@ -111,7 +111,7 @@ export default function Auth() {
           <div className="inline-flex items-center justify-center w-20 h-20 rounded-3xl gradient-primary shadow-glow mb-4">
             <Languages className="w-10 h-10 text-primary-foreground" />
           </div>
-          <h1 className="text-3xl font-bold text-foreground">Koyi</h1>
+          <h1 className="text-3xl font-bold text-foreground">Koyi Admin</h1>
           <p className="text-muted-foreground mt-1">Tableau de bord administrateur</p>
         </div>
 

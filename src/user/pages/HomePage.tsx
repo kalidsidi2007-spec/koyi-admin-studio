@@ -1,9 +1,9 @@
 import { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { GameHeader } from '@/components/user/GameHeader';
-import { BottomTabBar } from '@/components/user/BottomTabBar';
-import { Stairway } from '@/components/user/Stairway';
-import { StreakModal } from '@/components/user/StreakModal';
+import { GameHeader } from '@/user/components/GameHeader';
+import { BottomTabBar } from '@/user/components/BottomTabBar';
+import { Stairway } from '@/user/components/Stairway';
+import { StreakModal } from '@/user/components/StreakModal';
 import { useAuth } from '@/hooks/useAuth';
 import { useStreak } from '@/hooks/useStreak';
 import { Loader2 } from 'lucide-react';

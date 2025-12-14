@@ -1,8 +1,8 @@
 import { motion } from 'framer-motion';
 import { Gem, Heart, Sparkles, ShoppingBag } from 'lucide-react';
 import { useGame } from '@/contexts/GameContext';
-import { GameHeader } from '@/components/user/GameHeader';
-import { BottomTabBar } from '@/components/user/BottomTabBar';
+import { GameHeader } from '@/user/components/GameHeader';
+import { BottomTabBar } from '@/user/components/BottomTabBar';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 
