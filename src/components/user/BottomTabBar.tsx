@@ -1,12 +1,12 @@
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Home, Dumbbell, Gem, Trophy, User } from 'lucide-react';
+import { Home, Dumbbell, Sparkles, Trophy, User } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 
 const tabs = [
   { id: 'home', path: '/app/home', icon: Home, label: 'Accueil' },
   { id: 'dojo', path: '/app/dojo', icon: Dumbbell, label: 'Dojo' },
-  { id: 'shop', path: '/app/shop', icon: Gem, label: 'Boutique' },
+  { id: 'creation', path: '/app/creation', icon: Sparkles, label: 'Création' },
   { id: 'leaderboard', path: '/app/leaderboard', icon: Trophy, label: 'Classement' },
   { id: 'profile', path: '/app/profile', icon: User, label: 'Profil' },
 ];
