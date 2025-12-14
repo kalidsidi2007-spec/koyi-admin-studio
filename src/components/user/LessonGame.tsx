@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, useParams } from 'react-router-dom';
 import { X, Volume2, Loader2 } from 'lucide-react';
@@ -6,7 +6,8 @@ import { useGame } from '@/contexts/GameContext';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
-import { useUserExercises } from '@/hooks/useUserCourses';
+import { useUserExercises, useUserLessons } from '@/hooks/useUserCourses';
+import { useCompleteLesson } from '@/hooks/useLessonProgress';
 
 interface Exercise {
   id: string;
@@ -20,9 +21,14 @@ interface Exercise {
 export function LessonGame() {
   const { lessonId } = useParams();
   const navigate = useNavigate();
-  const { lives, loseLife, addXP, completeLesson, incrementStreak } = useGame();
+  const { lives, loseLife, addXP, completeLesson: completeLocalLesson, incrementStreak } = useGame();
+  const completeLessonMutation = useCompleteLesson();
 
   const { data: exercises, isLoading } = useUserExercises(lessonId || '');
+  const { data: lessons } = useUserLessons();
+  
+  // Track mistakes in this lesson
+  const mistakesCount = useRef(0);
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
@@ -33,6 +39,10 @@ export function LessonGame() {
 
   const exercise = exercises?.[currentIndex];
   const progress = exercises ? ((currentIndex + 1) / exercises.length) * 100 : 0;
+  
+  // Find course_id for the current lesson
+  const currentLesson = lessons?.find(l => l.id === lessonId);
+  const courseId = currentLesson?.course_id || '';
 
   // Build options from correct answer and distractors
   const getOptions = (ex: Exercise): string[] => {
@@ -52,6 +62,7 @@ export function LessonGame() {
       setScore(prev => prev + 10);
     } else {
       loseLife();
+      mistakesCount.current += 1;
     }
 
     setShowFeedback(true);
@@ -61,10 +72,21 @@ export function LessonGame() {
     if (!exercises) return;
 
     if (currentIndex + 1 >= exercises.length) {
-      // Lesson complete
+      // Lesson complete - save to database
       addXP(score);
-      completeLesson(lessonId || '');
+      completeLocalLesson(lessonId || '');
       incrementStreak();
+      
+      // Save progress to Supabase
+      if (lessonId && courseId) {
+        completeLessonMutation.mutate({
+          lessonId,
+          courseId,
+          xpEarned: score,
+          mistakesCount: mistakesCount.current,
+        });
+      }
+      
       navigate('/app/lesson-complete', { state: { score, xp: score } });
     } else {
       setCurrentIndex(prev => prev + 1);
