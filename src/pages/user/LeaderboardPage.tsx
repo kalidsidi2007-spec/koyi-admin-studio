@@ -59,7 +59,7 @@ export default function LeaderboardPage() {
         <motion.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="mx-4 mt-4 mb-6"
+          className="mx-4 mt-20 mb-6"
         >
           <div className={`bg-gradient-to-r ${getUserLeague(currentUser.xp_total || 0).color} rounded-2xl p-4 text-white relative overflow-hidden`}>
             <div className="absolute top-2 right-2 opacity-20">

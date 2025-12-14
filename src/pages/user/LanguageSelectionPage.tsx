@@ -1,28 +1,55 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { Globe, ChevronRight, Sparkles } from 'lucide-react';
+import { Globe, ChevronRight, Sparkles, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { useUserLanguages } from '@/hooks/useUserCourses';
 import { toast } from 'sonner';
-
-const LANGUAGES = [
-  { code: 'fr', name: 'Français', icon: 'FR' },
-  { code: 'en', name: 'English', icon: 'EN' },
-  { code: 'ar', name: 'العربية', icon: 'AR' },
-  { code: 'ha', name: 'Haoussa', icon: 'HA' },
-  { code: 'za', name: 'Zarma', icon: 'ZA' },
-  { code: 'ta', name: 'Tamashek', icon: 'TA' },
-];
 
 export default function LanguageSelectionPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { data: dbLanguages, isLoading: languagesLoading } = useUserLanguages();
+  
   const [step, setStep] = useState<'source' | 'target'>('source');
   const [sourceLanguage, setSourceLanguage] = useState<string | null>(null);
   const [targetLanguage, setTargetLanguage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+
+  // Use database languages or fallback to defaults
+  const LANGUAGES = dbLanguages?.map(lang => ({
+    code: lang.code,
+    name: lang.name,
+    icon: lang.flag_emoji || lang.code.toUpperCase().slice(0, 2),
+  })) || [
+    { code: 'fr', name: 'Français', icon: '🇫🇷' },
+    { code: 'en', name: 'English', icon: '🇬🇧' },
+    { code: 'ha', name: 'Haoussa', icon: '🇳🇪' },
+    { code: 'za', name: 'Zarma', icon: '🇳🇪' },
+    { code: 'ta', name: 'Tamashek', icon: '🏜️' },
+  ];
+
+  // Check if user already has language preferences
+  useEffect(() => {
+    const checkExistingPrefs = async () => {
+      if (user) {
+        const { data } = await supabase
+          .from('user_language_preferences')
+          .select('*')
+          .eq('user_id', user.id)
+          .single();
+        
+        if (data) {
+          localStorage.setItem('koyi_source_lang', data.source_language);
+          localStorage.setItem('koyi_target_lang', data.target_language);
+          navigate('/app/home');
+        }
+      }
+    };
+    checkExistingPrefs();
+  }, [user, navigate]);
 
   const handleSourceSelect = (code: string) => {
     setSourceLanguage(code);
@@ -40,21 +67,53 @@ export default function LanguageSelectionPage() {
 
     try {
       if (user) {
-        const { error } = await supabase
+        // Check if preferences already exist
+        const { data: existing } = await supabase
           .from('user_language_preferences')
-          .upsert({
-            user_id: user.id,
-            source_language: sourceLanguage!,
-            target_language: code,
-          });
+          .select('id')
+          .eq('user_id', user.id)
+          .single();
 
-        if (error) throw error;
+        if (existing) {
+          await supabase
+            .from('user_language_preferences')
+            .update({
+              source_language: sourceLanguage!,
+              target_language: code,
+            })
+            .eq('user_id', user.id);
+        } else {
+          await supabase
+            .from('user_language_preferences')
+            .insert({
+              user_id: user.id,
+              source_language: sourceLanguage!,
+              target_language: code,
+            });
+        }
+
+        // Create user profile if it doesn't exist
+        const { data: profile } = await supabase
+          .from('user_profiles')
+          .select('id')
+          .eq('user_id', user.id)
+          .single();
+
+        if (!profile) {
+          await supabase
+            .from('user_profiles')
+            .insert({
+              user_id: user.id,
+              display_name: user.email?.split('@')[0] || 'Apprenant',
+            });
+        }
       }
 
       // Store in localStorage for quick access
       localStorage.setItem('koyi_source_lang', sourceLanguage!);
       localStorage.setItem('koyi_target_lang', code);
       
+      toast.success('Langues sélectionnées !');
       navigate('/app/home');
     } catch (error) {
       console.error('Error saving preferences:', error);
@@ -69,6 +128,14 @@ export default function LanguageSelectionPage() {
     : LANGUAGES;
 
   const sourceLang = LANGUAGES.find(l => l.code === sourceLanguage);
+
+  if (languagesLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/5 via-background to-accent/5">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-accent/5 flex flex-col">
@@ -139,7 +206,7 @@ export default function LanguageSelectionPage() {
             >
               <div className="flex items-center gap-4">
                 <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-                  <span className="text-primary font-bold text-lg">{lang.icon}</span>
+                  <span className="text-2xl">{lang.icon}</span>
                 </div>
                 <div className="text-left">
                   <p className="font-semibold text-foreground">{lang.name}</p>
@@ -173,7 +240,7 @@ export default function LanguageSelectionPage() {
       <motion.div 
         animate={{ rotate: 360 }}
         transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
-        className="fixed top-20 right-4 opacity-20"
+        className="fixed top-20 right-4 opacity-20 pointer-events-none"
       >
         <Sparkles className="h-12 w-12 text-accent" />
       </motion.div>

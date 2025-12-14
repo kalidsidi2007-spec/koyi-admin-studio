@@ -1,23 +1,88 @@
 import { motion } from 'framer-motion';
-import { Trophy, Flame, Zap, Medal, Calendar, Settings, User, LogOut, Star, Award, Target, Sparkles } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Trophy, Flame, Zap, Medal, Settings, User, LogOut, Star, Sparkles, Target, Loader2 } from 'lucide-react';
 import { useGame } from '@/contexts/GameContext';
 import { GameHeader } from '@/components/user/GameHeader';
 import { BottomTabBar } from '@/components/user/BottomTabBar';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
-
-const BADGES = [
-  { id: '1', icon: Flame, name: 'Première flamme', description: '1 jour de série', earned: true },
-  { id: '2', icon: Target, name: 'Lecteur', description: '5 leçons terminées', earned: true },
-  { id: '3', icon: Trophy, name: 'Champion', description: 'Top 3 du classement', earned: false },
-  { id: '4', icon: Sparkles, name: 'Collectionneur', description: '100 gemmes', earned: false },
-  { id: '5', icon: Zap, name: 'Fusée', description: '10 jours de série', earned: false },
-  { id: '6', icon: Star, name: 'Étoile', description: '1000 XP', earned: false },
-];
+import { useCompletedLessons } from '@/hooks/useLessonProgress';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
 
 export default function ProfilePage() {
-  const { xp, streak, completedLessons } = useGame();
+  const { xp, streak } = useGame();
   const { user, signOut } = useAuth();
+  const navigate = useNavigate();
+  const completedLessonIds = useCompletedLessons();
+
+  // Fetch user profile from database
+  const { data: profile, isLoading } = useQuery({
+    queryKey: ['user-profile', user?.id],
+    queryFn: async () => {
+      if (!user) return null;
+      const { data, error } = await supabase
+        .from('user_profiles')
+        .select('*')
+        .eq('user_id', user.id)
+        .single();
+      
+      if (error && error.code !== 'PGRST116') throw error;
+      return data;
+    },
+    enabled: !!user,
+  });
+
+  // Fetch user badges
+  const { data: userBadges } = useQuery({
+    queryKey: ['user-badges', user?.id],
+    queryFn: async () => {
+      if (!user) return [];
+      const { data, error } = await supabase
+        .from('user_badges')
+        .select('*, badges(*)')
+        .eq('user_id', user.id);
+      
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!user,
+  });
+
+  // Fetch all badges
+  const { data: allBadges } = useQuery({
+    queryKey: ['all-badges'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('badges')
+        .select('*')
+        .eq('is_active', true);
+      
+      if (error) throw error;
+      return data || [];
+    },
+  });
+
+  const handleSignOut = async () => {
+    await signOut();
+    localStorage.removeItem('koyi_source_lang');
+    localStorage.removeItem('koyi_target_lang');
+    localStorage.removeItem('koyi-game-state');
+    navigate('/app');
+  };
+
+  const earnedBadgeIds = userBadges?.map(ub => ub.badge_id) || [];
+  const displayXp = profile?.xp_total || xp;
+  const displayStreak = profile?.current_streak || streak;
+  const displayLessons = profile?.lessons_completed || completedLessonIds.length;
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-primary/10 to-background">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-primary/10 to-background pb-32">
@@ -34,9 +99,17 @@ export default function ProfilePage() {
             <User className="w-12 h-12 text-white" />
           </div>
           <h1 className="text-xl font-bold text-foreground">
-            {user?.email?.split('@')[0] || 'Apprenant'}
+            {profile?.display_name || user?.email?.split('@')[0] || 'Apprenant'}
           </h1>
-          <p className="text-muted-foreground">Membre depuis décembre 2024</p>
+          <p className="text-muted-foreground text-sm">
+            {user?.email}
+          </p>
+          <div className="inline-flex items-center gap-1 mt-2 bg-primary/10 px-3 py-1 rounded-full">
+            <Trophy className="w-4 h-4 text-primary" />
+            <span className="text-sm font-medium text-primary">
+              {profile?.league || 'Bronze'}
+            </span>
+          </div>
         </motion.div>
 
         {/* Stats Grid */}
@@ -48,17 +121,17 @@ export default function ProfilePage() {
         >
           <div className="bg-card rounded-2xl p-4 border text-center">
             <Zap className="w-6 h-6 text-primary mx-auto mb-1" />
-            <p className="text-xl font-bold text-foreground">{xp}</p>
+            <p className="text-xl font-bold text-foreground">{displayXp}</p>
             <p className="text-xs text-muted-foreground">XP Total</p>
           </div>
           <div className="bg-card rounded-2xl p-4 border text-center">
             <Flame className="w-6 h-6 text-accent mx-auto mb-1" />
-            <p className="text-xl font-bold text-foreground">{streak}</p>
+            <p className="text-xl font-bold text-foreground">{displayStreak}</p>
             <p className="text-xs text-muted-foreground">Jours de série</p>
           </div>
           <div className="bg-card rounded-2xl p-4 border text-center">
-            <Trophy className="w-6 h-6 text-yellow-500 mx-auto mb-1" />
-            <p className="text-xl font-bold text-foreground">{completedLessons.length}</p>
+            <Target className="w-6 h-6 text-yellow-500 mx-auto mb-1" />
+            <p className="text-xl font-bold text-foreground">{displayLessons}</p>
             <p className="text-xs text-muted-foreground">Leçons</p>
           </div>
         </motion.div>
@@ -73,24 +146,46 @@ export default function ProfilePage() {
           <div className="flex items-center gap-2 mb-4">
             <Medal className="w-5 h-5 text-yellow-500" />
             <h2 className="font-bold text-foreground">Médailles</h2>
+            <span className="text-xs text-muted-foreground ml-auto">
+              {earnedBadgeIds.length}/{allBadges?.length || 0}
+            </span>
           </div>
           <div className="grid grid-cols-3 gap-3">
-            {BADGES.map((badge, index) => (
-              <motion.div
-                key={badge.id}
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: 0.3 + index * 0.05 }}
-                className={`text-center p-3 rounded-xl ${
-                  badge.earned
-                    ? 'bg-primary/10'
-                    : 'bg-muted opacity-50 grayscale'
-                }`}
-              >
-                <badge.icon className={`w-6 h-6 mx-auto mb-1 ${badge.earned ? 'text-primary' : 'text-muted-foreground'}`} />
-                <p className="text-xs font-medium truncate">{badge.name}</p>
-              </motion.div>
-            ))}
+            {allBadges?.slice(0, 6).map((badge, index) => {
+              const isEarned = earnedBadgeIds.includes(badge.id);
+              return (
+                <motion.div
+                  key={badge.id}
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: 0.3 + index * 0.05 }}
+                  className={`text-center p-3 rounded-xl ${
+                    isEarned
+                      ? 'bg-primary/10'
+                      : 'bg-muted opacity-50 grayscale'
+                  }`}
+                >
+                  <span className="text-2xl block mb-1">{badge.emoji}</span>
+                  <p className="text-xs font-medium truncate">{badge.name}</p>
+                </motion.div>
+              );
+            })}
+            {(!allBadges || allBadges.length === 0) && (
+              <>
+                <div className="text-center p-3 rounded-xl bg-muted opacity-50">
+                  <Flame className="w-6 h-6 mx-auto mb-1 text-muted-foreground" />
+                  <p className="text-xs font-medium">Première flamme</p>
+                </div>
+                <div className="text-center p-3 rounded-xl bg-muted opacity-50">
+                  <Target className="w-6 h-6 mx-auto mb-1 text-muted-foreground" />
+                  <p className="text-xs font-medium">Lecteur</p>
+                </div>
+                <div className="text-center p-3 rounded-xl bg-muted opacity-50">
+                  <Star className="w-6 h-6 mx-auto mb-1 text-muted-foreground" />
+                  <p className="text-xs font-medium">Étoile</p>
+                </div>
+              </>
+            )}
           </div>
         </motion.div>
 
@@ -103,6 +198,14 @@ export default function ProfilePage() {
         >
           <Button
             variant="outline"
+            onClick={() => navigate('/app/select-language')}
+            className="w-full justify-start gap-3 py-6 rounded-2xl"
+          >
+            <Sparkles className="w-5 h-5" />
+            Changer de langue
+          </Button>
+          <Button
+            variant="outline"
             className="w-full justify-start gap-3 py-6 rounded-2xl"
           >
             <Settings className="w-5 h-5" />
@@ -110,7 +213,7 @@ export default function ProfilePage() {
           </Button>
           <Button
             variant="outline"
-            onClick={() => signOut()}
+            onClick={handleSignOut}
             className="w-full justify-start gap-3 py-6 rounded-2xl text-destructive hover:text-destructive"
           >
             <LogOut className="w-5 h-5" />
