@@ -294,21 +294,21 @@ export default function DojoPage() {
           <Trophy className="w-5 h-5" />
         </motion.button>
 
-        {/* Practice with Friends Button */}
+        {/* Courses with Friends Button */}
         <motion.button
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.45 }}
           whileTap={{ scale: 0.98 }}
-          onClick={() => setShowFriendsProgress(true)}
+          onClick={() => navigate('/app/friend-courses')}
           className="w-full bg-gradient-to-r from-cyan-500 to-blue-500 rounded-2xl p-4 text-white text-left mb-6 flex items-center gap-4"
         >
           <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
             <Users className="w-6 h-6" />
           </div>
           <div className="flex-1">
-            <h3 className="font-bold text-lg">Pratiquer avec des amis</h3>
-            <p className="text-sm opacity-80">Voir la progression de vos cours partagés</p>
+            <h3 className="font-bold text-lg">Cours avec amis</h3>
+            <p className="text-sm opacity-80">Créer et voir la progression en temps réel</p>
           </div>
           <ChevronLeft className="w-5 h-5 rotate-180" />
         </motion.button>
