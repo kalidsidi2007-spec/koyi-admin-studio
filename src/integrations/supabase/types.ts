@@ -953,6 +953,7 @@ export type Database = {
           avatar_url: string | null
           current_streak: number | null
           display_name: string | null
+          friend_code: string | null
           id: string | null
           league: string | null
           user_id: string | null
@@ -962,6 +963,7 @@ export type Database = {
           avatar_url?: string | null
           current_streak?: number | null
           display_name?: string | null
+          friend_code?: string | null
           id?: string | null
           league?: string | null
           user_id?: string | null
@@ -971,6 +973,7 @@ export type Database = {
           avatar_url?: string | null
           current_streak?: number | null
           display_name?: string | null
+          friend_code?: string | null
           id?: string | null
           league?: string | null
           user_id?: string | null
