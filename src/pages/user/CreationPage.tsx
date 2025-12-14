@@ -1,12 +1,17 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, Trash2, Mic, MicOff, Globe, Lock, Users, Share2, Star, Heart, Bookmark, ChevronRight, X, Search, Send, Check, BookOpen, Sparkles } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { 
+  Plus, Trash2, Mic, MicOff, Globe, Lock, Users, Share2, Star, Heart, 
+  Bookmark, ChevronRight, X, Search, Send, BookOpen, Sparkles, 
+  Play, Filter, RefreshCw, MoreVertical, Edit, Eye
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
@@ -14,6 +19,12 @@ import { GameHeader } from '@/components/user/GameHeader';
 import { BottomTabBar } from '@/components/user/BottomTabBar';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuItem, 
+  DropdownMenuTrigger 
+} from '@/components/ui/dropdown-menu';
 
 interface Lesson {
   id: string;
@@ -35,10 +46,6 @@ interface Course {
   average_rating: number;
   user_id: string;
   created_at: string;
-  user_profile?: {
-    display_name: string | null;
-    avatar_url: string | null;
-  };
 }
 
 const LANGUAGES = [
@@ -56,13 +63,17 @@ const COLORS = [
 
 export default function CreationPage() {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState<'my' | 'public' | 'create'>('my');
+  const navigate = useNavigate();
+  const [showMyCourses, setShowMyCourses] = useState(false);
   const [myCourses, setMyCourses] = useState<Course[]>([]);
   const [publicCourses, setPublicCourses] = useState<Course[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const [languageFilter, setLanguageFilter] = useState<string>('all');
+  const [showFilterModal, setShowFilterModal] = useState(false);
 
-  // Creation form state
+  // Creation modal
+  const [showCreateModal, setShowCreateModal] = useState(false);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [sourceLanguage, setSourceLanguage] = useState('fr');
@@ -74,6 +85,7 @@ export default function CreationPage() {
   ]);
   const [isRecording, setIsRecording] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [editingCourse, setEditingCourse] = useState<Course | null>(null);
 
   // Share dialog
   const [shareDialogOpen, setShareDialogOpen] = useState(false);
@@ -81,17 +93,26 @@ export default function CreationPage() {
   const [allUsers, setAllUsers] = useState<any[]>([]);
   const [userSearchQuery, setUserSearchQuery] = useState('');
 
+  // User stats
+  const [userStats, setUserStats] = useState({ likes: 0, courses: 0, stars: 0 });
+
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
 
   useEffect(() => {
     fetchCourses();
     fetchUsers();
+    fetchUserStats();
 
     const channel = supabase
-      .channel('user_courses')
+      .channel('user_courses_realtime')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'user_created_courses' }, () => {
         fetchCourses();
+        fetchUserStats();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'course_likes' }, () => {
+        fetchCourses();
+        fetchUserStats();
       })
       .subscribe();
 
@@ -100,10 +121,46 @@ export default function CreationPage() {
     };
   }, [user]);
 
+  const fetchUserStats = async () => {
+    if (!user) return;
+    try {
+      // Get total likes on user's courses
+      const { data: likesData } = await supabase
+        .from('user_created_courses')
+        .select('likes_count')
+        .eq('user_id', user.id);
+      
+      const totalLikes = likesData?.reduce((sum, c) => sum + (c.likes_count || 0), 0) || 0;
+
+      // Get total courses
+      const { count: coursesCount } = await supabase
+        .from('user_created_courses')
+        .select('*', { count: 'exact', head: true })
+        .eq('user_id', user.id);
+
+      // Get average stars
+      const { data: starsData } = await supabase
+        .from('user_created_courses')
+        .select('average_rating')
+        .eq('user_id', user.id);
+      
+      const avgStars = starsData && starsData.length > 0 
+        ? starsData.reduce((sum, c) => sum + (c.average_rating || 0), 0) / starsData.length 
+        : 0;
+
+      setUserStats({ 
+        likes: totalLikes, 
+        courses: coursesCount || 0, 
+        stars: Math.round(avgStars * 10) / 10 
+      });
+    } catch (error) {
+      console.error('Error fetching stats:', error);
+    }
+  };
+
   const fetchCourses = async () => {
     if (!user) return;
     try {
-      // Fetch my courses
       const { data: myData } = await supabase
         .from('user_created_courses')
         .select('*')
@@ -112,15 +169,15 @@ export default function CreationPage() {
 
       setMyCourses(myData || []);
 
-      // Fetch public courses
       const { data: publicData } = await supabase
         .from('user_created_courses')
         .select('*')
         .eq('is_public', true)
-        .neq('user_id', user.id)
         .order('created_at', { ascending: false });
 
-      setPublicCourses(publicData || []);
+      // Shuffle for random order
+      const shuffled = (publicData || []).sort(() => Math.random() - 0.5);
+      setPublicCourses(shuffled);
     } catch (error) {
       console.error('Error fetching courses:', error);
     } finally {
@@ -158,6 +215,11 @@ export default function CreationPage() {
 
   const updateLesson = (id: string, field: 'source_text' | 'target_text', value: string) => {
     setLessons(lessons.map(l => l.id === id ? { ...l, [field]: value } : l));
+  };
+
+  const removeAudio = (lessonId: string) => {
+    setLessons(lessons.map(l => l.id === lessonId ? { ...l, audio_url: undefined } : l));
+    toast.success('Audio supprimé');
   };
 
   const startRecording = async (lessonId: string) => {
@@ -213,6 +275,15 @@ export default function CreationPage() {
     }
   };
 
+  const resetForm = () => {
+    setTitle('');
+    setDescription('');
+    setLessons([{ id: '1', source_text: '', target_text: '' }]);
+    setIsPublic(false);
+    setSelectedColor(COLORS[0]);
+    setEditingCourse(null);
+  };
+
   const saveCourse = async () => {
     if (!user) return;
     if (!title.trim()) {
@@ -226,53 +297,113 @@ export default function CreationPage() {
 
     setIsSaving(true);
     try {
-      // Create course
-      const { data: course, error: courseError } = await supabase
-        .from('user_created_courses')
-        .insert({
+      if (editingCourse) {
+        // Update existing course
+        const { error: courseError } = await supabase
+          .from('user_created_courses')
+          .update({
+            title,
+            description,
+            source_language: sourceLanguage,
+            target_language: targetLanguage,
+            color: selectedColor,
+            is_public: isPublic
+          })
+          .eq('id', editingCourse.id);
+
+        if (courseError) throw courseError;
+
+        // Delete old lessons and insert new ones
+        await supabase.from('user_created_lessons').delete().eq('course_id', editingCourse.id);
+        
+        const lessonsData = lessons.map((l, index) => ({
+          course_id: editingCourse.id,
           user_id: user.id,
-          title,
-          description,
-          source_language: sourceLanguage,
-          target_language: targetLanguage,
-          color: selectedColor,
-          is_public: isPublic
-        })
-        .select()
-        .single();
+          source_text: l.source_text,
+          target_text: l.target_text,
+          audio_url: l.audio_url,
+          order_index: index
+        }));
 
-      if (courseError) throw courseError;
+        await supabase.from('user_created_lessons').insert(lessonsData);
+        toast.success('Cours modifié avec succès!');
+      } else {
+        // Create new course
+        const { data: course, error: courseError } = await supabase
+          .from('user_created_courses')
+          .insert({
+            user_id: user.id,
+            title,
+            description,
+            source_language: sourceLanguage,
+            target_language: targetLanguage,
+            color: selectedColor,
+            is_public: isPublic
+          })
+          .select()
+          .single();
 
-      // Create lessons
-      const lessonsData = lessons.map((l, index) => ({
-        course_id: course.id,
-        user_id: user.id,
-        source_text: l.source_text,
-        target_text: l.target_text,
-        audio_url: l.audio_url,
-        order_index: index
-      }));
+        if (courseError) throw courseError;
 
-      const { error: lessonsError } = await supabase
-        .from('user_created_lessons')
-        .insert(lessonsData);
+        const lessonsData = lessons.map((l, index) => ({
+          course_id: course.id,
+          user_id: user.id,
+          source_text: l.source_text,
+          target_text: l.target_text,
+          audio_url: l.audio_url,
+          order_index: index
+        }));
 
-      if (lessonsError) throw lessonsError;
-
-      toast.success('Cours créé avec succès!');
+        await supabase.from('user_created_lessons').insert(lessonsData);
+        toast.success('Cours créé avec succès!');
+      }
       
-      // Reset form
-      setTitle('');
-      setDescription('');
-      setLessons([{ id: '1', source_text: '', target_text: '' }]);
-      setIsPublic(false);
-      setActiveTab('my');
+      resetForm();
+      setShowCreateModal(false);
       fetchCourses();
     } catch (error) {
       console.error('Error saving course:', error);
-      toast.error('Erreur lors de la création');
+      toast.error('Erreur lors de la sauvegarde');
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const editCourse = async (course: Course) => {
+    setEditingCourse(course);
+    setTitle(course.title);
+    setDescription(course.description || '');
+    setSourceLanguage(course.source_language);
+    setTargetLanguage(course.target_language);
+    setSelectedColor(course.color);
+    setIsPublic(course.is_public);
+
+    // Fetch lessons
+    const { data: lessonsData } = await supabase
+      .from('user_created_lessons')
+      .select('*')
+      .eq('course_id', course.id)
+      .order('order_index');
+
+    if (lessonsData) {
+      setLessons(lessonsData.map(l => ({
+        id: l.id,
+        source_text: l.source_text,
+        target_text: l.target_text,
+        audio_url: l.audio_url || undefined
+      })));
+    }
+
+    setShowCreateModal(true);
+  };
+
+  const deleteCourse = async (courseId: string) => {
+    try {
+      await supabase.from('user_created_courses').delete().eq('id', courseId);
+      toast.success('Cours supprimé');
+      fetchCourses();
+    } catch (error) {
+      toast.error('Erreur lors de la suppression');
     }
   };
 
@@ -288,10 +419,11 @@ export default function CreationPage() {
 
       if (existing) {
         await supabase.from('course_likes').delete().eq('id', existing.id);
-        toast.success('Like retiré');
+        await supabase.from('user_created_courses').update({ 
+          likes_count: supabase.rpc as any 
+        }).eq('id', courseId);
       } else {
         await supabase.from('course_likes').insert({ course_id: courseId, user_id: user.id });
-        toast.success('Cours aimé!');
       }
       fetchCourses();
     } catch (error) {
@@ -321,6 +453,28 @@ export default function CreationPage() {
     }
   };
 
+  const handleRate = async (courseId: string, rating: number) => {
+    if (!user) return;
+    try {
+      const { data: existing } = await supabase
+        .from('course_ratings')
+        .select()
+        .eq('course_id', courseId)
+        .eq('user_id', user.id)
+        .single();
+
+      if (existing) {
+        await supabase.from('course_ratings').update({ rating }).eq('id', existing.id);
+      } else {
+        await supabase.from('course_ratings').insert({ course_id: courseId, user_id: user.id, rating });
+      }
+      toast.success('Note enregistrée!');
+      fetchCourses();
+    } catch (error) {
+      console.error('Error rating:', error);
+    }
+  };
+
   const shareToWhatsApp = (course: Course) => {
     const text = `Découvrez mon cours "${course.title}" sur Koyi!\n\nApprenez ${LANGUAGES.find(l => l.code === course.target_language)?.name} avec moi!`;
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
@@ -342,82 +496,140 @@ export default function CreationPage() {
     }
   };
 
-  const filteredPublicCourses = publicCourses.filter(c =>
-    c.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    c.description?.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const startCourse = (course: Course) => {
+    // Navigate to practice this course
+    navigate(`/app/practice/${course.id}`);
+  };
+
+  const getLanguage = (code: string) => LANGUAGES.find(l => l.code === code);
+
+  const filteredPublicCourses = publicCourses.filter(c => {
+    const matchesSearch = c.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      c.description?.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesLanguage = languageFilter === 'all' || 
+      c.target_language === languageFilter || 
+      c.source_language === languageFilter;
+    return matchesSearch && matchesLanguage;
+  });
 
   const filteredUsers = allUsers.filter(u =>
     u.user_id !== user?.id &&
     (u.display_name?.toLowerCase().includes(userSearchQuery.toLowerCase()) || false)
   );
 
-  const getLanguage = (code: string) => LANGUAGES.find(l => l.code === code);
-
-  const renderCourseCard = (course: Course, showActions = true) => (
+  const renderCourseCard = (course: Course, isOwner = false) => (
     <motion.div
       key={course.id}
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="bg-card border border-border rounded-2xl overflow-hidden"
+      initial={{ opacity: 0, scale: 0.95 }}
+      animate={{ opacity: 1, scale: 1 }}
+      whileHover={{ scale: 1.02 }}
+      whileTap={{ scale: 0.98 }}
+      className="bg-card border border-border rounded-2xl overflow-hidden shadow-soft cursor-pointer"
+      onClick={() => !isOwner && startCourse(course)}
     >
-      <div className="h-3" style={{ backgroundColor: course.color }} />
+      <div className="h-2" style={{ backgroundColor: course.color }} />
       <div className="p-4">
         <div className="flex items-start justify-between mb-2">
-          <div>
-            <h3 className="font-bold text-foreground">{course.title}</h3>
-            <p className="text-sm text-muted-foreground flex items-center gap-1">
-              <span className="bg-muted px-1.5 py-0.5 rounded text-xs font-bold">{getLanguage(course.source_language)?.icon}</span>
+          <div className="flex-1">
+            <h3 className="font-bold text-foreground line-clamp-1">{course.title}</h3>
+            <p className="text-sm text-muted-foreground flex items-center gap-1 mt-1">
+              <span className="bg-muted px-1.5 py-0.5 rounded text-xs font-bold">
+                {getLanguage(course.source_language)?.icon}
+              </span>
               <ChevronRight className="h-3 w-3" />
-              <span className="bg-muted px-1.5 py-0.5 rounded text-xs font-bold">{getLanguage(course.target_language)?.icon}</span>
+              <span className="bg-muted px-1.5 py-0.5 rounded text-xs font-bold">
+                {getLanguage(course.target_language)?.icon}
+              </span>
             </p>
           </div>
-          <Badge variant={course.is_public ? 'default' : 'secondary'}>
-            {course.is_public ? <Users className="h-3 w-3 mr-1" /> : <Lock className="h-3 w-3 mr-1" />}
-            {course.is_public ? 'Public' : 'Privé'}
-          </Badge>
+          {isOwner && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+                <Button variant="ghost" size="icon" className="h-8 w-8">
+                  <MoreVertical className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={(e) => { e.stopPropagation(); editCourse(course); }}>
+                  <Edit className="h-4 w-4 mr-2" />
+                  Modifier
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={(e) => { e.stopPropagation(); startCourse(course); }}>
+                  <Play className="h-4 w-4 mr-2" />
+                  Pratiquer
+                </DropdownMenuItem>
+                <DropdownMenuItem 
+                  onClick={(e) => { e.stopPropagation(); deleteCourse(course.id); }}
+                  className="text-destructive"
+                >
+                  <Trash2 className="h-4 w-4 mr-2" />
+                  Supprimer
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+          {!isOwner && (
+            <Badge variant={course.is_public ? 'default' : 'secondary'} className="text-xs">
+              {course.is_public ? <Globe className="h-3 w-3" /> : <Lock className="h-3 w-3" />}
+            </Badge>
+          )}
         </div>
 
         {course.description && (
           <p className="text-sm text-muted-foreground mb-3 line-clamp-2">{course.description}</p>
         )}
 
-        {showActions && (
-          <div className="flex items-center justify-between pt-3 border-t border-border">
-            <div className="flex items-center gap-3">
-              <button onClick={() => handleLike(course.id)} className="flex items-center gap-1 text-muted-foreground hover:text-red-500 transition-colors">
-                <Heart className="h-4 w-4" />
-                <span className="text-sm">{course.likes_count}</span>
-              </button>
-              <button onClick={() => handleFavorite(course.id)} className="flex items-center gap-1 text-muted-foreground hover:text-yellow-500 transition-colors">
-                <Bookmark className="h-4 w-4" />
-              </button>
-              <div className="flex items-center gap-1 text-muted-foreground">
-                <Star className="h-4 w-4 text-yellow-500" />
-                <span className="text-sm">{course.average_rating || 0}</span>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => shareToWhatsApp(course)}
-              >
-                <Share2 className="h-4 w-4" />
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => {
-                  setSelectedCourseToShare(course);
-                  setShareDialogOpen(true);
-                }}
-              >
-                <Send className="h-4 w-4" />
-              </Button>
+        <div className="flex items-center justify-between pt-3 border-t border-border">
+          <div className="flex items-center gap-3">
+            <motion.button 
+              whileTap={{ scale: 0.9 }}
+              onClick={(e) => { e.stopPropagation(); handleLike(course.id); }} 
+              className="flex items-center gap-1 text-muted-foreground hover:text-red-500 transition-colors"
+            >
+              <Heart className="h-4 w-4" />
+              <span className="text-sm">{course.likes_count || 0}</span>
+            </motion.button>
+            <motion.button 
+              whileTap={{ scale: 0.9 }}
+              onClick={(e) => { e.stopPropagation(); handleFavorite(course.id); }} 
+              className="flex items-center gap-1 text-muted-foreground hover:text-yellow-500 transition-colors"
+            >
+              <Bookmark className="h-4 w-4" />
+            </motion.button>
+            <div className="flex items-center gap-0.5">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <motion.button
+                  key={star}
+                  whileTap={{ scale: 0.8 }}
+                  onClick={(e) => { e.stopPropagation(); handleRate(course.id, star); }}
+                  className="text-muted-foreground hover:text-yellow-500 transition-colors"
+                >
+                  <Star className={`h-3 w-3 ${star <= (course.average_rating || 0) ? 'text-yellow-500 fill-yellow-500' : ''}`} />
+                </motion.button>
+              ))}
             </div>
           </div>
-        )}
+          <div className="flex items-center gap-1">
+            <motion.button
+              whileTap={{ scale: 0.9 }}
+              onClick={(e) => { e.stopPropagation(); shareToWhatsApp(course); }}
+              className="p-1.5 hover:bg-muted rounded-lg transition-colors"
+            >
+              <Share2 className="h-4 w-4 text-muted-foreground" />
+            </motion.button>
+            <motion.button
+              whileTap={{ scale: 0.9 }}
+              onClick={(e) => { 
+                e.stopPropagation(); 
+                setSelectedCourseToShare(course);
+                setShareDialogOpen(true);
+              }}
+              className="p-1.5 hover:bg-muted rounded-lg transition-colors"
+            >
+              <Send className="h-4 w-4 text-muted-foreground" />
+            </motion.button>
+          </div>
+        </div>
       </div>
     </motion.div>
   );
@@ -426,241 +638,325 @@ export default function CreationPage() {
     <div className="min-h-screen bg-background pb-24">
       <GameHeader />
 
-      {/* Tabs */}
-      <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-sm border-b border-border px-4 py-3">
-        <div className="flex gap-2">
-          {[
-            { id: 'my', label: 'Mes Cours', icon: BookOpen },
-            { id: 'public', label: 'Publics', icon: Globe },
-            { id: 'create', label: 'Créer', icon: Sparkles },
-          ].map(tab => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
-              className={`flex-1 py-2 px-3 rounded-xl font-medium text-sm transition-all flex items-center justify-center gap-1.5 ${
-                activeTab === tab.id
-                  ? 'bg-primary text-primary-foreground'
-                  : 'bg-muted text-muted-foreground'
-              }`}
-            >
-              <tab.icon className="h-4 w-4" />
-              {tab.label}
-            </button>
-          ))}
+      {/* Header with Add Button */}
+      <div className="sticky top-0 z-20 bg-background/95 backdrop-blur-sm border-b border-border px-4 py-3">
+        <div className="flex items-center justify-between mb-3">
+          <h1 className="text-xl font-bold text-foreground">Création</h1>
+          <motion.button
+            whileHover={{ scale: 1.1, rotate: 90 }}
+            whileTap={{ scale: 0.9 }}
+            onClick={() => { resetForm(); setShowCreateModal(true); }}
+            className="w-12 h-12 bg-gradient-to-br from-primary to-emerald-400 rounded-full flex items-center justify-center shadow-lg"
+          >
+            <Plus className="h-6 w-6 text-white" />
+          </motion.button>
+        </div>
+
+        {/* My Courses Toggle & Stats */}
+        <div className="flex items-center gap-2">
+          <motion.button
+            whileTap={{ scale: 0.95 }}
+            onClick={() => setShowMyCourses(!showMyCourses)}
+            className={`px-4 py-2 rounded-xl font-medium text-sm flex items-center gap-2 transition-all ${
+              showMyCourses 
+                ? 'bg-primary text-primary-foreground' 
+                : 'bg-muted text-muted-foreground'
+            }`}
+          >
+            <BookOpen className="h-4 w-4" />
+            Mes Cours
+          </motion.button>
+
+          {/* Stats Badges */}
+          <div className="flex items-center gap-2 ml-auto">
+            <Badge variant="secondary" className="flex items-center gap-1">
+              <Heart className="h-3 w-3 text-red-500" />
+              {userStats.likes}
+            </Badge>
+            <Badge variant="secondary" className="flex items-center gap-1">
+              <BookOpen className="h-3 w-3 text-primary" />
+              {userStats.courses}
+            </Badge>
+            <Badge variant="secondary" className="flex items-center gap-1">
+              <Star className="h-3 w-3 text-yellow-500" />
+              {userStats.stars}
+            </Badge>
+          </div>
         </div>
       </div>
 
       <div className="p-4">
         <AnimatePresence mode="wait">
-          {/* My Courses Tab */}
-          {activeTab === 'my' && (
+          {/* My Courses Section */}
+          {showMyCourses ? (
             <motion.div
-              key="my"
+              key="my-courses"
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: 20 }}
               className="space-y-4"
             >
+              <div className="flex items-center justify-between">
+                <h2 className="font-semibold text-foreground">Mes cours créés</h2>
+                <span className="text-sm text-muted-foreground">{myCourses.length} cours</span>
+              </div>
+
               {myCourses.length === 0 ? (
-                <div className="text-center py-12">
-                  <Plus className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
+                <motion.div 
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="text-center py-12"
+                >
+                  <Sparkles className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
                   <h3 className="text-lg font-semibold mb-2">Aucun cours créé</h3>
                   <p className="text-muted-foreground mb-4">Créez votre premier cours!</p>
-                  <Button onClick={() => setActiveTab('create')}>
+                  <Button onClick={() => { resetForm(); setShowCreateModal(true); }}>
                     <Plus className="h-4 w-4 mr-2" />
                     Créer un cours
                   </Button>
-                </div>
+                </motion.div>
               ) : (
-                myCourses.map(course => renderCourseCard(course))
+                <div className="space-y-3">
+                  {myCourses.map(course => renderCourseCard(course, true))}
+                </div>
               )}
             </motion.div>
-          )}
-
-          {/* Public Courses Tab */}
-          {activeTab === 'public' && (
+          ) : (
+            /* Global Public Courses */
             <motion.div
-              key="public"
-              initial={{ opacity: 0, x: -20 }}
+              key="public-courses"
+              initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: 20 }}
+              exit={{ opacity: 0, x: -20 }}
               className="space-y-4"
             >
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                <Input
-                  placeholder="Rechercher des cours..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10 rounded-xl"
-                />
+              {/* Search and Filter */}
+              <div className="flex gap-2">
+                <div className="relative flex-1">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                  <Input
+                    placeholder="Rechercher des cours..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="pl-10 rounded-xl"
+                  />
+                </div>
+                <motion.button
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => setShowFilterModal(true)}
+                  className="p-3 bg-muted rounded-xl"
+                >
+                  <Filter className="h-5 w-5 text-muted-foreground" />
+                </motion.button>
+              </div>
+
+              {/* Language Filter Pills */}
+              <div className="flex gap-2 overflow-x-auto pb-2 -mx-4 px-4">
+                <motion.button
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => setLanguageFilter('all')}
+                  className={`px-3 py-1.5 rounded-full text-sm whitespace-nowrap ${
+                    languageFilter === 'all' 
+                      ? 'bg-primary text-primary-foreground' 
+                      : 'bg-muted text-muted-foreground'
+                  }`}
+                >
+                  Toutes
+                </motion.button>
+                {LANGUAGES.map(lang => (
+                  <motion.button
+                    key={lang.code}
+                    whileTap={{ scale: 0.95 }}
+                    onClick={() => setLanguageFilter(lang.code)}
+                    className={`px-3 py-1.5 rounded-full text-sm whitespace-nowrap ${
+                      languageFilter === lang.code 
+                        ? 'bg-primary text-primary-foreground' 
+                        : 'bg-muted text-muted-foreground'
+                    }`}
+                  >
+                    {lang.icon} {lang.name}
+                  </motion.button>
+                ))}
               </div>
 
               {filteredPublicCourses.length === 0 ? (
-                <div className="text-center py-12">
+                <motion.div 
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="text-center py-12"
+                >
                   <Globe className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
-                  <h3 className="text-lg font-semibold mb-2">Aucun cours public</h3>
+                  <h3 className="text-lg font-semibold mb-2">Aucun cours trouvé</h3>
                   <p className="text-muted-foreground">Les cours de la communauté apparaîtront ici</p>
-                </div>
+                </motion.div>
               ) : (
-                filteredPublicCourses.map(course => renderCourseCard(course))
+                <div className="space-y-3">
+                  {filteredPublicCourses.map(course => renderCourseCard(course, course.user_id === user?.id))}
+                </div>
               )}
-            </motion.div>
-          )}
-
-          {/* Create Tab */}
-          {activeTab === 'create' && (
-            <motion.div
-              key="create"
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: 20 }}
-              className="space-y-6"
-            >
-              {/* Course Info */}
-              <div className="space-y-4">
-                <div>
-                  <Label>Titre du cours</Label>
-                  <Input
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    placeholder="Ex: Les salutations en Tamashek"
-                    className="mt-1"
-                  />
-                </div>
-
-                <div>
-                  <Label>Description (optionnel)</Label>
-                  <Textarea
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Décrivez votre cours..."
-                    className="mt-1"
-                  />
-                </div>
-
-                {/* Languages */}
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <Label>Langue source</Label>
-                    <select
-                      value={sourceLanguage}
-                      onChange={(e) => setSourceLanguage(e.target.value)}
-                      className="w-full mt-1 p-2 rounded-lg border border-border bg-background"
-                    >
-                      {LANGUAGES.map(l => (
-                        <option key={l.code} value={l.code}>{l.icon} - {l.name}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <Label>Langue cible</Label>
-                    <select
-                      value={targetLanguage}
-                      onChange={(e) => setTargetLanguage(e.target.value)}
-                      className="w-full mt-1 p-2 rounded-lg border border-border bg-background"
-                    >
-                      {LANGUAGES.map(l => (
-                        <option key={l.code} value={l.code}>{l.icon} - {l.name}</option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                {/* Color */}
-                <div>
-                  <Label>Couleur</Label>
-                  <div className="flex gap-2 mt-2">
-                    {COLORS.map(color => (
-                      <button
-                        key={color}
-                        onClick={() => setSelectedColor(color)}
-                        className={`w-8 h-8 rounded-full transition-all ${
-                          selectedColor === color ? 'ring-2 ring-offset-2 ring-primary' : ''
-                        }`}
-                        style={{ backgroundColor: color }}
-                      />
-                    ))}
-                  </div>
-                </div>
-
-                {/* Public Toggle */}
-                <div className="flex items-center justify-between p-4 bg-muted rounded-xl">
-                  <div>
-                    <p className="font-medium">Cours public</p>
-                    <p className="text-sm text-muted-foreground">Visible par tout le monde</p>
-                  </div>
-                  <Switch checked={isPublic} onCheckedChange={setIsPublic} />
-                </div>
-              </div>
-
-              {/* Lessons */}
-              <div>
-                <div className="flex items-center justify-between mb-3">
-                  <Label>Leçons ({lessons.length}/5)</Label>
-                  <Button size="sm" variant="outline" onClick={addLesson} disabled={lessons.length >= 5}>
-                    <Plus className="h-4 w-4 mr-1" />
-                    Ajouter
-                  </Button>
-                </div>
-
-                <div className="space-y-4">
-                  {lessons.map((lesson, index) => (
-                    <motion.div
-                      key={lesson.id}
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      className="p-4 border border-border rounded-xl space-y-3"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm font-medium text-muted-foreground">Leçon {index + 1}</span>
-                        <div className="flex items-center gap-2">
-                          <Button
-                            size="sm"
-                            variant={isRecording === lesson.id ? 'destructive' : 'outline'}
-                            onClick={() => isRecording === lesson.id ? stopRecording() : startRecording(lesson.id)}
-                          >
-                            {isRecording === lesson.id ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => removeLesson(lesson.id)}
-                          >
-                            <Trash2 className="h-4 w-4 text-destructive" />
-                          </Button>
-                        </div>
-                      </div>
-                      <Input
-                        value={lesson.source_text}
-                        onChange={(e) => updateLesson(lesson.id, 'source_text', e.target.value)}
-                        placeholder={`Mot/Phrase en ${getLanguage(sourceLanguage)?.name}`}
-                      />
-                      <Input
-                        value={lesson.target_text}
-                        onChange={(e) => updateLesson(lesson.id, 'target_text', e.target.value)}
-                        placeholder={`Traduction en ${getLanguage(targetLanguage)?.name}`}
-                      />
-                      {lesson.audio_url && (
-                        <audio src={lesson.audio_url} controls className="w-full" />
-                      )}
-                    </motion.div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Save Button */}
-              <Button
-                onClick={saveCourse}
-                disabled={isSaving}
-                className="w-full h-12 rounded-xl"
-              >
-                {isSaving ? 'Création...' : 'Créer le cours'}
-              </Button>
             </motion.div>
           )}
         </AnimatePresence>
       </div>
+
+      {/* Create/Edit Course Modal */}
+      <Dialog open={showCreateModal} onOpenChange={setShowCreateModal}>
+        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{editingCourse ? 'Modifier le cours' : 'Créer un cours'}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label>Titre du cours</Label>
+              <Input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Ex: Les salutations en Tamashek"
+                className="mt-1"
+              />
+            </div>
+
+            <div>
+              <Label>Description (optionnel)</Label>
+              <Textarea
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Décrivez votre cours..."
+                className="mt-1"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label>Langue source</Label>
+                <select
+                  value={sourceLanguage}
+                  onChange={(e) => setSourceLanguage(e.target.value)}
+                  className="w-full mt-1 p-2 rounded-lg border border-border bg-background text-sm"
+                >
+                  {LANGUAGES.map(l => (
+                    <option key={l.code} value={l.code}>{l.icon} {l.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <Label>Langue cible</Label>
+                <select
+                  value={targetLanguage}
+                  onChange={(e) => setTargetLanguage(e.target.value)}
+                  className="w-full mt-1 p-2 rounded-lg border border-border bg-background text-sm"
+                >
+                  {LANGUAGES.map(l => (
+                    <option key={l.code} value={l.code}>{l.icon} {l.name}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <Label>Couleur</Label>
+              <div className="flex gap-2 mt-2">
+                {COLORS.map(color => (
+                  <motion.button
+                    key={color}
+                    whileTap={{ scale: 0.9 }}
+                    onClick={() => setSelectedColor(color)}
+                    className={`w-8 h-8 rounded-full transition-all ${
+                      selectedColor === color ? 'ring-2 ring-offset-2 ring-primary' : ''
+                    }`}
+                    style={{ backgroundColor: color }}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between p-4 bg-muted rounded-xl">
+              <div>
+                <p className="font-medium">Cours public</p>
+                <p className="text-sm text-muted-foreground">Visible par tout le monde</p>
+              </div>
+              <Switch checked={isPublic} onCheckedChange={setIsPublic} />
+            </div>
+
+            {/* Lessons */}
+            <div>
+              <div className="flex items-center justify-between mb-3">
+                <Label>Leçons ({lessons.length}/5)</Label>
+                <Button size="sm" variant="outline" onClick={addLesson} disabled={lessons.length >= 5}>
+                  <Plus className="h-4 w-4 mr-1" />
+                  Ajouter
+                </Button>
+              </div>
+
+              <div className="space-y-3">
+                {lessons.map((lesson, index) => (
+                  <motion.div
+                    key={lesson.id}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="p-3 border border-border rounded-xl space-y-2"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-medium text-muted-foreground">Leçon {index + 1}</span>
+                      <div className="flex items-center gap-1">
+                        <motion.button
+                          whileTap={{ scale: 0.9 }}
+                          onClick={() => isRecording === lesson.id ? stopRecording() : startRecording(lesson.id)}
+                          className={`p-1.5 rounded-lg ${isRecording === lesson.id ? 'bg-red-500 text-white animate-pulse' : 'bg-muted'}`}
+                        >
+                          {isRecording === lesson.id ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                        </motion.button>
+                        <motion.button
+                          whileTap={{ scale: 0.9 }}
+                          onClick={() => removeLesson(lesson.id)}
+                          className="p-1.5 rounded-lg bg-muted hover:bg-destructive/10"
+                        >
+                          <Trash2 className="h-4 w-4 text-destructive" />
+                        </motion.button>
+                      </div>
+                    </div>
+                    <Input
+                      value={lesson.source_text}
+                      onChange={(e) => updateLesson(lesson.id, 'source_text', e.target.value)}
+                      placeholder={`Mot/Phrase en ${getLanguage(sourceLanguage)?.name}`}
+                      className="text-sm"
+                    />
+                    <Input
+                      value={lesson.target_text}
+                      onChange={(e) => updateLesson(lesson.id, 'target_text', e.target.value)}
+                      placeholder={`Traduction en ${getLanguage(targetLanguage)?.name}`}
+                      className="text-sm"
+                    />
+                    {lesson.audio_url && (
+                      <div className="flex items-center gap-2">
+                        <audio src={lesson.audio_url} controls className="flex-1 h-8" />
+                        <motion.button
+                          whileTap={{ scale: 0.9 }}
+                          onClick={() => removeAudio(lesson.id)}
+                          className="p-1.5 rounded-lg bg-muted hover:bg-destructive/10"
+                        >
+                          <X className="h-4 w-4 text-destructive" />
+                        </motion.button>
+                        <motion.button
+                          whileTap={{ scale: 0.9 }}
+                          onClick={() => startRecording(lesson.id)}
+                          className="p-1.5 rounded-lg bg-muted"
+                        >
+                          <RefreshCw className="h-4 w-4" />
+                        </motion.button>
+                      </div>
+                    )}
+                  </motion.div>
+                ))}
+              </div>
+            </div>
+
+            <Button onClick={saveCourse} disabled={isSaving} className="w-full">
+              {isSaving ? 'Sauvegarde...' : editingCourse ? 'Enregistrer' : 'Créer le cours'}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Share Dialog */}
       <Dialog open={shareDialogOpen} onOpenChange={setShareDialogOpen}>
@@ -680,10 +976,11 @@ export default function CreationPage() {
             </div>
             <div className="space-y-2 max-h-60 overflow-y-auto">
               {filteredUsers.map(u => (
-                <button
+                <motion.button
                   key={u.id}
+                  whileTap={{ scale: 0.98 }}
                   onClick={() => shareToUser(u.user_id)}
-                  className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-accent transition-colors"
+                  className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-muted transition-colors"
                 >
                   <Avatar className="h-10 w-10">
                     <AvatarImage src={u.avatar_url} />
@@ -691,7 +988,7 @@ export default function CreationPage() {
                   </Avatar>
                   <span className="font-medium">{u.display_name || 'Anonyme'}</span>
                   <ChevronRight className="h-4 w-4 ml-auto text-muted-foreground" />
-                </button>
+                </motion.button>
               ))}
             </div>
           </div>
