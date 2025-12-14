@@ -108,6 +108,36 @@ export type Database = {
           },
         ]
       }
+      course_plays: {
+        Row: {
+          completed_at: string | null
+          course_id: string
+          created_at: string
+          exercises_correct: number | null
+          exercises_total: number | null
+          id: string
+          user_id: string
+        }
+        Insert: {
+          completed_at?: string | null
+          course_id: string
+          created_at?: string
+          exercises_correct?: number | null
+          exercises_total?: number | null
+          id?: string
+          user_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          course_id?: string
+          created_at?: string
+          exercises_correct?: number | null
+          exercises_total?: number | null
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       course_ratings: {
         Row: {
           course_id: string
@@ -238,6 +268,108 @@ export type Database = {
         }
         Relationships: []
       }
+      dojo_badges: {
+        Row: {
+          color: string | null
+          condition_type: string
+          condition_value: number | null
+          created_at: string
+          description: string | null
+          emoji: string | null
+          id: string
+          name: string
+        }
+        Insert: {
+          color?: string | null
+          condition_type: string
+          condition_value?: number | null
+          created_at?: string
+          description?: string | null
+          emoji?: string | null
+          id?: string
+          name: string
+        }
+        Update: {
+          color?: string | null
+          condition_type?: string
+          condition_value?: number | null
+          created_at?: string
+          description?: string | null
+          emoji?: string | null
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
+      dojo_challenges: {
+        Row: {
+          challenge_date: string
+          challenge_type: string
+          completed_at: string | null
+          created_at: string
+          exercises_completed: number | null
+          exercises_required: number | null
+          id: string
+          is_completed: boolean | null
+          user_id: string
+          xp_reward: number | null
+        }
+        Insert: {
+          challenge_date?: string
+          challenge_type?: string
+          completed_at?: string | null
+          created_at?: string
+          exercises_completed?: number | null
+          exercises_required?: number | null
+          id?: string
+          is_completed?: boolean | null
+          user_id: string
+          xp_reward?: number | null
+        }
+        Update: {
+          challenge_date?: string
+          challenge_type?: string
+          completed_at?: string | null
+          created_at?: string
+          exercises_completed?: number | null
+          exercises_required?: number | null
+          id?: string
+          is_completed?: boolean | null
+          user_id?: string
+          xp_reward?: number | null
+        }
+        Relationships: []
+      }
+      dojo_scores: {
+        Row: {
+          created_at: string
+          exercises_completed: number | null
+          id: string
+          updated_at: string
+          user_id: string
+          week_start: string
+          xp_earned: number | null
+        }
+        Insert: {
+          created_at?: string
+          exercises_completed?: number | null
+          id?: string
+          updated_at?: string
+          user_id: string
+          week_start: string
+          xp_earned?: number | null
+        }
+        Update: {
+          created_at?: string
+          exercises_completed?: number | null
+          id?: string
+          updated_at?: string
+          user_id?: string
+          week_start?: string
+          xp_earned?: number | null
+        }
+        Relationships: []
+      }
       exercises: {
         Row: {
           audio_url: string | null
@@ -281,6 +413,45 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      friend_challenges: {
+        Row: {
+          challenged_id: string
+          challenged_score: number | null
+          challenger_id: string
+          challenger_score: number | null
+          completed_at: string | null
+          created_at: string
+          exercises_count: number | null
+          id: string
+          status: string | null
+          winner_id: string | null
+        }
+        Insert: {
+          challenged_id: string
+          challenged_score?: number | null
+          challenger_id: string
+          challenger_score?: number | null
+          completed_at?: string | null
+          created_at?: string
+          exercises_count?: number | null
+          id?: string
+          status?: string | null
+          winner_id?: string | null
+        }
+        Update: {
+          challenged_id?: string
+          challenged_score?: number | null
+          challenger_id?: string
+          challenger_score?: number | null
+          completed_at?: string | null
+          created_at?: string
+          exercises_count?: number | null
+          id?: string
+          status?: string | null
+          winner_id?: string | null
+        }
+        Relationships: []
       }
       friend_invitations: {
         Row: {
@@ -479,8 +650,10 @@ export type Database = {
           description: string | null
           favorites_count: number | null
           id: string
+          is_draft: boolean | null
           is_public: boolean | null
           likes_count: number | null
+          plays_count: number | null
           source_language: string
           target_language: string
           title: string
@@ -494,8 +667,10 @@ export type Database = {
           description?: string | null
           favorites_count?: number | null
           id?: string
+          is_draft?: boolean | null
           is_public?: boolean | null
           likes_count?: number | null
+          plays_count?: number | null
           source_language: string
           target_language: string
           title: string
@@ -509,8 +684,10 @@ export type Database = {
           description?: string | null
           favorites_count?: number | null
           id?: string
+          is_draft?: boolean | null
           is_public?: boolean | null
           likes_count?: number | null
+          plays_count?: number | null
           source_language?: string
           target_language?: string
           title?: string
@@ -556,6 +733,35 @@ export type Database = {
             columns: ["course_id"]
             isOneToOne: false
             referencedRelation: "user_created_courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_dojo_badges: {
+        Row: {
+          badge_id: string
+          earned_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          badge_id: string
+          earned_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          badge_id?: string
+          earned_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_dojo_badges_badge_id_fkey"
+            columns: ["badge_id"]
+            isOneToOne: false
+            referencedRelation: "dojo_badges"
             referencedColumns: ["id"]
           },
         ]
