@@ -471,6 +471,48 @@ export type Database = {
           },
         ]
       }
+      user_exercise_errors: {
+        Row: {
+          created_at: string
+          error_count: number | null
+          exercise_id: string
+          id: string
+          is_mastered: boolean | null
+          last_error_at: string
+          lesson_id: string
+          next_review_at: string
+          review_interval: number | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          error_count?: number | null
+          exercise_id: string
+          id?: string
+          is_mastered?: boolean | null
+          last_error_at?: string
+          lesson_id: string
+          next_review_at?: string
+          review_interval?: number | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          error_count?: number | null
+          exercise_id?: string
+          id?: string
+          is_mastered?: boolean | null
+          last_error_at?: string
+          lesson_id?: string
+          next_review_at?: string
+          review_interval?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_language_preferences: {
         Row: {
           created_at: string
@@ -495,6 +537,45 @@ export type Database = {
           target_language?: string
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      user_lesson_progress: {
+        Row: {
+          completed_at: string | null
+          course_id: string
+          created_at: string
+          id: string
+          is_completed: boolean | null
+          lesson_id: string
+          mistakes_count: number | null
+          updated_at: string
+          user_id: string
+          xp_earned: number | null
+        }
+        Insert: {
+          completed_at?: string | null
+          course_id: string
+          created_at?: string
+          id?: string
+          is_completed?: boolean | null
+          lesson_id: string
+          mistakes_count?: number | null
+          updated_at?: string
+          user_id: string
+          xp_earned?: number | null
+        }
+        Update: {
+          completed_at?: string | null
+          course_id?: string
+          created_at?: string
+          id?: string
+          is_completed?: boolean | null
+          lesson_id?: string
+          mistakes_count?: number | null
+          updated_at?: string
+          user_id?: string
+          xp_earned?: number | null
         }
         Relationships: []
       }
