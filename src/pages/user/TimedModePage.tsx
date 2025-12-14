@@ -165,6 +165,17 @@ export default function TimedModePage() {
     }
   }, [isFinished]);
 
+  // Shuffle answers only when question changes - MUST be before any conditional returns
+  useEffect(() => {
+    if (exercises && exercises.length > 0 && currentIndex < exercises.length) {
+      const currentExercise = exercises[currentIndex];
+      if (currentExercise) {
+        const answers = [currentExercise.correct_answer, ...(currentExercise.distractors || [])];
+        setShuffledAnswers(answers.sort(() => Math.random() - 0.5));
+      }
+    }
+  }, [currentIndex, exercises]);
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-gradient-to-b from-blue-50 to-background flex items-center justify-center">
@@ -239,14 +250,6 @@ export default function TimedModePage() {
 
   const currentExercise = exercises[currentIndex];
   const timeProgress = (timeLeft / TIME_LIMIT) * 100;
-  
-  // Shuffle answers only when question changes
-  useEffect(() => {
-    if (currentExercise) {
-      const answers = [currentExercise.correct_answer, ...(currentExercise.distractors || [])];
-      setShuffledAnswers(answers.sort(() => Math.random() - 0.5));
-    }
-  }, [currentIndex, currentExercise?.id]);
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-blue-50 to-background p-4">
