@@ -112,21 +112,33 @@ export function useStatsOverview() {
   return useQuery({
     queryKey: ['stats-overview'],
     queryFn: async () => {
-      const { data: courses } = await supabase
+      const { count: coursesCount } = await supabase
         .from('courses')
-        .select('id', { count: 'exact' });
+        .select('*', { count: 'exact', head: true });
       
-      const { data: lessons } = await supabase
+      const { count: lessonsCount } = await supabase
         .from('lessons')
-        .select('id', { count: 'exact' });
+        .select('*', { count: 'exact', head: true });
       
-      const { data: exercises } = await supabase
+      const { count: exercisesCount } = await supabase
         .from('exercises')
-        .select('id', { count: 'exact' });
+        .select('*', { count: 'exact', head: true });
 
-      const { data: profiles } = await supabase
+      const { count: profilesCount } = await supabase
         .from('user_profiles')
-        .select('id', { count: 'exact' });
+        .select('*', { count: 'exact', head: true });
+
+      // Compter les leçons complétées (distinctes)
+      const { count: completedLessonsCount } = await supabase
+        .from('user_lesson_progress')
+        .select('*', { count: 'exact', head: true })
+        .eq('is_completed', true);
+
+      // Compter les leçons en cours (non complétées)
+      const { count: inProgressLessonsCount } = await supabase
+        .from('user_lesson_progress')
+        .select('*', { count: 'exact', head: true })
+        .eq('is_completed', false);
 
       const { data: todayStats } = await supabase
         .from('daily_stats')
@@ -136,10 +148,12 @@ export function useStatsOverview() {
         .maybeSingle();
 
       return {
-        totalCourses: courses?.length || 0,
-        totalLessons: lessons?.length || 0,
-        totalExercises: exercises?.length || 0,
-        totalUsers: profiles?.length || 0,
+        totalCourses: coursesCount || 0,
+        totalLessons: lessonsCount || 0,
+        totalExercises: exercisesCount || 0,
+        totalUsers: profilesCount || 0,
+        completedLessons: completedLessonsCount || 0,
+        inProgressLessons: inProgressLessonsCount || 0,
         todayActiveUsers: (todayStats as DailyStat | null)?.active_users || 0,
         todayNewUsers: (todayStats as DailyStat | null)?.new_users || 0,
         todayLessonsCompleted: (todayStats as DailyStat | null)?.lessons_completed || 0,
