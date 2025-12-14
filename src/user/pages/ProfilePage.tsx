@@ -320,6 +320,14 @@ export default function ProfilePage() {
     navigate('/app');
   };
 
+  // Mark friend invitations as seen when viewing friends list
+  useEffect(() => {
+    if (showFriendsList) {
+      // Invalidate notifications to refresh the count
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    }
+  }, [showFriendsList, queryClient]);
+
   const earnedBadgeIds = userBadges?.map(ub => ub.badge_id) || [];
   const displayXp = profile?.xp_total || xp;
   const displayStreak = profile?.current_streak || streak;
@@ -340,14 +348,6 @@ export default function ProfilePage() {
       : 0;
   };
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-primary/10 to-background">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-      </div>
-    );
-  }
-
   const copyFriendCode = () => {
     if (profile?.friend_code) {
       navigator.clipboard.writeText(profile.friend_code);
@@ -355,13 +355,13 @@ export default function ProfilePage() {
     }
   };
 
-  // Mark friend invitations as seen when viewing friends list
-  useEffect(() => {
-    if (showFriendsList) {
-      // Invalidate notifications to refresh the count
-      queryClient.invalidateQueries({ queryKey: ['notifications'] });
-    }
-  }, [showFriendsList, queryClient]);
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-primary/10 to-background">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-primary/10 via-background to-background">
