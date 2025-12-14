@@ -70,7 +70,7 @@ export function Stairway() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen pt-20 pb-32 flex items-center justify-center bg-gradient-to-b from-emerald-50 to-green-100">
+      <div className="min-h-screen pt-32 pb-32 flex items-center justify-center bg-gradient-to-b from-emerald-50 to-green-100">
         <div className="text-center">
           <Loader2 className="w-8 h-8 animate-spin text-primary mx-auto mb-4" />
           <p className="text-muted-foreground">Chargement des leçons...</p>
@@ -81,7 +81,7 @@ export function Stairway() {
 
   if (!lessons || lessons.length === 0) {
     return (
-      <div className="min-h-screen pt-20 pb-32 flex items-center justify-center bg-gradient-to-b from-emerald-50 to-green-100">
+      <div className="min-h-screen pt-32 pb-32 flex items-center justify-center bg-gradient-to-b from-emerald-50 to-green-100">
         <div className="text-center px-6">
           <span className="text-6xl mb-4 block">📚</span>
           <h2 className="text-xl font-bold mb-2">Aucune leçon disponible</h2>
@@ -96,7 +96,7 @@ export function Stairway() {
   return (
     <div
       ref={containerRef}
-      className={`min-h-screen pt-20 pb-32 px-6 bg-gradient-to-b ${getBackgroundStyle()}`}
+      className={`min-h-screen pt-32 pb-32 px-6 bg-gradient-to-b ${getBackgroundStyle()}`}
     >
       {/* Scene Title */}
       <motion.div
