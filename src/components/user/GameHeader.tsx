@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useGame } from '@/contexts/GameContext';
 import { LevelBadge, getLevelFromXp } from './LevelSystem';
 import { MotivationalBanner } from './MotivationalBanner';
-
+import { NotificationBell } from './NotificationBell';
 export function GameHeader() {
   const { lives, maxLives, gems, streak, xp } = useGame();
   const [xpGain, setXpGain] = useState<number | null>(null);
@@ -70,6 +70,9 @@ export function GameHeader() {
 
           {/* Stats */}
           <div className="flex items-center gap-2">
+            {/* Notification Bell */}
+            <NotificationBell />
+            
             {/* XP with animation */}
             <motion.div
               whileHover={{ scale: 1.05 }}
