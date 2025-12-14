@@ -8,12 +8,12 @@ import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 
 const LANGUAGES = [
-  { code: 'fr', name: 'Français', flag: '🇫🇷' },
-  { code: 'en', name: 'English', flag: '🇬🇧' },
-  { code: 'ar', name: 'العربية', flag: '🇸🇦' },
-  { code: 'ha', name: 'Haoussa', flag: '🇳🇪' },
-  { code: 'za', name: 'Zarma', flag: '🇳🇪' },
-  { code: 'ta', name: 'Tamashek', flag: '🇳🇪' },
+  { code: 'fr', name: 'Français', icon: 'FR' },
+  { code: 'en', name: 'English', icon: 'EN' },
+  { code: 'ar', name: 'العربية', icon: 'AR' },
+  { code: 'ha', name: 'Haoussa', icon: 'HA' },
+  { code: 'za', name: 'Zarma', icon: 'ZA' },
+  { code: 'ta', name: 'Tamashek', icon: 'TA' },
 ];
 
 export default function LanguageSelectionPage() {
@@ -117,7 +117,7 @@ export default function LanguageSelectionPage() {
               Je veux apprendre...
             </h2>
             <p className="text-muted-foreground flex items-center gap-2">
-              <span>{sourceLang?.flag}</span>
+              <span className="bg-primary/10 text-primary px-2 py-0.5 rounded font-bold text-sm">{sourceLang?.icon}</span>
               <span>à partir du {sourceLang?.name}</span>
             </p>
           </>
@@ -138,7 +138,9 @@ export default function LanguageSelectionPage() {
               className="w-full bg-card hover:bg-accent/50 border border-border rounded-2xl p-4 flex items-center justify-between transition-all hover:scale-[1.02] active:scale-95 disabled:opacity-50"
             >
               <div className="flex items-center gap-4">
-                <span className="text-4xl">{lang.flag}</span>
+                <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
+                  <span className="text-primary font-bold text-lg">{lang.icon}</span>
+                </div>
                 <div className="text-left">
                   <p className="font-semibold text-foreground">{lang.name}</p>
                   <p className="text-sm text-muted-foreground">{lang.code.toUpperCase()}</p>

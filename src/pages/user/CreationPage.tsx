@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, Trash2, Mic, MicOff, Globe, Lock, Users, Share2, Star, Heart, Bookmark, ChevronRight, X, Search, Send, Check } from 'lucide-react';
+import { Plus, Trash2, Mic, MicOff, Globe, Lock, Users, Share2, Star, Heart, Bookmark, ChevronRight, X, Search, Send, Check, BookOpen, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -42,12 +42,12 @@ interface Course {
 }
 
 const LANGUAGES = [
-  { code: 'fr', name: 'Français', flag: '🇫🇷' },
-  { code: 'en', name: 'English', flag: '🇬🇧' },
-  { code: 'ar', name: 'العربية', flag: '🇸🇦' },
-  { code: 'ha', name: 'Haoussa', flag: '🇳🇪' },
-  { code: 'za', name: 'Zarma', flag: '🇳🇪' },
-  { code: 'ta', name: 'Tamashek', flag: '🇳🇪' },
+  { code: 'fr', name: 'Français', icon: 'FR' },
+  { code: 'en', name: 'English', icon: 'EN' },
+  { code: 'ar', name: 'العربية', icon: 'AR' },
+  { code: 'ha', name: 'Haoussa', icon: 'HA' },
+  { code: 'za', name: 'Zarma', icon: 'ZA' },
+  { code: 'ta', name: 'Tamashek', icon: 'TA' },
 ];
 
 const COLORS = [
@@ -322,7 +322,7 @@ export default function CreationPage() {
   };
 
   const shareToWhatsApp = (course: Course) => {
-    const text = `🎓 Découvrez mon cours "${course.title}" sur Koyi!\n\nApprenez ${LANGUAGES.find(l => l.code === course.target_language)?.name} avec moi!`;
+    const text = `Découvrez mon cours "${course.title}" sur Koyi!\n\nApprenez ${LANGUAGES.find(l => l.code === course.target_language)?.name} avec moi!`;
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
   };
 
@@ -367,7 +367,9 @@ export default function CreationPage() {
           <div>
             <h3 className="font-bold text-foreground">{course.title}</h3>
             <p className="text-sm text-muted-foreground flex items-center gap-1">
-              {getLanguage(course.source_language)?.flag} → {getLanguage(course.target_language)?.flag}
+              <span className="bg-muted px-1.5 py-0.5 rounded text-xs font-bold">{getLanguage(course.source_language)?.icon}</span>
+              <ChevronRight className="h-3 w-3" />
+              <span className="bg-muted px-1.5 py-0.5 rounded text-xs font-bold">{getLanguage(course.target_language)?.icon}</span>
             </p>
           </div>
           <Badge variant={course.is_public ? 'default' : 'secondary'}>
@@ -428,20 +430,20 @@ export default function CreationPage() {
       <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-sm border-b border-border px-4 py-3">
         <div className="flex gap-2">
           {[
-            { id: 'my', label: 'Mes Cours', icon: '📚' },
-            { id: 'public', label: 'Publics', icon: '🌍' },
-            { id: 'create', label: 'Créer', icon: '✨' },
+            { id: 'my', label: 'Mes Cours', icon: BookOpen },
+            { id: 'public', label: 'Publics', icon: Globe },
+            { id: 'create', label: 'Créer', icon: Sparkles },
           ].map(tab => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id as any)}
-              className={`flex-1 py-2 px-3 rounded-xl font-medium text-sm transition-all ${
+              className={`flex-1 py-2 px-3 rounded-xl font-medium text-sm transition-all flex items-center justify-center gap-1.5 ${
                 activeTab === tab.id
                   ? 'bg-primary text-primary-foreground'
                   : 'bg-muted text-muted-foreground'
               }`}
             >
-              <span className="mr-1">{tab.icon}</span>
+              <tab.icon className="h-4 w-4" />
               {tab.label}
             </button>
           ))}
@@ -547,7 +549,7 @@ export default function CreationPage() {
                       className="w-full mt-1 p-2 rounded-lg border border-border bg-background"
                     >
                       {LANGUAGES.map(l => (
-                        <option key={l.code} value={l.code}>{l.flag} {l.name}</option>
+                        <option key={l.code} value={l.code}>{l.icon} - {l.name}</option>
                       ))}
                     </select>
                   </div>
@@ -559,7 +561,7 @@ export default function CreationPage() {
                       className="w-full mt-1 p-2 rounded-lg border border-border bg-background"
                     >
                       {LANGUAGES.map(l => (
-                        <option key={l.code} value={l.code}>{l.flag} {l.name}</option>
+                        <option key={l.code} value={l.code}>{l.icon} - {l.name}</option>
                       ))}
                     </select>
                   </div>
