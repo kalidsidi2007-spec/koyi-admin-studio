@@ -106,7 +106,7 @@ export default function DojoPage() {
       toast.info('Aucune erreur à réviser. Continuez vos leçons !');
       return;
     }
-    toast.info('Mode difficile - Bientôt disponible !');
+    navigate('/app/hard-mode');
   };
 
   const handleQuickReview = () => {

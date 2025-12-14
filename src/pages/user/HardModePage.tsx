@@ -1,0 +1,447 @@
+import { useState, useEffect, useRef } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { useNavigate } from 'react-router-dom';
+import { ArrowLeft, Brain, Zap, Trophy, Star, Loader2, Volume2, RotateCcw, Check, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Progress } from '@/components/ui/progress';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { cn } from '@/lib/utils';
+
+interface ErrorExercise {
+  id: string;
+  exercise_id: string;
+  lesson_id: string;
+  error_count: number;
+  review_interval: number;
+  next_review_at: string;
+}
+
+interface Exercise {
+  id: string;
+  prompt: string;
+  correct_answer: string;
+  distractors: string[] | null;
+  audio_url: string | null;
+  type: string;
+}
+
+export default function HardModePage() {
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
+  const [showFeedback, setShowFeedback] = useState(false);
+  const [isCorrect, setIsCorrect] = useState(false);
+  const [score, setScore] = useState(0);
+  const [completed, setCompleted] = useState(false);
+  const [exercises, setExercises] = useState<(ErrorExercise & { exercise: Exercise })[]>([]);
+
+  // Fetch errors to review
+  const { data: errors, isLoading: loadingErrors } = useQuery({
+    queryKey: ['hard-mode-errors', user?.id],
+    queryFn: async () => {
+      if (!user) return [];
+      const { data, error } = await supabase
+        .from('user_exercise_errors')
+        .select('*')
+        .eq('user_id', user.id)
+        .eq('is_mastered', false)
+        .lte('next_review_at', new Date().toISOString())
+        .order('error_count', { ascending: false })
+        .limit(10);
+      
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!user,
+  });
+
+  // Fetch exercise details for errors
+  useEffect(() => {
+    const fetchExerciseDetails = async () => {
+      if (!errors || errors.length === 0) return;
+      
+      const exerciseIds = errors.map(e => e.exercise_id);
+      const { data: exerciseData, error } = await supabase
+        .from('exercises')
+        .select('*')
+        .in('id', exerciseIds);
+      
+      if (error) {
+        console.error('Error fetching exercises:', error);
+        return;
+      }
+      
+      const combined = errors.map(err => ({
+        ...err,
+        exercise: exerciseData?.find(ex => ex.id === err.exercise_id) || null
+      })).filter(e => e.exercise !== null) as (ErrorExercise & { exercise: Exercise })[];
+      
+      setExercises(combined);
+    };
+    
+    fetchExerciseDetails();
+  }, [errors]);
+
+  // Update error after answer
+  const updateErrorMutation = useMutation({
+    mutationFn: async ({ errorId, correct }: { errorId: string; correct: boolean }) => {
+      if (!user) return;
+      
+      const error = exercises.find(e => e.id === errorId);
+      if (!error) return;
+
+      if (correct) {
+        // Increase interval using spaced repetition (SM-2 like algorithm)
+        const newInterval = Math.min(error.review_interval * 2, 30); // Max 30 days
+        const nextReview = new Date();
+        nextReview.setDate(nextReview.getDate() + newInterval);
+        
+        // If interval reaches 30 days with no errors, mark as mastered
+        const isMastered = newInterval >= 30;
+        
+        await supabase
+          .from('user_exercise_errors')
+          .update({
+            review_interval: newInterval,
+            next_review_at: nextReview.toISOString(),
+            is_mastered: isMastered,
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', errorId);
+      } else {
+        // Reset interval on error
+        const nextReview = new Date();
+        nextReview.setMinutes(nextReview.getMinutes() + 10); // Review again in 10 minutes
+        
+        await supabase
+          .from('user_exercise_errors')
+          .update({
+            review_interval: 1,
+            error_count: error.error_count + 1,
+            last_error_at: new Date().toISOString(),
+            next_review_at: nextReview.toISOString(),
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', errorId);
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['user-exercise-errors'] });
+      queryClient.invalidateQueries({ queryKey: ['hard-mode-errors'] });
+    }
+  });
+
+  const currentExercise = exercises[currentIndex];
+  const progress = exercises.length > 0 ? ((currentIndex + 1) / exercises.length) * 100 : 0;
+
+  const getOptions = (exercise: Exercise): string[] => {
+    const options = [exercise.correct_answer, ...(exercise.distractors || [])];
+    return options.sort(() => Math.random() - 0.5);
+  };
+
+  const handleAnswer = (answer: string) => {
+    if (showFeedback || !currentExercise) return;
+
+    setSelectedAnswer(answer);
+    const correct = answer === currentExercise.exercise.correct_answer;
+    setIsCorrect(correct);
+
+    if (correct) {
+      setScore(prev => prev + 10);
+    }
+
+    // Update error in database
+    updateErrorMutation.mutate({
+      errorId: currentExercise.id,
+      correct
+    });
+
+    setShowFeedback(true);
+  };
+
+  const handleContinue = () => {
+    if (currentIndex + 1 >= exercises.length) {
+      setCompleted(true);
+    } else {
+      setCurrentIndex(prev => prev + 1);
+      setSelectedAnswer(null);
+      setShowFeedback(false);
+    }
+  };
+
+  const handleRestart = () => {
+    setCurrentIndex(0);
+    setScore(0);
+    setCompleted(false);
+    setSelectedAnswer(null);
+    setShowFeedback(false);
+    queryClient.invalidateQueries({ queryKey: ['hard-mode-errors'] });
+  };
+
+  if (loadingErrors) {
+    return (
+      <div className="min-h-screen bg-gradient-to-b from-purple-100 to-background flex items-center justify-center">
+        <div className="text-center">
+          <Loader2 className="w-8 h-8 animate-spin text-purple-500 mx-auto mb-4" />
+          <p className="text-muted-foreground">Chargement du mode difficile...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!errors || errors.length === 0) {
+    return (
+      <div className="min-h-screen bg-gradient-to-b from-purple-100 to-background flex flex-col items-center justify-center p-6">
+        <motion.div
+          initial={{ scale: 0 }}
+          animate={{ scale: 1 }}
+          className="w-24 h-24 bg-gradient-to-br from-primary to-emerald-400 rounded-full flex items-center justify-center mb-6"
+        >
+          <Trophy className="w-12 h-12 text-white" />
+        </motion.div>
+        <h2 className="text-2xl font-bold mb-2 text-foreground">Parfait !</h2>
+        <p className="text-muted-foreground text-center mb-6">
+          Aucune erreur à réviser pour le moment. Continue tes leçons !
+        </p>
+        <Button onClick={() => navigate('/app/dojo')}>
+          <ArrowLeft className="w-4 h-4 mr-2" />
+          Retour au Dojo
+        </Button>
+      </div>
+    );
+  }
+
+  if (completed) {
+    return (
+      <div className="min-h-screen bg-gradient-to-b from-purple-100 to-background flex items-center justify-center p-4">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.8 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="bg-card rounded-3xl p-8 text-center max-w-sm w-full shadow-xl border"
+        >
+          <motion.div
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            transition={{ delay: 0.2, type: 'spring' }}
+            className="w-24 h-24 bg-gradient-to-br from-purple-500 to-purple-600 rounded-full mx-auto mb-6 flex items-center justify-center"
+          >
+            <Brain className="w-12 h-12 text-white" />
+          </motion.div>
+          
+          <h1 className="text-2xl font-bold text-foreground mb-2">Mode Difficile Terminé !</h1>
+          <p className="text-muted-foreground mb-6">Tu as révisé {exercises.length} exercices</p>
+          
+          <div className="flex items-center justify-center gap-1 mb-6">
+            {[...Array(5)].map((_, i) => (
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.4 + i * 0.1 }}
+              >
+                <Star 
+                  className={cn(
+                    "w-8 h-8",
+                    i < Math.ceil((score / (exercises.length * 10)) * 5) 
+                      ? 'text-yellow-500 fill-yellow-500' 
+                      : 'text-muted'
+                  )}
+                />
+              </motion.div>
+            ))}
+          </div>
+          
+          <div className="bg-purple-100 rounded-2xl p-4 mb-6">
+            <div className="flex items-center justify-center gap-2">
+              <Zap className="w-6 h-6 text-purple-600" />
+              <span className="text-2xl font-bold text-purple-600">{score} XP</span>
+            </div>
+          </div>
+          
+          <div className="space-y-3">
+            <Button onClick={handleRestart} className="w-full bg-purple-500 hover:bg-purple-600">
+              <RotateCcw className="w-4 h-4 mr-2" />
+              Recommencer
+            </Button>
+            <Button variant="outline" onClick={() => navigate('/app/dojo')} className="w-full">
+              Retour au Dojo
+            </Button>
+          </div>
+        </motion.div>
+      </div>
+    );
+  }
+
+  if (!currentExercise) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-purple-500" />
+      </div>
+    );
+  }
+
+  const options = getOptions(currentExercise.exercise);
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-purple-100 to-background flex flex-col">
+      {/* Header */}
+      <header className="flex items-center gap-4 p-4 border-b bg-background/80 backdrop-blur-sm">
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => navigate('/app/dojo')}
+          className="rounded-full"
+        >
+          <ArrowLeft className="w-6 h-6" />
+        </Button>
+        <div className="flex-1">
+          <Progress value={progress} className="h-3 bg-purple-100" />
+        </div>
+        <div className="flex items-center gap-1 bg-purple-100 px-3 py-1 rounded-full">
+          <Brain className="w-4 h-4 text-purple-600" />
+          <span className="text-sm font-semibold text-purple-600">{exercises.length - currentIndex}</span>
+        </div>
+      </header>
+
+      {/* Exercise Content */}
+      <div className="flex-1 flex flex-col items-center justify-center p-6">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={currentExercise.id}
+            initial={{ opacity: 0, x: 50 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -50 }}
+            className="w-full max-w-md"
+          >
+            {/* Error Badge */}
+            <motion.div 
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              className="flex justify-center mb-4"
+            >
+              <div className="bg-purple-500 text-white px-3 py-1 rounded-full text-sm font-medium flex items-center gap-1">
+                <X className="w-3 h-3" />
+                {currentExercise.error_count} erreur{currentExercise.error_count > 1 ? 's' : ''}
+              </div>
+            </motion.div>
+
+            {/* Prompt */}
+            <div className="text-center mb-8">
+              <p className="text-sm text-muted-foreground mb-2">
+                Choisissez la bonne réponse
+              </p>
+              <h2 className="text-2xl font-bold text-foreground">
+                {currentExercise.exercise.prompt}
+              </h2>
+              
+              {currentExercise.exercise.audio_url && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="mt-2"
+                  onClick={() => {
+                    const audio = new Audio(currentExercise.exercise.audio_url!);
+                    audio.play();
+                  }}
+                >
+                  <Volume2 className="w-6 h-6 text-purple-500" />
+                </Button>
+              )}
+            </div>
+
+            {/* MCQ Options */}
+            <div className="grid grid-cols-2 gap-3">
+              {options.map((option, idx) => (
+                <motion.button
+                  key={`${option}-${idx}`}
+                  onClick={() => handleAnswer(option)}
+                  disabled={showFeedback}
+                  whileTap={{ scale: 0.95 }}
+                  className={cn(
+                    'p-4 rounded-2xl border-2 text-lg font-semibold transition-all',
+                    selectedAnswer === option && isCorrect && 'bg-primary border-primary text-primary-foreground',
+                    selectedAnswer === option && !isCorrect && 'bg-destructive border-destructive text-destructive-foreground animate-shake',
+                    showFeedback && option === currentExercise.exercise.correct_answer && selectedAnswer !== option && 'border-primary bg-primary/10',
+                    !showFeedback && 'bg-card border-purple-200 hover:border-purple-400 hover:bg-purple-50'
+                  )}
+                >
+                  {option}
+                </motion.button>
+              ))}
+            </div>
+          </motion.div>
+        </AnimatePresence>
+      </div>
+
+      {/* Feedback Sheet */}
+      <AnimatePresence>
+        {showFeedback && (
+          <motion.div
+            initial={{ y: '100%' }}
+            animate={{ y: 0 }}
+            exit={{ y: '100%' }}
+            className={cn(
+              'p-6 rounded-t-3xl',
+              isCorrect ? 'bg-primary/10' : 'bg-destructive/10'
+            )}
+          >
+            <div className="max-w-md mx-auto">
+              <div className="flex items-center gap-3 mb-4">
+                <motion.div
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  className={cn(
+                    "w-12 h-12 rounded-full flex items-center justify-center",
+                    isCorrect ? "bg-primary" : "bg-destructive"
+                  )}
+                >
+                  {isCorrect ? (
+                    <Check className="w-6 h-6 text-white" />
+                  ) : (
+                    <X className="w-6 h-6 text-white" />
+                  )}
+                </motion.div>
+                <div>
+                  <h3 className={cn(
+                    'text-xl font-bold',
+                    isCorrect ? 'text-primary' : 'text-destructive'
+                  )}>
+                    {isCorrect ? 'Excellent !' : 'Pas tout à fait...'}
+                  </h3>
+                  {!isCorrect && (
+                    <p className="text-muted-foreground">
+                      La bonne réponse était : <strong>{currentExercise.exercise.correct_answer}</strong>
+                    </p>
+                  )}
+                  {isCorrect && (
+                    <p className="text-muted-foreground text-sm">
+                      Prochaine révision dans {currentExercise.review_interval * 2} jours
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <Button
+                onClick={handleContinue}
+                className={cn(
+                  'w-full py-6 text-lg font-bold rounded-2xl',
+                  isCorrect
+                    ? 'bg-primary hover:bg-primary/90'
+                    : 'bg-destructive hover:bg-destructive/90'
+                )}
+              >
+                Continuer
+              </Button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
