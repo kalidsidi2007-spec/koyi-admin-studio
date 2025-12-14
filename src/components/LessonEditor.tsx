@@ -8,6 +8,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { EXERCISE_TYPES } from '@/types/database';
+
+type ExerciseType = typeof EXERCISE_TYPES[number];
 import { Loader2, ArrowLeft, Sparkles, Mic, Square, Play, Upload, Trash2 } from 'lucide-react';
 
 interface LessonEditorProps {
@@ -25,7 +27,7 @@ export default function LessonEditor({ courseId, lessonId, onBack }: LessonEdito
   const { isRecording, audioUrl, isUploading, startRecording, stopRecording, uploadAudio, clearRecording } = useAudioRecorder();
 
   const [topic, setTopic] = useState('');
-  const [exerciseType, setExerciseType] = useState(EXERCISE_TYPES[0]);
+  const [exerciseType, setExerciseType] = useState<ExerciseType>(EXERCISE_TYPES[0]);
   const [prompt, setPrompt] = useState('');
   const [correctAnswer, setCorrectAnswer] = useState('');
   const [distractors, setDistractors] = useState(['', '', '']);
@@ -100,7 +102,7 @@ export default function LessonEditor({ courseId, lessonId, onBack }: LessonEdito
             />
             <select
               value={exerciseType}
-              onChange={(e) => setExerciseType(e.target.value)}
+              onChange={(e) => setExerciseType(e.target.value as ExerciseType)}
               className="h-11 rounded-2xl border-2 border-input bg-background px-4"
             >
               {EXERCISE_TYPES.map((t) => (
