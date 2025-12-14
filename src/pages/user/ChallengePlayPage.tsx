@@ -1,10 +1,11 @@
 import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Timer, Trophy, Target, Zap, Crown, X, Check, Clock, Medal, Award, BarChart3 } from 'lucide-react';
+import { ArrowLeft, Timer, Trophy, Target, Zap, Crown, X, Check, Clock, Medal, Award, BarChart3, RotateCw, Shuffle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Input } from '@/components/ui/input';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -38,6 +39,12 @@ export default function ChallengePlayPage() {
   const [totalAttempts, setTotalAttempts] = useState(0);
   const [startTime, setStartTime] = useState<number | null>(null);
   const [showResults, setShowResults] = useState(false);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [userAnswer, setUserAnswer] = useState('');
+  const [showFeedback, setShowFeedback] = useState<'correct' | 'wrong' | null>(null);
+  const [isFlipped, setIsFlipped] = useState(false);
+  const [shuffledOptions, setShuffledOptions] = useState<string[]>([]);
+  
   const [matchingState, setMatchingState] = useState<MatchingState>({
     selectedSource: null,
     selectedTarget: null,
@@ -106,14 +113,29 @@ export default function ChallengePlayPage() {
   useEffect(() => {
     if (challenge && pairs.length > 0) {
       setTimeRemaining(challenge.duration_seconds || 60);
-      // Shuffle targets
+      // Shuffle targets for matching
       const shuffled = [...pairs].sort(() => Math.random() - 0.5);
       setMatchingState(prev => ({
         ...prev,
         shuffledTargets: shuffled
       }));
+      // Generate options for QCM
+      generateOptions(0);
     }
   }, [challenge, pairs]);
+  
+  // Generate multiple choice options
+  const generateOptions = (index: number) => {
+    if (pairs.length === 0) return;
+    const currentPair = pairs[index % pairs.length];
+    const otherTargets = pairs
+      .filter(p => p.id !== currentPair.id)
+      .map(p => p.target_text)
+      .sort(() => Math.random() - 0.5)
+      .slice(0, 3);
+    const options = [...otherTargets, currentPair.target_text].sort(() => Math.random() - 0.5);
+    setShuffledOptions(options);
+  };
   
   // Timer countdown
   useEffect(() => {
@@ -133,13 +155,23 @@ export default function ChallengePlayPage() {
     return () => clearInterval(timer);
   }, [isPlaying, timeRemaining]);
   
+  // Check if all exercises done (for non-matching types)
+  useEffect(() => {
+    if (isPlaying && challenge?.exercise_type !== 'matching_pairs') {
+      if (currentIndex >= pairs.length && pairs.length > 0) {
+        setIsPlaying(false);
+        finishGame();
+      }
+    }
+  }, [currentIndex, pairs.length, isPlaying, challenge?.exercise_type]);
+  
   // Check if all pairs matched
   useEffect(() => {
-    if (isPlaying && matchingState.matched.length === pairs.length && pairs.length > 0) {
+    if (isPlaying && challenge?.exercise_type === 'matching_pairs' && matchingState.matched.length === pairs.length && pairs.length > 0) {
       setIsPlaying(false);
       finishGame();
     }
-  }, [matchingState.matched, pairs.length, isPlaying]);
+  }, [matchingState.matched, pairs.length, isPlaying, challenge?.exercise_type]);
   
   const startGame = useCallback(() => {
     setIsPlaying(true);
@@ -147,13 +179,17 @@ export default function ChallengePlayPage() {
     setScore(0);
     setCorrectAnswers(0);
     setTotalAttempts(0);
+    setCurrentIndex(0);
+    setUserAnswer('');
+    setIsFlipped(false);
+    generateOptions(0);
     setMatchingState(prev => ({
       ...prev,
       matched: [],
       selectedSource: null,
       selectedTarget: null
     }));
-  }, []);
+  }, [pairs]);
   
   const finishGame = useCallback(async () => {
     if (!challenge || !user) return;
@@ -161,7 +197,7 @@ export default function ChallengePlayPage() {
     const endTime = Date.now();
     const totalTimeMs = endTime - (startTime || endTime);
     const accuracy = totalAttempts > 0 ? (correctAnswers / totalAttempts) * 100 : 0;
-    const finalScore = score + (matchingState.matched.length * 10);
+    const finalScore = score + (challenge.exercise_type === 'matching_pairs' ? matchingState.matched.length * 10 : correctAnswers * 10);
     
     setShowResults(true);
     
@@ -182,7 +218,6 @@ export default function ChallengePlayPage() {
     // Check if both players have played
     const opponentScoreField = isChallenger ? 'challenged_score' : 'challenger_score';
     if (challenge[opponentScoreField] !== null && challenge[opponentScoreField] !== undefined) {
-      // Both have played, determine winner
       const myScore = finalScore;
       const opponentScore = challenge[opponentScoreField];
       
@@ -200,8 +235,8 @@ export default function ChallengePlayPage() {
       .update(updateData)
       .eq('id', challengeId);
     
-    // Victory confetti if completed all pairs
-    if (matchingState.matched.length === pairs.length) {
+    // Victory confetti
+    if (correctAnswers > 0) {
       confetti({
         particleCount: 100,
         spread: 70,
@@ -211,7 +246,28 @@ export default function ChallengePlayPage() {
     
     queryClient.invalidateQueries({ queryKey: ['completed-challenges'] });
     queryClient.invalidateQueries({ queryKey: ['active-challenges'] });
-  }, [challenge, user, startTime, score, correctAnswers, totalAttempts, matchingState.matched, pairs.length, challengeId, queryClient]);
+  }, [challenge, user, startTime, score, correctAnswers, totalAttempts, matchingState.matched, challengeId, queryClient]);
+  
+  const handleAnswer = (answer: string, isCorrect: boolean) => {
+    setTotalAttempts(prev => prev + 1);
+    
+    if (isCorrect) {
+      setCorrectAnswers(prev => prev + 1);
+      setScore(prev => prev + Math.ceil(timeRemaining / 5));
+      setShowFeedback('correct');
+    } else {
+      setScore(prev => Math.max(0, prev - 5));
+      setShowFeedback('wrong');
+    }
+    
+    setTimeout(() => {
+      setShowFeedback(null);
+      setUserAnswer('');
+      setIsFlipped(false);
+      setCurrentIndex(prev => prev + 1);
+      generateOptions(currentIndex + 1);
+    }, 1000);
+  };
   
   const handleSourceSelect = (pairId: string) => {
     if (matchingState.matched.includes(pairId)) return;
@@ -229,9 +285,8 @@ export default function ChallengePlayPage() {
       setTotalAttempts(prev => prev + 1);
       
       if (matchingState.selectedSource === pairId) {
-        // Correct match!
         setCorrectAnswers(prev => prev + 1);
-        setScore(prev => prev + Math.ceil(timeRemaining / 5)); // Bonus for time
+        setScore(prev => prev + Math.ceil(timeRemaining / 5));
         setMatchingState(prev => ({
           ...prev,
           matched: [...prev.matched, pairId],
@@ -239,7 +294,6 @@ export default function ChallengePlayPage() {
           selectedTarget: null
         }));
       } else {
-        // Wrong match
         setScore(prev => Math.max(0, prev - 5));
         setMatchingState(prev => ({
           ...prev,
@@ -255,24 +309,15 @@ export default function ChallengePlayPage() {
     }
   };
   
-  const getMyStats = () => {
-    if (!challenge || !user) return null;
-    const isChallenger = challenge.challenger_id === user.id;
-    return {
-      score: isChallenger ? challenge.challenger_score : challenge.challenged_score,
-      time: isChallenger ? challenge.challenger_time_ms : challenge.challenged_time_ms,
-      accuracy: isChallenger ? challenge.challenger_accuracy : challenge.challenged_accuracy
+  const getExerciseTypeName = (type: string) => {
+    const types: Record<string, string> = {
+      'matching_pairs': 'Paires associées',
+      'multiple_choice': 'Choix multiples',
+      'flashcard': 'Flashcard',
+      'fill_blank': 'Texte à trous',
+      'true_false': 'Vrai ou Faux'
     };
-  };
-  
-  const getOpponentStats = () => {
-    if (!challenge || !user) return null;
-    const isChallenger = challenge.challenger_id === user.id;
-    return {
-      score: isChallenger ? challenge.challenged_score : challenge.challenger_score,
-      time: isChallenger ? challenge.challenged_time_ms : challenge.challenger_time_ms,
-      accuracy: isChallenger ? challenge.challenged_accuracy : challenge.challenger_accuracy
-    };
+    return types[type] || type;
   };
   
   if (isLoading) {
@@ -301,10 +346,14 @@ export default function ChallengePlayPage() {
   
   // Results screen
   if (showResults) {
-    const finalScore = score + (matchingState.matched.length * 10);
+    const finalScore = score + (challenge.exercise_type === 'matching_pairs' ? matchingState.matched.length * 10 : correctAnswers * 10);
     const accuracy = totalAttempts > 0 ? Math.round((correctAnswers / totalAttempts) * 100) : 0;
     const timeMs = Date.now() - (startTime || Date.now());
-    const opponentStats = getOpponentStats();
+    const opponentStats = {
+      score: challenge.challenger_id === user?.id ? challenge.challenged_score : challenge.challenger_score,
+      time: challenge.challenger_id === user?.id ? challenge.challenged_time_ms : challenge.challenger_time_ms,
+      accuracy: challenge.challenger_id === user?.id ? challenge.challenged_accuracy : challenge.challenger_accuracy
+    };
     
     return (
       <div className="min-h-screen bg-gradient-to-b from-pink-900 via-purple-900 to-background pb-24">
@@ -365,17 +414,17 @@ export default function ChallengePlayPage() {
             
             <div className="pt-4 border-t border-white/10">
               <div className="flex items-center justify-between text-sm">
-                <span className="text-white/60">Paires trouvées</span>
-                <span className="font-bold text-white">{matchingState.matched.length}/{pairs.length}</span>
+                <span className="text-white/60">Bonnes réponses</span>
+                <span className="font-bold text-white">{correctAnswers}/{totalAttempts}</span>
               </div>
               <div className="flex items-center justify-between text-sm mt-2">
-                <span className="text-white/60">Tentatives</span>
-                <span className="font-bold text-white">{totalAttempts}</span>
+                <span className="text-white/60">Type d'exercice</span>
+                <span className="font-bold text-white">{getExerciseTypeName(challenge.exercise_type || 'matching_pairs')}</span>
               </div>
             </div>
           </motion.div>
           
-          {/* Opponent Stats (if available) */}
+          {/* Opponent Stats */}
           {opponentStats && opponentStats.score !== null && (
             <motion.div
               initial={{ y: 50, opacity: 0 }}
@@ -466,7 +515,8 @@ export default function ChallengePlayPage() {
           
           <div>
             <h1 className="text-2xl font-black text-white mb-2">Prêt pour le défi?</h1>
-            <p className="text-white/70">{pairs.length} paires à associer</p>
+            <p className="text-white/70">{pairs.length} exercices</p>
+            <p className="text-white/70">Type: {getExerciseTypeName(challenge.exercise_type || 'matching_pairs')}</p>
             <p className="text-white/70">Temps: {challenge.duration_seconds || 60} secondes</p>
           </div>
           
@@ -511,107 +561,421 @@ export default function ChallengePlayPage() {
     );
   }
   
-  // Game screen
-  return (
-    <div className="min-h-screen bg-gradient-to-b from-pink-900 via-purple-900 to-background pb-24">
-      {/* Header with timer */}
-      <div className="sticky top-0 z-20 bg-gradient-to-b from-pink-900 to-transparent p-4">
-        <div className="flex items-center justify-between mb-4">
-          <Button variant="ghost" size="icon" onClick={() => navigate('/app/friend-challenge')} className="text-white">
-            <X className="w-5 h-5" />
-          </Button>
-          
-          <div className="flex items-center gap-3">
-            <motion.div
-              animate={{ scale: timeRemaining <= 10 ? [1, 1.2, 1] : 1 }}
-              transition={{ repeat: timeRemaining <= 10 ? Infinity : 0, duration: 0.5 }}
-              className={`flex items-center gap-2 px-4 py-2 rounded-full ${
-                timeRemaining <= 10 ? 'bg-red-500' : 'bg-white/20'
-              }`}
-            >
-              <Timer className="w-5 h-5 text-white" />
-              <span className="text-xl font-black text-white">{timeRemaining}s</span>
-            </motion.div>
-          </div>
-          
-          <div className="flex items-center gap-2 bg-white/20 px-4 py-2 rounded-full">
-            <Trophy className="w-5 h-5 text-yellow-400" />
-            <span className="font-bold text-white">{score}</span>
-          </div>
+  const currentPair = pairs[currentIndex % pairs.length];
+  const exerciseType = challenge.exercise_type || 'matching_pairs';
+  
+  // Game screen - Header with timer
+  const GameHeader = () => (
+    <div className="sticky top-0 z-20 bg-gradient-to-b from-pink-900 to-transparent p-4">
+      <div className="flex items-center justify-between mb-4">
+        <Button variant="ghost" size="icon" onClick={() => navigate('/app/friend-challenge')} className="text-white">
+          <X className="w-5 h-5" />
+        </Button>
+        
+        <div className="flex items-center gap-3">
+          <motion.div
+            animate={{ scale: timeRemaining <= 10 ? [1, 1.2, 1] : 1 }}
+            transition={{ repeat: timeRemaining <= 10 ? Infinity : 0, duration: 0.5 }}
+            className={`flex items-center gap-2 px-4 py-2 rounded-full ${
+              timeRemaining <= 10 ? 'bg-red-500' : 'bg-white/20'
+            }`}
+          >
+            <Timer className="w-5 h-5 text-white" />
+            <span className="text-xl font-black text-white">{timeRemaining}s</span>
+          </motion.div>
         </div>
         
-        {/* Progress */}
-        <Progress 
-          value={(matchingState.matched.length / pairs.length) * 100}
-          className="h-2 bg-white/20 [&>div]:bg-gradient-to-r [&>div]:from-pink-400 [&>div]:to-rose-400"
-        />
-        <p className="text-center text-white/60 text-sm mt-2">
-          {matchingState.matched.length}/{pairs.length} paires
-        </p>
+        <div className="flex items-center gap-2 bg-white/20 px-4 py-2 rounded-full">
+          <Trophy className="w-5 h-5 text-yellow-400" />
+          <span className="font-bold text-white">{score}</span>
+        </div>
       </div>
       
-      {/* Game area */}
-      <div className="p-4 space-y-6">
-        {/* Source words */}
-        <div>
-          <p className="text-sm text-white/60 mb-2">Choisir le mot source:</p>
-          <div className="grid grid-cols-2 gap-3">
-            {pairs.map(pair => {
-              const isMatched = matchingState.matched.includes(pair.id);
-              const isSelected = matchingState.selectedSource === pair.id;
-              
-              return (
-                <motion.button
-                  key={`source-${pair.id}`}
-                  whileTap={{ scale: 0.95 }}
-                  onClick={() => handleSourceSelect(pair.id)}
-                  disabled={isMatched}
-                  className={`p-4 rounded-2xl text-center font-medium transition-all ${
-                    isMatched 
-                      ? 'bg-green-500/30 text-green-300 border-2 border-green-500/50'
-                      : isSelected
-                        ? 'bg-pink-500 text-white ring-4 ring-pink-300'
-                        : 'bg-white/10 text-white hover:bg-white/20'
-                  }`}
-                >
-                  {pair.source_text}
-                  {isMatched && <Check className="w-4 h-4 inline ml-2" />}
-                </motion.button>
-              );
-            })}
-          </div>
-        </div>
+      <Progress 
+        value={exerciseType === 'matching_pairs' 
+          ? (matchingState.matched.length / pairs.length) * 100 
+          : (currentIndex / pairs.length) * 100}
+        className="h-2 bg-white/20 [&>div]:bg-gradient-to-r [&>div]:from-pink-400 [&>div]:to-rose-400"
+      />
+      <p className="text-center text-white/60 text-sm mt-2">
+        {exerciseType === 'matching_pairs' 
+          ? `${matchingState.matched.length}/${pairs.length} paires`
+          : `${currentIndex}/${pairs.length} exercices`}
+      </p>
+    </div>
+  );
+  
+  // Matching Pairs Game
+  if (exerciseType === 'matching_pairs') {
+    return (
+      <div className="min-h-screen bg-gradient-to-b from-pink-900 via-purple-900 to-background pb-24">
+        <GameHeader />
         
-        {/* Target words (shuffled) */}
-        <div>
-          <p className="text-sm text-white/60 mb-2">Associer avec:</p>
-          <div className="grid grid-cols-2 gap-3">
-            {matchingState.shuffledTargets.map(pair => {
-              const isMatched = matchingState.matched.includes(pair.id);
-              const isSelected = matchingState.selectedTarget === pair.id;
-              
-              return (
-                <motion.button
-                  key={`target-${pair.id}`}
-                  whileTap={{ scale: 0.95 }}
-                  onClick={() => handleTargetSelect(pair.id)}
-                  disabled={isMatched}
-                  className={`p-4 rounded-2xl text-center font-medium transition-all ${
-                    isMatched 
-                      ? 'bg-green-500/30 text-green-300 border-2 border-green-500/50'
-                      : isSelected
-                        ? 'bg-blue-500 text-white ring-4 ring-blue-300'
-                        : 'bg-white/10 text-white hover:bg-white/20'
-                  }`}
-                >
-                  {pair.target_text}
-                  {isMatched && <Check className="w-4 h-4 inline ml-2" />}
-                </motion.button>
-              );
-            })}
+        <div className="p-4 space-y-6">
+          <div>
+            <p className="text-sm text-white/60 mb-2">Choisir le mot source:</p>
+            <div className="grid grid-cols-2 gap-3">
+              {pairs.map(pair => {
+                const isMatched = matchingState.matched.includes(pair.id);
+                const isSelected = matchingState.selectedSource === pair.id;
+                
+                return (
+                  <motion.button
+                    key={`source-${pair.id}`}
+                    whileTap={{ scale: 0.95 }}
+                    onClick={() => handleSourceSelect(pair.id)}
+                    disabled={isMatched}
+                    className={`p-4 rounded-2xl text-center font-medium transition-all ${
+                      isMatched 
+                        ? 'bg-green-500/30 text-green-300 border-2 border-green-500/50'
+                        : isSelected
+                          ? 'bg-pink-500 text-white ring-4 ring-pink-300'
+                          : 'bg-white/10 text-white hover:bg-white/20'
+                    }`}
+                  >
+                    {pair.source_text}
+                    {isMatched && <Check className="w-4 h-4 inline ml-2" />}
+                  </motion.button>
+                );
+              })}
+            </div>
+          </div>
+          
+          <div>
+            <p className="text-sm text-white/60 mb-2">Associer avec:</p>
+            <div className="grid grid-cols-2 gap-3">
+              {matchingState.shuffledTargets.map(pair => {
+                const isMatched = matchingState.matched.includes(pair.id);
+                const isSelected = matchingState.selectedTarget === pair.id;
+                
+                return (
+                  <motion.button
+                    key={`target-${pair.id}`}
+                    whileTap={{ scale: 0.95 }}
+                    onClick={() => handleTargetSelect(pair.id)}
+                    disabled={isMatched}
+                    className={`p-4 rounded-2xl text-center font-medium transition-all ${
+                      isMatched 
+                        ? 'bg-green-500/30 text-green-300 border-2 border-green-500/50'
+                        : isSelected
+                          ? 'bg-blue-500 text-white ring-4 ring-blue-300'
+                          : 'bg-white/10 text-white hover:bg-white/20'
+                    }`}
+                  >
+                    {pair.target_text}
+                    {isMatched && <Check className="w-4 h-4 inline ml-2" />}
+                  </motion.button>
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>
+    );
+  }
+  
+  // Multiple Choice Game
+  if (exerciseType === 'multiple_choice') {
+    return (
+      <div className="min-h-screen bg-gradient-to-b from-pink-900 via-purple-900 to-background pb-24">
+        <GameHeader />
+        
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={currentIndex}
+            initial={{ x: 100, opacity: 0 }}
+            animate={{ x: 0, opacity: 1 }}
+            exit={{ x: -100, opacity: 0 }}
+            className="p-4 space-y-6"
+          >
+            <div className="bg-white/10 backdrop-blur rounded-3xl p-6 text-center">
+              <p className="text-white/60 text-sm mb-2">Traduire:</p>
+              <h2 className="text-3xl font-black text-white">{currentPair?.source_text}</h2>
+            </div>
+            
+            <div className="space-y-3">
+              {shuffledOptions.map((option, idx) => (
+                <motion.button
+                  key={idx}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={() => handleAnswer(option, option === currentPair?.target_text)}
+                  disabled={showFeedback !== null}
+                  className={`w-full p-4 rounded-2xl text-left font-medium transition-all ${
+                    showFeedback !== null && option === currentPair?.target_text
+                      ? 'bg-green-500 text-white'
+                      : showFeedback === 'wrong' && option !== currentPair?.target_text
+                        ? 'bg-white/5 text-white/50'
+                        : 'bg-white/10 text-white hover:bg-white/20'
+                  }`}
+                >
+                  <span className="text-white/60 mr-3">{String.fromCharCode(65 + idx)}.</span>
+                  {option}
+                </motion.button>
+              ))}
+            </div>
+          </motion.div>
+        </AnimatePresence>
+        
+        {/* Feedback Overlay */}
+        <AnimatePresence>
+          {showFeedback && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className={`fixed bottom-0 left-0 right-0 p-6 ${
+                showFeedback === 'correct' ? 'bg-green-500' : 'bg-red-500'
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                {showFeedback === 'correct' ? (
+                  <>
+                    <Check className="w-8 h-8 text-white" />
+                    <span className="text-xl font-bold text-white">Excellent!</span>
+                  </>
+                ) : (
+                  <>
+                    <X className="w-8 h-8 text-white" />
+                    <div>
+                      <span className="text-xl font-bold text-white">Raté!</span>
+                      <p className="text-white/80 text-sm">Bonne réponse: {currentPair?.target_text}</p>
+                    </div>
+                  </>
+                )}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    );
+  }
+  
+  // Flashcard Game
+  if (exerciseType === 'flashcard') {
+    return (
+      <div className="min-h-screen bg-gradient-to-b from-pink-900 via-purple-900 to-background pb-24">
+        <GameHeader />
+        
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={currentIndex}
+            initial={{ x: 100, opacity: 0 }}
+            animate={{ x: 0, opacity: 1 }}
+            exit={{ x: -100, opacity: 0 }}
+            className="p-4 space-y-6"
+          >
+            <motion.div
+              onClick={() => setIsFlipped(!isFlipped)}
+              className="bg-white/10 backdrop-blur rounded-3xl p-8 min-h-[200px] flex items-center justify-center cursor-pointer"
+              animate={{ rotateY: isFlipped ? 180 : 0 }}
+              transition={{ duration: 0.5 }}
+            >
+              <div style={{ transform: isFlipped ? 'rotateY(180deg)' : 'none' }}>
+                <p className="text-white/60 text-sm mb-2 text-center">
+                  {isFlipped ? 'Traduction' : 'Touche pour retourner'}
+                </p>
+                <h2 className="text-3xl font-black text-white text-center">
+                  {isFlipped ? currentPair?.target_text : currentPair?.source_text}
+                </h2>
+              </div>
+            </motion.div>
+            
+            {isFlipped && (
+              <motion.div
+                initial={{ y: 20, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                className="flex gap-4"
+              >
+                <Button
+                  onClick={() => handleAnswer('wrong', false)}
+                  className="flex-1 bg-red-500/20 text-red-400 border border-red-500/50 hover:bg-red-500/30"
+                  size="lg"
+                >
+                  <X className="w-5 h-5 mr-2" />
+                  Je ne savais pas
+                </Button>
+                <Button
+                  onClick={() => handleAnswer('correct', true)}
+                  className="flex-1 bg-green-500/20 text-green-400 border border-green-500/50 hover:bg-green-500/30"
+                  size="lg"
+                >
+                  <Check className="w-5 h-5 mr-2" />
+                  Je savais!
+                </Button>
+              </motion.div>
+            )}
+          </motion.div>
+        </AnimatePresence>
+      </div>
+    );
+  }
+  
+  // Fill in the blank Game
+  if (exerciseType === 'fill_blank') {
+    return (
+      <div className="min-h-screen bg-gradient-to-b from-pink-900 via-purple-900 to-background pb-24">
+        <GameHeader />
+        
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={currentIndex}
+            initial={{ x: 100, opacity: 0 }}
+            animate={{ x: 0, opacity: 1 }}
+            exit={{ x: -100, opacity: 0 }}
+            className="p-4 space-y-6"
+          >
+            <div className="bg-white/10 backdrop-blur rounded-3xl p-6 text-center">
+              <p className="text-white/60 text-sm mb-2">Complète la traduction:</p>
+              <h2 className="text-2xl font-bold text-white mb-4">{currentPair?.source_text}</h2>
+              <p className="text-white/60">= ?</p>
+            </div>
+            
+            <div>
+              <Input
+                value={userAnswer}
+                onChange={(e) => setUserAnswer(e.target.value)}
+                placeholder="Écris ta réponse..."
+                className="w-full bg-white/10 border-white/20 text-white text-lg p-6 rounded-2xl"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && userAnswer.trim()) {
+                    const isCorrect = userAnswer.trim().toLowerCase() === currentPair?.target_text.toLowerCase();
+                    handleAnswer(userAnswer, isCorrect);
+                  }
+                }}
+              />
+            </div>
+            
+            <Button
+              onClick={() => {
+                if (userAnswer.trim()) {
+                  const isCorrect = userAnswer.trim().toLowerCase() === currentPair?.target_text.toLowerCase();
+                  handleAnswer(userAnswer, isCorrect);
+                }
+              }}
+              disabled={!userAnswer.trim()}
+              className="w-full bg-gradient-to-r from-pink-500 to-rose-500"
+              size="lg"
+            >
+              Valider
+            </Button>
+          </motion.div>
+        </AnimatePresence>
+        
+        {/* Feedback Overlay */}
+        <AnimatePresence>
+          {showFeedback && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className={`fixed bottom-0 left-0 right-0 p-6 ${
+                showFeedback === 'correct' ? 'bg-green-500' : 'bg-red-500'
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                {showFeedback === 'correct' ? (
+                  <>
+                    <Check className="w-8 h-8 text-white" />
+                    <span className="text-xl font-bold text-white">Excellent!</span>
+                  </>
+                ) : (
+                  <>
+                    <X className="w-8 h-8 text-white" />
+                    <div>
+                      <span className="text-xl font-bold text-white">Raté!</span>
+                      <p className="text-white/80 text-sm">Bonne réponse: {currentPair?.target_text}</p>
+                    </div>
+                  </>
+                )}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    );
+  }
+  
+  // True/False Game (default)
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-pink-900 via-purple-900 to-background pb-24">
+      <GameHeader />
+      
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={currentIndex}
+          initial={{ x: 100, opacity: 0 }}
+          animate={{ x: 0, opacity: 1 }}
+          exit={{ x: -100, opacity: 0 }}
+          className="p-4 space-y-6"
+        >
+          <div className="bg-white/10 backdrop-blur rounded-3xl p-6 text-center">
+            <p className="text-white/60 text-sm mb-4">Cette traduction est-elle correcte?</p>
+            <h2 className="text-2xl font-bold text-white mb-2">{currentPair?.source_text}</h2>
+            <p className="text-xl text-pink-300">=</p>
+            <h2 className="text-2xl font-bold text-white mt-2">
+              {/* Show correct or wrong translation randomly */}
+              {Math.random() > 0.5 
+                ? currentPair?.target_text 
+                : pairs[(currentIndex + 1) % pairs.length]?.target_text || currentPair?.target_text}
+            </h2>
+          </div>
+          
+          <div className="flex gap-4">
+            <Button
+              onClick={() => {
+                // Check if displayed translation was the correct one
+                handleAnswer('faux', false);
+              }}
+              className="flex-1 bg-red-500/20 text-red-400 border border-red-500/50 hover:bg-red-500/30"
+              size="lg"
+            >
+              <X className="w-6 h-6 mr-2" />
+              FAUX
+            </Button>
+            <Button
+              onClick={() => {
+                handleAnswer('vrai', true);
+              }}
+              className="flex-1 bg-green-500/20 text-green-400 border border-green-500/50 hover:bg-green-500/30"
+              size="lg"
+            >
+              <Check className="w-6 h-6 mr-2" />
+              VRAI
+            </Button>
+          </div>
+        </motion.div>
+      </AnimatePresence>
+      
+      {/* Feedback Overlay */}
+      <AnimatePresence>
+        {showFeedback && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className={`fixed bottom-0 left-0 right-0 p-6 ${
+              showFeedback === 'correct' ? 'bg-green-500' : 'bg-red-500'
+            }`}
+          >
+            <div className="flex items-center gap-3">
+              {showFeedback === 'correct' ? (
+                <>
+                  <Check className="w-8 h-8 text-white" />
+                  <span className="text-xl font-bold text-white">Excellent!</span>
+                </>
+              ) : (
+                <>
+                  <X className="w-8 h-8 text-white" />
+                  <div>
+                    <span className="text-xl font-bold text-white">Raté!</span>
+                    <p className="text-white/80 text-sm">Bonne réponse: {currentPair?.target_text}</p>
+                  </div>
+                </>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

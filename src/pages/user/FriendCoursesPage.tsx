@@ -3,7 +3,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { 
   ArrowLeft, Plus, Users, Play, Trash2, Send, Search, 
-  BookOpen, CheckCircle2, Clock, User, Sparkles, X, Mic, MicOff
+  BookOpen, CheckCircle2, Clock, User, Sparkles, X, Mic, MicOff,
+  Layers, HelpCircle, ArrowLeftRight, Headphones, Type, CheckCircle, Shuffle, ListChecks, ToggleLeft
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -30,11 +31,22 @@ const LANGUAGES = [
 
 const COLORS = ['#10b981', '#f97316', '#3b82f6', '#8b5cf6', '#ec4899', '#ef4444'];
 
+const EXERCISE_TYPES = [
+  { code: 'flashcard', name: 'Flashcard', icon: Layers, description: 'Mémorisation par répétition' },
+  { code: 'multiple_choice', name: 'Choix multiples', icon: ListChecks, description: 'QCM avec 4 options' },
+  { code: 'sentence_reconstruction', name: 'Reconstruction', icon: Shuffle, description: 'Remettre les mots dans l\'ordre' },
+  { code: 'listen_write', name: 'Écouter et écrire', icon: Headphones, description: 'Audio + saisie texte' },
+  { code: 'matching_pairs', name: 'Paires associées', icon: ArrowLeftRight, description: 'Associer mots et traductions' },
+  { code: 'fill_blank', name: 'Texte à trous', icon: Type, description: 'Compléter la phrase' },
+  { code: 'true_false', name: 'Vrai ou Faux', icon: ToggleLeft, description: 'Répondre par vrai ou faux' },
+];
+
 interface Lesson {
   id: string;
   source_text: string;
   target_text: string;
   audio_url?: string;
+  exercise_type: string;
 }
 
 export default function FriendCoursesPage() {
@@ -55,7 +67,7 @@ export default function FriendCoursesPage() {
   const [targetLanguage, setTargetLanguage] = useState('ha');
   const [selectedColor, setSelectedColor] = useState(COLORS[0]);
   const [lessons, setLessons] = useState<Lesson[]>([
-    { id: '1', source_text: '', target_text: '' }
+    { id: '1', source_text: '', target_text: '', exercise_type: 'flashcard' }
   ]);
   const [isRecording, setIsRecording] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -183,7 +195,7 @@ export default function FriendCoursesPage() {
       toast.error('Maximum 5 leçons par cours');
       return;
     }
-    setLessons([...lessons, { id: Date.now().toString(), source_text: '', target_text: '' }]);
+    setLessons([...lessons, { id: Date.now().toString(), source_text: '', target_text: '', exercise_type: 'flashcard' }]);
   };
 
   const removeLesson = (id: string) => {
@@ -191,7 +203,7 @@ export default function FriendCoursesPage() {
     setLessons(lessons.filter(l => l.id !== id));
   };
 
-  const updateLesson = (id: string, field: 'source_text' | 'target_text', value: string) => {
+  const updateLesson = (id: string, field: 'source_text' | 'target_text' | 'exercise_type', value: string) => {
     setLessons(lessons.map(l => l.id === id ? { ...l, [field]: value } : l));
   };
 
@@ -278,7 +290,8 @@ export default function FriendCoursesPage() {
         source_text: l.source_text,
         target_text: l.target_text,
         audio_url: l.audio_url,
-        order_index: index
+        order_index: index,
+        exercise_type: l.exercise_type
       }));
 
       await supabase.from('user_created_lessons').insert(lessonsData);
@@ -322,7 +335,7 @@ export default function FriendCoursesPage() {
   const resetForm = () => {
     setTitle('');
     setDescription('');
-    setLessons([{ id: '1', source_text: '', target_text: '' }]);
+    setLessons([{ id: '1', source_text: '', target_text: '', exercise_type: 'flashcard' }]);
     setSelectedColor(COLORS[0]);
   };
 
@@ -616,6 +629,21 @@ export default function FriendCoursesPage() {
                         </Button>
                       )}
                     </div>
+                    
+                    {/* Exercise Type Selector */}
+                    <div>
+                      <Label className="text-xs text-white/60">Type d'exercice</Label>
+                      <select
+                        value={lesson.exercise_type}
+                        onChange={(e) => updateLesson(lesson.id, 'exercise_type', e.target.value)}
+                        className="w-full p-2 mt-1 rounded-lg bg-gray-700 border border-gray-600 text-sm text-white"
+                      >
+                        {EXERCISE_TYPES.map(type => (
+                          <option key={type.code} value={type.code}>{type.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                    
                     <Input
                       value={lesson.source_text}
                       onChange={(e) => updateLesson(lesson.id, 'source_text', e.target.value)}

@@ -349,12 +349,8 @@ export default function FriendChallengePage() {
     f.display_name?.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  // Helper functions for challenge creation
+  // Helper functions for challenge creation - NO LIMIT
   const addPair = () => {
-    if (challengePairs.length >= 10) {
-      toast.error('Maximum 10 paires');
-      return;
-    }
     setChallengePairs([...challengePairs, { id: Date.now().toString(), source_text: '', target_text: '' }]);
   };
 
