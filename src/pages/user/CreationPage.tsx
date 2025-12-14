@@ -750,34 +750,26 @@ export default function CreationPage() {
                 </motion.button>
               </div>
 
-              {/* Language Filter Pills */}
-              <div className="flex gap-2 overflow-x-auto pb-2 -mx-4 px-4">
-                <motion.button
-                  whileTap={{ scale: 0.95 }}
-                  onClick={() => setLanguageFilter('all')}
-                  className={`px-3 py-1.5 rounded-full text-sm whitespace-nowrap ${
-                    languageFilter === 'all' 
-                      ? 'bg-primary text-primary-foreground' 
-                      : 'bg-muted text-muted-foreground'
-                  }`}
+              {/* Active Language Filter Badge */}
+              {languageFilter !== 'all' && (
+                <motion.div 
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  className="flex items-center gap-2"
                 >
-                  Toutes
-                </motion.button>
-                {LANGUAGES.map(lang => (
-                  <motion.button
-                    key={lang.code}
-                    whileTap={{ scale: 0.95 }}
-                    onClick={() => setLanguageFilter(lang.code)}
-                    className={`px-3 py-1.5 rounded-full text-sm whitespace-nowrap ${
-                      languageFilter === lang.code 
-                        ? 'bg-primary text-primary-foreground' 
-                        : 'bg-muted text-muted-foreground'
-                    }`}
+                  <Badge variant="secondary" className="px-3 py-1 text-sm">
+                    {LANGUAGES.find(l => l.code === languageFilter)?.icon} {LANGUAGES.find(l => l.code === languageFilter)?.name}
+                  </Badge>
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    className="h-6 w-6 p-0"
+                    onClick={() => setLanguageFilter('all')}
                   >
-                    {lang.icon} {lang.name}
-                  </motion.button>
-                ))}
-              </div>
+                    <X className="h-3 w-3" />
+                  </Button>
+                </motion.div>
+              )}
 
               {filteredPublicCourses.length === 0 ? (
                 <motion.div 
@@ -991,6 +983,81 @@ export default function CreationPage() {
                 </motion.button>
               ))}
             </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Floating Language Filter Button */}
+      {!showMyCourses && (
+        <motion.button
+          initial={{ scale: 0, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          whileHover={{ scale: 1.1 }}
+          whileTap={{ scale: 0.9 }}
+          onClick={() => setShowFilterModal(true)}
+          className="fixed bottom-24 right-4 w-14 h-14 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center z-40"
+          style={{
+            boxShadow: '0 4px 20px rgba(16, 185, 129, 0.4)'
+          }}
+        >
+          <motion.div
+            animate={{ rotate: languageFilter !== 'all' ? 45 : 0 }}
+            transition={{ duration: 0.2 }}
+          >
+            <Filter className="h-6 w-6" />
+          </motion.div>
+          {languageFilter !== 'all' && (
+            <motion.span
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              className="absolute -top-1 -right-1 w-5 h-5 bg-destructive text-destructive-foreground text-xs rounded-full flex items-center justify-center font-bold"
+            >
+              1
+            </motion.span>
+          )}
+        </motion.button>
+      )}
+
+      {/* Language Filter Modal */}
+      <Dialog open={showFilterModal} onOpenChange={setShowFilterModal}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Filtrer par langue</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-2">
+            <motion.button
+              whileTap={{ scale: 0.98 }}
+              onClick={() => {
+                setLanguageFilter('all');
+                setShowFilterModal(false);
+              }}
+              className={`w-full p-3 rounded-xl text-left flex items-center gap-3 ${
+                languageFilter === 'all' 
+                  ? 'bg-primary text-primary-foreground' 
+                  : 'bg-muted hover:bg-muted/80'
+              }`}
+            >
+              <Globe className="h-5 w-5" />
+              <span className="font-medium">Toutes les langues</span>
+            </motion.button>
+            {LANGUAGES.map(lang => (
+              <motion.button
+                key={lang.code}
+                whileTap={{ scale: 0.98 }}
+                onClick={() => {
+                  setLanguageFilter(lang.code);
+                  setShowFilterModal(false);
+                }}
+                className={`w-full p-3 rounded-xl text-left flex items-center gap-3 ${
+                  languageFilter === lang.code 
+                    ? 'bg-primary text-primary-foreground' 
+                    : 'bg-muted hover:bg-muted/80'
+                }`}
+              >
+                <span className="text-lg font-bold w-8">{lang.icon}</span>
+                <span className="font-medium">{lang.name}</span>
+              </motion.button>
+            ))}
           </div>
         </DialogContent>
       </Dialog>
