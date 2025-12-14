@@ -20,6 +20,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useFriends } from '@/hooks/useFriends';
 import { toast } from 'sonner';
 import { useRef } from 'react';
+import ExerciseTypeInput from '@/components/user/ExerciseTypeInput';
 
 const LANGUAGES = [
   { code: 'fr', name: 'Français', icon: 'FR' },
@@ -47,6 +48,8 @@ interface Lesson {
   target_text: string;
   audio_url?: string;
   exercise_type: string;
+  options?: string[];
+  correct_answer?: boolean;
 }
 
 export default function FriendCoursesPage() {
@@ -66,8 +69,8 @@ export default function FriendCoursesPage() {
   const [sourceLanguage, setSourceLanguage] = useState('fr');
   const [targetLanguage, setTargetLanguage] = useState('ha');
   const [selectedColor, setSelectedColor] = useState(COLORS[0]);
-  const [lessons, setLessons] = useState<Lesson[]>([
-    { id: '1', source_text: '', target_text: '', exercise_type: 'flashcard' }
+const [lessons, setLessons] = useState<Lesson[]>([
+    { id: '1', source_text: '', target_text: '', exercise_type: 'flashcard', options: ['', '', ''], correct_answer: true }
   ]);
   const [isRecording, setIsRecording] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -190,12 +193,19 @@ export default function FriendCoursesPage() {
     };
   }, [user, myFriendCourses, queryClient]);
 
-  const addLesson = () => {
-    if (lessons.length >= 5) {
-      toast.error('Maximum 5 leçons par cours');
+const addLesson = () => {
+    if (lessons.length >= 12) {
+      toast.error('Maximum 12 exercices par cours');
       return;
     }
-    setLessons([...lessons, { id: Date.now().toString(), source_text: '', target_text: '', exercise_type: 'flashcard' }]);
+    setLessons([...lessons, { 
+      id: Date.now().toString(), 
+      source_text: '', 
+      target_text: '', 
+      exercise_type: 'flashcard',
+      options: ['', '', ''],
+      correct_answer: true
+    }]);
   };
 
   const removeLesson = (id: string) => {
@@ -203,7 +213,7 @@ export default function FriendCoursesPage() {
     setLessons(lessons.filter(l => l.id !== id));
   };
 
-  const updateLesson = (id: string, field: 'source_text' | 'target_text' | 'exercise_type', value: string) => {
+  const updateLesson = (id: string, field: keyof Lesson, value: any) => {
     setLessons(lessons.map(l => l.id === id ? { ...l, [field]: value } : l));
   };
 
@@ -604,8 +614,8 @@ export default function FriendCoursesPage() {
 
             <div>
               <div className="flex items-center justify-between mb-2">
-                <Label className="text-white/80">Leçons ({lessons.length}/5)</Label>
-                {lessons.length < 5 && (
+                <Label className="text-white/80">Exercices ({lessons.length}/12)</Label>
+                {lessons.length < 12 && (
                   <Button size="sm" variant="ghost" onClick={addLesson} className="text-cyan-400">
                     <Plus className="w-4 h-4 mr-1" />
                     Ajouter
@@ -613,30 +623,45 @@ export default function FriendCoursesPage() {
                 )}
               </div>
               
-              <div className="space-y-3">
+              <div className="space-y-4">
                 {lessons.map((lesson, idx) => (
-                  <div key={lesson.id} className="bg-gray-800 rounded-xl p-3 space-y-2">
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="text-xs text-white/50">Leçon {idx + 1}</span>
-                      {lessons.length > 1 && (
-                        <Button 
-                          size="sm" 
-                          variant="ghost" 
-                          onClick={() => removeLesson(lesson.id)}
-                          className="h-6 w-6 p-0 text-red-400 hover:text-red-300"
+                  <div key={lesson.id} className="bg-gray-800 rounded-xl p-4 space-y-3">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-sm font-bold text-white flex items-center gap-2">
+                        <span className="w-6 h-6 rounded-full bg-cyan-500 flex items-center justify-center text-xs">
+                          {idx + 1}
+                        </span>
+                        Exercice {idx + 1}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          size="sm"
+                          variant={isRecording === lesson.id ? 'destructive' : 'outline'}
+                          onClick={() => isRecording === lesson.id ? stopRecording() : startRecording(lesson.id)}
+                          className="h-8"
                         >
-                          <X className="w-3 h-3" />
+                          {isRecording === lesson.id ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
                         </Button>
-                      )}
+                        {lessons.length > 1 && (
+                          <Button 
+                            size="sm" 
+                            variant="ghost" 
+                            onClick={() => removeLesson(lesson.id)}
+                            className="h-8 w-8 p-0 text-red-400 hover:text-red-300"
+                          >
+                            <X className="w-4 h-4" />
+                          </Button>
+                        )}
+                      </div>
                     </div>
                     
-                    {/* Exercise Type Selector */}
+                    {/* Type selector */}
                     <div>
-                      <Label className="text-xs text-white/60">Type d'exercice</Label>
+                      <Label className="text-xs text-white/60 mb-1 block">Type d'exercice</Label>
                       <select
                         value={lesson.exercise_type}
                         onChange={(e) => updateLesson(lesson.id, 'exercise_type', e.target.value)}
-                        className="w-full p-2 mt-1 rounded-lg bg-gray-700 border border-gray-600 text-sm text-white"
+                        className="w-full p-2.5 rounded-xl bg-gray-700 border border-gray-600 text-sm text-white font-medium"
                       >
                         {EXERCISE_TYPES.map(type => (
                           <option key={type.code} value={type.code}>{type.name}</option>
@@ -644,43 +669,26 @@ export default function FriendCoursesPage() {
                       </select>
                     </div>
                     
-                    <Input
-                      value={lesson.source_text}
-                      onChange={(e) => updateLesson(lesson.id, 'source_text', e.target.value)}
-                      placeholder="Texte source"
-                      className="bg-gray-700 border-gray-600"
+                    {/* Modal personnalisé pour chaque type */}
+                    <ExerciseTypeInput
+                      exerciseType={lesson.exercise_type}
+                      sourceText={lesson.source_text}
+                      targetText={lesson.target_text}
+                      options={lesson.options || ['', '', '']}
+                      correctAnswer={lesson.correct_answer ?? true}
+                      onSourceTextChange={(value) => updateLesson(lesson.id, 'source_text', value)}
+                      onTargetTextChange={(value) => updateLesson(lesson.id, 'target_text', value)}
+                      onOptionsChange={(options) => updateLesson(lesson.id, 'options', options)}
+                      onCorrectAnswerChange={(value) => updateLesson(lesson.id, 'correct_answer', value)}
+                      sourceLanguage={LANGUAGES.find(l => l.code === sourceLanguage)?.name}
+                      targetLanguage={LANGUAGES.find(l => l.code === targetLanguage)?.name}
                     />
-                    <Input
-                      value={lesson.target_text}
-                      onChange={(e) => updateLesson(lesson.id, 'target_text', e.target.value)}
-                      placeholder="Traduction"
-                      className="bg-gray-700 border-gray-600"
-                    />
-                    <div className="flex items-center gap-2">
-                      <Button
-                        size="sm"
-                        variant={isRecording === lesson.id ? 'destructive' : 'outline'}
-                        onClick={() => isRecording === lesson.id ? stopRecording() : startRecording(lesson.id)}
-                        className="flex-1"
-                      >
-                        {isRecording === lesson.id ? (
-                          <>
-                            <MicOff className="w-4 h-4 mr-1" />
-                            Arrêter
-                          </>
-                        ) : (
-                          <>
-                            <Mic className="w-4 h-4 mr-1" />
-                            {lesson.audio_url ? 'Réenregistrer' : 'Enregistrer'}
-                          </>
-                        )}
-                      </Button>
-                      {lesson.audio_url && (
-                        <Badge variant="secondary" className="bg-green-900 text-green-300">
-                          Audio ✓
-                        </Badge>
-                      )}
-                    </div>
+                    
+                    {lesson.audio_url && (
+                      <Badge variant="secondary" className="bg-green-900 text-green-300">
+                        Audio ✓
+                      </Badge>
+                    )}
                   </div>
                 ))}
               </div>

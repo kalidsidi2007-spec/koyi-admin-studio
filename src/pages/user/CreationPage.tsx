@@ -6,8 +6,9 @@ import {
   Plus, Trash2, Mic, MicOff, Globe, Lock, Users, Share2, Star, Heart, 
   Bookmark, ChevronRight, X, Search, Send, BookOpen, Sparkles, 
   Play, Filter, RefreshCw, MoreVertical, Edit, Eye, GlobeLock, Inbox, Check, User,
-  Layers, HelpCircle, ArrowLeftRight, Headphones, Type, CheckCircle2
+  Layers, HelpCircle, ArrowLeftRight, Headphones, Type, CheckCircle2, ToggleLeft
 } from 'lucide-react';
+import ExerciseTypeInput from '@/components/user/ExerciseTypeInput';
 import { useFriends, useReceivedCourses, useAcceptShare, useDeclineShare } from '@/hooks/useFriends';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -48,6 +49,8 @@ interface Lesson {
   target_text: string;
   audio_url?: string;
   exercise_type: string;
+  options?: string[];
+  correct_answer?: boolean;
 }
 
 interface Course {
@@ -102,8 +105,8 @@ export default function CreationPage() {
   const [targetLanguage, setTargetLanguage] = useState('ta');
   const [selectedColor, setSelectedColor] = useState(COLORS[0]);
   const [isPublic, setIsPublic] = useState(false);
-  const [lessons, setLessons] = useState<Lesson[]>([
-    { id: '1', source_text: '', target_text: '', exercise_type: 'flashcard' }
+const [lessons, setLessons] = useState<Lesson[]>([
+    { id: '1', source_text: '', target_text: '', exercise_type: 'flashcard', options: ['', '', ''], correct_answer: true }
   ]);
   const [isRecording, setIsRecording] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -244,23 +247,30 @@ export default function CreationPage() {
 
   // No longer needed - using useFriends hook instead
 
-  const addLesson = () => {
-    if (lessons.length >= 5) {
-      toast.error('Maximum 5 leçons par cours');
+const addLesson = () => {
+    if (lessons.length >= 12) {
+      toast.error('Maximum 12 exercices par cours');
       return;
     }
-    setLessons([...lessons, { id: Date.now().toString(), source_text: '', target_text: '', exercise_type: 'flashcard' }]);
+    setLessons([...lessons, { 
+      id: Date.now().toString(), 
+      source_text: '', 
+      target_text: '', 
+      exercise_type: 'flashcard',
+      options: ['', '', ''],
+      correct_answer: true
+    }]);
   };
 
   const removeLesson = (id: string) => {
     if (lessons.length === 1) {
-      toast.error('Un cours doit avoir au moins une leçon');
+      toast.error('Un cours doit avoir au moins un exercice');
       return;
     }
     setLessons(lessons.filter(l => l.id !== id));
   };
 
-  const updateLesson = (id: string, field: 'source_text' | 'target_text' | 'exercise_type', value: string) => {
+  const updateLesson = (id: string, field: keyof Lesson, value: any) => {
     setLessons(lessons.map(l => l.id === id ? { ...l, [field]: value } : l));
   };
 
@@ -1031,31 +1041,37 @@ export default function CreationPage() {
               <Switch checked={isPublic} onCheckedChange={setIsPublic} />
             </div>
 
-            {/* Lessons */}
+            {/* Exercices */}
             <div>
               <div className="flex items-center justify-between mb-3">
-                <Label>Leçons ({lessons.length}/5)</Label>
-                <Button size="sm" variant="outline" onClick={addLesson} disabled={lessons.length >= 5}>
+                <Label>Exercices ({lessons.length}/12)</Label>
+                <Button size="sm" variant="outline" onClick={addLesson} disabled={lessons.length >= 12}>
                   <Plus className="h-4 w-4 mr-1" />
                   Ajouter
                 </Button>
               </div>
 
-              <div className="space-y-3">
+              <div className="space-y-4">
                 {lessons.map((lesson, index) => (
                   <motion.div
                     key={lesson.id}
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="p-3 border border-border rounded-xl space-y-2"
+                    className="relative"
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-medium text-muted-foreground">Leçon {index + 1}</span>
+                    {/* Header avec actions */}
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-sm font-bold flex items-center gap-2">
+                        <span className="w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs">
+                          {index + 1}
+                        </span>
+                        Exercice {index + 1}
+                      </span>
                       <div className="flex items-center gap-1">
                         <motion.button
                           whileTap={{ scale: 0.9 }}
                           onClick={() => isRecording === lesson.id ? stopRecording() : startRecording(lesson.id)}
-                          className={`p-1.5 rounded-lg ${isRecording === lesson.id ? 'bg-red-500 text-white animate-pulse' : 'bg-muted'}`}
+                          className={`p-1.5 rounded-lg transition-all ${isRecording === lesson.id ? 'bg-red-500 text-white animate-pulse' : 'bg-muted hover:bg-muted/80'}`}
                         >
                           {isRecording === lesson.id ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
                         </motion.button>
@@ -1069,13 +1085,13 @@ export default function CreationPage() {
                       </div>
                     </div>
                     
-                    {/* Exercise Type Selector */}
-                    <div>
-                      <Label className="text-xs text-muted-foreground">Type d'exercice</Label>
+                    {/* Type selector */}
+                    <div className="mb-3">
+                      <Label className="text-xs text-muted-foreground mb-1 block">Type d'exercice</Label>
                       <select
                         value={lesson.exercise_type}
                         onChange={(e) => updateLesson(lesson.id, 'exercise_type', e.target.value)}
-                        className="w-full mt-1 p-2 rounded-lg border border-border bg-background text-sm"
+                        className="w-full p-2.5 rounded-xl border border-border bg-background text-sm font-medium"
                       >
                         {EXERCISE_TYPES.map(type => (
                           <option key={type.code} value={type.code}>
@@ -1084,32 +1100,37 @@ export default function CreationPage() {
                         ))}
                       </select>
                     </div>
-                    <Input
-                      value={lesson.source_text}
-                      onChange={(e) => updateLesson(lesson.id, 'source_text', e.target.value)}
-                      placeholder={`Mot/Phrase en ${getLanguage(sourceLanguage)?.name}`}
-                      className="text-sm"
+                    
+                    {/* Modal personnalisé pour chaque type */}
+                    <ExerciseTypeInput
+                      exerciseType={lesson.exercise_type}
+                      sourceText={lesson.source_text}
+                      targetText={lesson.target_text}
+                      options={lesson.options || ['', '', '']}
+                      correctAnswer={lesson.correct_answer ?? true}
+                      onSourceTextChange={(value) => updateLesson(lesson.id, 'source_text', value)}
+                      onTargetTextChange={(value) => updateLesson(lesson.id, 'target_text', value)}
+                      onOptionsChange={(options) => updateLesson(lesson.id, 'options', options)}
+                      onCorrectAnswerChange={(value) => updateLesson(lesson.id, 'correct_answer', value)}
+                      sourceLanguage={getLanguage(sourceLanguage)?.name}
+                      targetLanguage={getLanguage(targetLanguage)?.name}
                     />
-                    <Input
-                      value={lesson.target_text}
-                      onChange={(e) => updateLesson(lesson.id, 'target_text', e.target.value)}
-                      placeholder={`Traduction en ${getLanguage(targetLanguage)?.name}`}
-                      className="text-sm"
-                    />
+
+                    {/* Audio */}
                     {lesson.audio_url && (
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 mt-3 p-3 bg-muted rounded-xl">
                         <audio src={lesson.audio_url} controls className="flex-1 h-8" />
                         <motion.button
                           whileTap={{ scale: 0.9 }}
                           onClick={() => removeAudio(lesson.id)}
-                          className="p-1.5 rounded-lg bg-muted hover:bg-destructive/10"
+                          className="p-1.5 rounded-lg bg-background hover:bg-destructive/10"
                         >
                           <X className="h-4 w-4 text-destructive" />
                         </motion.button>
                         <motion.button
                           whileTap={{ scale: 0.9 }}
                           onClick={() => startRecording(lesson.id)}
-                          className="p-1.5 rounded-lg bg-muted"
+                          className="p-1.5 rounded-lg bg-background"
                         >
                           <RefreshCw className="h-4 w-4" />
                         </motion.button>
