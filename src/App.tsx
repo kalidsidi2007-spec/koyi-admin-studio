@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
@@ -10,6 +10,7 @@ import NotFound from "./pages/NotFound";
 
 // User App Pages
 import UserLayout from "./pages/user/UserLayout";
+import UserAuthPage from "./pages/user/UserAuthPage";
 import HomePage from "./pages/user/HomePage";
 import LanguageSelectionPage from "./pages/user/LanguageSelectionPage";
 import CoursesPage from "./pages/user/CoursesPage";
@@ -19,6 +20,8 @@ import ProfilePage from "./pages/user/ProfilePage";
 import LessonPage from "./pages/user/LessonPage";
 import LessonCompletePage from "./pages/user/LessonCompletePage";
 import NoLivesPage from "./pages/user/NoLivesPage";
+import DojoPage from "./pages/user/DojoPage";
+import ShopPage from "./pages/user/ShopPage";
 
 const queryClient = new QueryClient();
 
@@ -36,9 +39,12 @@ const App = () => (
             
             {/* User App Routes */}
             <Route path="/app" element={<UserLayout />}>
-              <Route index element={<LanguageSelectionPage />} />
+              <Route index element={<UserAuthPage />} />
+              <Route path="select-language" element={<LanguageSelectionPage />} />
               <Route path="home" element={<HomePage />} />
               <Route path="courses" element={<CoursesPage />} />
+              <Route path="dojo" element={<DojoPage />} />
+              <Route path="shop" element={<ShopPage />} />
               <Route path="leaderboard" element={<LeaderboardPage />} />
               <Route path="creation" element={<CreationPage />} />
               <Route path="profile" element={<ProfilePage />} />

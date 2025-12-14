@@ -1,13 +1,13 @@
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Home, Book, Trophy, Sparkles, User } from 'lucide-react';
+import { Home, Dumbbell, Gem, Trophy, User } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 
 const tabs = [
   { id: 'home', path: '/app/home', icon: Home, label: 'Accueil' },
-  { id: 'courses', path: '/app/courses', icon: Book, label: 'Cours' },
+  { id: 'dojo', path: '/app/dojo', icon: Dumbbell, label: 'Dojo' },
+  { id: 'shop', path: '/app/shop', icon: Gem, label: 'Boutique' },
   { id: 'leaderboard', path: '/app/leaderboard', icon: Trophy, label: 'Classement' },
-  { id: 'creation', path: '/app/creation', icon: Sparkles, label: 'Création' },
   { id: 'profile', path: '/app/profile', icon: User, label: 'Profil' },
 ];
 
