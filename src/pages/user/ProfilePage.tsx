@@ -355,11 +355,19 @@ export default function ProfilePage() {
     }
   };
 
+  // Mark friend invitations as seen when viewing friends list
+  useEffect(() => {
+    if (showFriendsList) {
+      // Invalidate notifications to refresh the count
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    }
+  }, [showFriendsList, queryClient]);
+
   return (
-    <div className="min-h-screen bg-gradient-to-b from-primary/10 via-background to-background pb-32">
+    <div className="min-h-screen bg-gradient-to-b from-primary/10 via-background to-background">
       <GameHeader />
 
-      <div className="pt-20 px-4">
+      <div className="pt-20 px-4 pb-28 overflow-y-auto" style={{ minHeight: 'calc(100vh - 70px)' }}>
         {/* Profile Header - Enhanced */}
         <motion.div
           initial={{ opacity: 0, scale: 0.9 }}

@@ -102,10 +102,10 @@ export default function DojoPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-purple-50 to-background pb-32">
+    <div className="min-h-screen bg-gradient-to-b from-purple-50 to-background">
       <GameHeader />
 
-      <div className="pt-20 px-4">
+      <div className="pt-20 px-4 pb-28 overflow-y-auto" style={{ minHeight: 'calc(100vh - 70px)' }}>
         {/* Title */}
         <motion.div
           initial={{ opacity: 0, y: -20 }}
