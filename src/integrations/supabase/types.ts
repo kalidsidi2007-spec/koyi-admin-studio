@@ -760,6 +760,7 @@ export type Database = {
           audio_url: string | null
           course_id: string
           created_at: string
+          exercise_type: string
           id: string
           order_index: number | null
           source_text: string
@@ -770,6 +771,7 @@ export type Database = {
           audio_url?: string | null
           course_id: string
           created_at?: string
+          exercise_type?: string
           id?: string
           order_index?: number | null
           source_text: string
@@ -780,6 +782,7 @@ export type Database = {
           audio_url?: string | null
           course_id?: string
           created_at?: string
+          exercise_type?: string
           id?: string
           order_index?: number | null
           source_text?: string
