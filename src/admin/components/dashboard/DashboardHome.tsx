@@ -82,9 +82,9 @@ export default function DashboardHome() {
         <LanguagePopularityChart data={languages || []} isLoading={languagesLoading} />
         
         <CompletionPieChart
-          completed={overview?.totalLessons || 0}
-          inProgress={Math.floor((overview?.totalLessons || 0) * 0.3)}
-          notStarted={Math.floor((overview?.totalLessons || 0) * 0.2)}
+          completed={overview?.completedLessons || 0}
+          inProgress={overview?.inProgressLessons || 0}
+          notStarted={Math.max(0, (overview?.totalLessons || 0) - (overview?.completedLessons || 0) - (overview?.inProgressLessons || 0))}
           isLoading={overviewLoading}
         />
         <NigerMap />
