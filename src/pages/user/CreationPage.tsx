@@ -1,11 +1,13 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { 
   Plus, Trash2, Mic, MicOff, Globe, Lock, Users, Share2, Star, Heart, 
   Bookmark, ChevronRight, X, Search, Send, BookOpen, Sparkles, 
-  Play, Filter, RefreshCw, MoreVertical, Edit, Eye, GlobeLock
+  Play, Filter, RefreshCw, MoreVertical, Edit, Eye, GlobeLock, Inbox, Check, User
 } from 'lucide-react';
+import { useFriends, useReceivedCourses, useAcceptShare, useDeclineShare } from '@/hooks/useFriends';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -97,8 +99,17 @@ export default function CreationPage() {
   // Share dialog
   const [shareDialogOpen, setShareDialogOpen] = useState(false);
   const [selectedCourseToShare, setSelectedCourseToShare] = useState<Course | null>(null);
-  const [allUsers, setAllUsers] = useState<any[]>([]);
-  const [userSearchQuery, setUserSearchQuery] = useState('');
+  const [friendSearchQuery, setFriendSearchQuery] = useState('');
+  
+  // Received courses modal
+  const [showReceivedCourses, setShowReceivedCourses] = useState(false);
+  
+  // Use the friends hook for sharing
+  const { data: friends = [] } = useFriends();
+  const { data: receivedCourses = [] } = useReceivedCourses();
+  const acceptShare = useAcceptShare();
+  const declineShare = useDeclineShare();
+  const queryClient = useQueryClient();
 
   // User stats
   const [userStats, setUserStats] = useState({ likes: 0, courses: 0, stars: 0 });
@@ -108,7 +119,6 @@ export default function CreationPage() {
 
   useEffect(() => {
     fetchCourses();
-    fetchUsers();
     fetchUserStats();
 
     const channel = supabase
@@ -192,18 +202,7 @@ export default function CreationPage() {
     }
   };
 
-  const fetchUsers = async () => {
-    try {
-      // Use leaderboard_profiles which is publicly accessible
-      const { data } = await supabase
-        .from('leaderboard_profiles')
-        .select('*')
-        .limit(50);
-      setAllUsers(data || []);
-    } catch (error) {
-      console.error('Error fetching users:', error);
-    }
-  };
+  // No longer needed - using useFriends hook instead
 
   const addLesson = () => {
     if (lessons.length >= 5) {
@@ -438,7 +437,7 @@ export default function CreationPage() {
         .select()
         .eq('course_id', courseId)
         .eq('user_id', user.id)
-        .single();
+        .maybeSingle();
 
       if (existing) {
         await supabase.from('course_likes').delete().eq('id', existing.id);
@@ -449,6 +448,7 @@ export default function CreationPage() {
             likes_count: Math.max(0, (course.likes_count || 1) - 1)
           }).eq('id', courseId);
         }
+        toast.success('Like retiré');
       } else {
         await supabase.from('course_likes').insert({ course_id: courseId, user_id: user.id });
         // Increment likes_count
@@ -458,10 +458,14 @@ export default function CreationPage() {
             likes_count: (course.likes_count || 0) + 1
           }).eq('id', courseId);
         }
+        toast.success('Cours aimé!');
       }
-      fetchCourses();
+      // Refresh courses and invalidate cache
+      await fetchCourses();
+      queryClient.invalidateQueries({ queryKey: ['user-created-courses'] });
     } catch (error) {
       console.error('Error liking:', error);
+      toast.error('Erreur lors du like');
     }
   };
 
@@ -546,9 +550,9 @@ export default function CreationPage() {
     return matchesSearch && matchesLanguage;
   });
 
-  const filteredUsers = allUsers.filter(u =>
-    u.user_id !== user?.id &&
-    (u.display_name?.toLowerCase().includes(userSearchQuery.toLowerCase()) || false)
+  const filteredFriends = friends.filter(f =>
+    f.display_name?.toLowerCase().includes(friendSearchQuery.toLowerCase()) ||
+    f.friend_code?.toLowerCase().includes(friendSearchQuery.toLowerCase())
   );
 
   const openCourseDetail = (course: Course) => {
@@ -698,7 +702,7 @@ export default function CreationPage() {
         </div>
 
         {/* My Courses Toggle & Stats */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <motion.button
             whileTap={{ scale: 0.95 }}
             onClick={() => setShowMyCourses(!showMyCourses)}
@@ -710,6 +714,26 @@ export default function CreationPage() {
           >
             <BookOpen className="h-4 w-4" />
             Mes Cours
+          </motion.button>
+
+          {/* Received Courses Button */}
+          <motion.button
+            whileTap={{ scale: 0.95 }}
+            whileHover={{ scale: 1.02 }}
+            onClick={() => setShowReceivedCourses(true)}
+            className="px-4 py-2 rounded-xl font-medium text-sm flex items-center gap-2 bg-accent/50 text-accent-foreground hover:bg-accent transition-all relative"
+          >
+            <Inbox className="h-4 w-4" />
+            Cours reçus
+            {receivedCourses.filter((s: any) => s.status === 'pending').length > 0 && (
+              <motion.span
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center"
+              >
+                {receivedCourses.filter((s: any) => s.status === 'pending').length}
+              </motion.span>
+            )}
           </motion.button>
 
           {/* Stats Badges */}
@@ -1002,32 +1026,136 @@ export default function CreationPage() {
             <DialogTitle>Partager à un ami</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Rechercher un utilisateur..."
-                value={userSearchQuery}
-                onChange={(e) => setUserSearchQuery(e.target.value)}
-                className="pl-9"
-              />
-            </div>
-            <div className="space-y-2 max-h-60 overflow-y-auto">
-              {filteredUsers.map(u => (
-                <motion.button
-                  key={u.id}
-                  whileTap={{ scale: 0.98 }}
-                  onClick={() => shareToUser(u.user_id)}
-                  className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-muted transition-colors"
+            {friends.length === 0 ? (
+              <div className="text-center py-8">
+                <Users className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
+                <p className="text-muted-foreground">Vous n'avez pas encore d'amis</p>
+                <p className="text-sm text-muted-foreground">Ajoutez des amis depuis votre profil</p>
+              </div>
+            ) : (
+              <>
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    placeholder="Rechercher un ami..."
+                    value={friendSearchQuery}
+                    onChange={(e) => setFriendSearchQuery(e.target.value)}
+                    className="pl-9"
+                  />
+                </div>
+                <div className="space-y-2 max-h-60 overflow-y-auto">
+                  {filteredFriends.map(friend => (
+                    <motion.button
+                      key={friend.id}
+                      whileTap={{ scale: 0.98 }}
+                      whileHover={{ scale: 1.02, x: 5 }}
+                      onClick={() => shareToUser(friend.user_id)}
+                      className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-muted transition-colors border border-transparent hover:border-primary/20"
+                    >
+                      <Avatar className="h-10 w-10">
+                        <AvatarImage src={friend.avatar_url || undefined} />
+                        <AvatarFallback className="bg-primary/10">
+                          <User className="h-5 w-5 text-primary" />
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="text-left flex-1">
+                        <span className="font-medium block">{friend.display_name || 'Anonyme'}</span>
+                        <span className="text-xs text-muted-foreground">{friend.friend_code}</span>
+                      </div>
+                      <Send className="h-4 w-4 text-primary" />
+                    </motion.button>
+                  ))}
+                  {filteredFriends.length === 0 && friendSearchQuery && (
+                    <p className="text-center text-muted-foreground py-4">Aucun ami trouvé</p>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Received Courses Modal */}
+      <Dialog open={showReceivedCourses} onOpenChange={setShowReceivedCourses}>
+        <DialogContent className="max-w-md max-h-[80vh] overflow-hidden">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Inbox className="h-5 w-5 text-primary" />
+              Cours reçus ({receivedCourses.length})
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 max-h-96 overflow-y-auto pr-1">
+            {receivedCourses.length === 0 ? (
+              <div className="text-center py-8">
+                <Inbox className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
+                <p className="text-muted-foreground">Aucun cours reçu</p>
+                <p className="text-sm text-muted-foreground">Les cours partagés par vos amis apparaîtront ici</p>
+              </div>
+            ) : (
+              receivedCourses.map((share: any) => (
+                <motion.div
+                  key={share.id}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="p-4 bg-muted/50 rounded-xl border border-border"
                 >
-                  <Avatar className="h-10 w-10">
-                    <AvatarImage src={u.avatar_url} />
-                    <AvatarFallback>{u.display_name?.[0] || '?'}</AvatarFallback>
-                  </Avatar>
-                  <span className="font-medium">{u.display_name || 'Anonyme'}</span>
-                  <ChevronRight className="h-4 w-4 ml-auto text-muted-foreground" />
-                </motion.button>
-              ))}
-            </div>
+                  <div className="flex items-start gap-3">
+                    <div 
+                      className="w-3 h-12 rounded-full"
+                      style={{ backgroundColor: share.user_created_courses?.color || '#10b981' }}
+                    />
+                    <div className="flex-1">
+                      <h4 className="font-semibold text-foreground">{share.user_created_courses?.title}</h4>
+                      <p className="text-sm text-muted-foreground">
+                        De: {share.sender_profile?.display_name || 'Anonyme'}
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {share.user_created_courses?.source_language} → {share.user_created_courses?.target_language}
+                      </p>
+                    </div>
+                  </div>
+                  {share.status === 'pending' ? (
+                    <div className="flex gap-2 mt-3">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => declineShare.mutate(share.id)}
+                        className="flex-1"
+                      >
+                        <X className="h-4 w-4 mr-1" />
+                        Refuser
+                      </Button>
+                      <Button
+                        size="sm"
+                        onClick={() => acceptShare.mutate(share.id)}
+                        className="flex-1"
+                      >
+                        <Check className="h-4 w-4 mr-1" />
+                        Accepter
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="mt-3 flex items-center justify-between">
+                      <Badge variant={share.status === 'accepted' ? 'default' : 'secondary'}>
+                        {share.status === 'accepted' ? 'Accepté' : 'Refusé'}
+                      </Badge>
+                      {share.status === 'accepted' && (
+                        <Button
+                          size="sm"
+                          onClick={() => {
+                            setShowReceivedCourses(false);
+                            navigate(`/app/practice/${share.course_id}`);
+                          }}
+                        >
+                          <Play className="h-4 w-4 mr-1" />
+                          Pratiquer
+                        </Button>
+                      )}
+                    </div>
+                  )}
+                </motion.div>
+              ))
+            )}
           </div>
         </DialogContent>
       </Dialog>

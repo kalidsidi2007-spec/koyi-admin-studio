@@ -2,13 +2,14 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 
 export interface LeaderboardProfile {
-  id: string;
-  user_id: string;
+  id: string | null;
+  user_id: string | null;
   display_name: string | null;
   avatar_url: string | null;
   xp_total: number | null;
   league: string | null;
   current_streak: number | null;
+  friend_code: string | null;
 }
 
 export function useLeaderboard() {
@@ -23,7 +24,7 @@ export function useLeaderboard() {
         .limit(100);
       
       if (error) throw error;
-      return data as LeaderboardProfile[];
+      return (data || []) as LeaderboardProfile[];
     },
   });
 }
