@@ -172,7 +172,17 @@ export default function ProfilePage() {
         .limit(100);
       
       if (error) throw error;
-      return data || [];
+      // Cast to include friend_code which is in the view
+      return (data || []) as Array<{
+        id: string | null;
+        user_id: string | null;
+        display_name: string | null;
+        avatar_url: string | null;
+        xp_total: number | null;
+        league: string | null;
+        current_streak: number | null;
+        friend_code?: string | null;
+      }>;
     },
   });
 
