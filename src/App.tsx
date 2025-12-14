@@ -32,6 +32,7 @@ import FriendChallengePage from "./pages/user/FriendChallengePage";
 import DojoLeaderboardPage from "./pages/user/DojoLeaderboardPage";
 import BossBattlePage from "./pages/user/BossBattlePage";
 import CoopBossBattlePage from "./pages/user/CoopBossBattlePage";
+import FriendCoursesPage from "./pages/user/FriendCoursesPage";
 
 const queryClient = new QueryClient();
 
@@ -71,6 +72,7 @@ const App = () => (
               <Route path="boss-battle" element={<BossBattlePage />} />
               <Route path="coop-boss" element={<CoopBossBattlePage />} />
               <Route path="coop-boss/:battleId" element={<CoopBossBattlePage />} />
+              <Route path="friend-courses" element={<FriendCoursesPage />} />
             </Route>
             
             <Route path="*" element={<NotFound />} />
