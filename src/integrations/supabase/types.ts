@@ -674,6 +674,7 @@ export type Database = {
           created_at: string
           current_streak: number | null
           display_name: string | null
+          friend_code: string | null
           id: string
           is_banned: boolean | null
           last_activity_at: string | null
@@ -689,6 +690,7 @@ export type Database = {
           created_at?: string
           current_streak?: number | null
           display_name?: string | null
+          friend_code?: string | null
           id?: string
           is_banned?: boolean | null
           last_activity_at?: string | null
@@ -704,6 +706,7 @@ export type Database = {
           created_at?: string
           current_streak?: number | null
           display_name?: string | null
+          friend_code?: string | null
           id?: string
           is_banned?: boolean | null
           last_activity_at?: string | null
@@ -771,6 +774,7 @@ export type Database = {
       }
     }
     Functions: {
+      generate_friend_code: { Args: never; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
