@@ -1,23 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Trophy, Medal, Crown, Flame, ChevronUp, ChevronDown, Minus, User } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
+import { Trophy, Medal, Crown, Flame, User } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
+import { useLeaderboard } from '@/hooks/useLeaderboard';
 import { GameHeader } from '@/components/user/GameHeader';
 import { BottomTabBar } from '@/components/user/BottomTabBar';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
-
-interface LeaderboardUser {
-  id: string;
-  user_id: string;
-  display_name: string | null;
-  avatar_url: string | null;
-  xp_total: number;
-  current_streak: number;
-  league: string;
-  lessons_completed: number;
-}
 
 const LEAGUES = [
   { name: 'Bronze', color: 'from-amber-600 to-amber-800', icon: Medal, minXp: 0 },
@@ -29,46 +17,8 @@ const LEAGUES = [
 
 export default function LeaderboardPage() {
   const { user } = useAuth();
-  const [users, setUsers] = useState<LeaderboardUser[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const { data: users = [], isLoading } = useLeaderboard();
   const [selectedLeague, setSelectedLeague] = useState('Bronze');
-
-  useEffect(() => {
-    fetchLeaderboard();
-    
-    // Subscribe to real-time updates
-    const channel = supabase
-      .channel('leaderboard')
-      .on('postgres_changes', {
-        event: '*',
-        schema: 'public',
-        table: 'user_profiles'
-      }, () => {
-        fetchLeaderboard();
-      })
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, []);
-
-  const fetchLeaderboard = async () => {
-    try {
-      const { data, error } = await supabase
-        .from('user_profiles')
-        .select('*')
-        .order('xp_total', { ascending: false })
-        .limit(100);
-
-      if (error) throw error;
-      setUsers(data || []);
-    } catch (error) {
-      console.error('Error fetching leaderboard:', error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   const getUserLeague = (xp: number) => {
     for (let i = LEAGUES.length - 1; i >= 0; i--) {
@@ -219,7 +169,6 @@ export default function LeaderboardPage() {
                       <Flame className="h-3.5 w-3.5 text-orange-500" />
                       {leaderUser.current_streak || 0}j
                     </span>
-                    <span>{leaderUser.lessons_completed || 0} leçons</span>
                   </div>
                 </div>
 
