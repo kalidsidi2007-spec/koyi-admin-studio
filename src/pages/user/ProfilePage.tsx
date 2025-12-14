@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { 
   Trophy, Flame, Zap, Medal, Settings, User, LogOut, Star, Sparkles, Target, 
   Loader2, Heart, Bookmark, UserPlus, Users, Bell, ChevronRight, Search, 
-  Check, X, Play, BookOpen, Mail
+  Check, X, Play, BookOpen, Mail, Copy, ArrowLeft
 } from 'lucide-react';
 import { useGame } from '@/contexts/GameContext';
 import { GameHeader } from '@/components/user/GameHeader';
@@ -290,7 +290,8 @@ export default function ProfilePage() {
   const filteredUsers = allUsers?.filter(u => 
     u.user_id !== user?.id &&
     (u.display_name?.toLowerCase().includes(friendSearch.toLowerCase()) ||
-     u.user_id?.toLowerCase().includes(friendSearch.toLowerCase()))
+     u.user_id?.toLowerCase().includes(friendSearch.toLowerCase()) ||
+     u.friend_code?.toLowerCase().includes(friendSearch.toLowerCase()))
   ) || [];
 
   const getCourseProgress = (courseId: string) => {
@@ -308,6 +309,13 @@ export default function ProfilePage() {
       </div>
     );
   }
+
+  const copyFriendCode = () => {
+    if (profile?.friend_code) {
+      navigator.clipboard.writeText(profile.friend_code);
+      toast.success('Code copié!');
+    }
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-primary/10 to-background pb-32">
@@ -332,7 +340,19 @@ export default function ProfilePage() {
           <p className="text-muted-foreground text-sm">
             {user?.email}
           </p>
-          <div className="inline-flex items-center gap-1 mt-2 bg-primary/10 px-3 py-1 rounded-full">
+          
+          {/* Friend Code */}
+          <motion.button
+            whileTap={{ scale: 0.95 }}
+            onClick={copyFriendCode}
+            className="mt-2 inline-flex items-center gap-2 bg-muted px-4 py-2 rounded-xl"
+          >
+            <span className="text-xs text-muted-foreground">Mon ID:</span>
+            <span className="font-mono font-bold text-foreground">{profile?.friend_code || '...'}</span>
+            <Copy className="w-3.5 h-3.5 text-muted-foreground" />
+          </motion.button>
+          
+          <div className="inline-flex items-center gap-1 mt-2 bg-primary/10 px-3 py-1 rounded-full ml-2">
             <Trophy className="w-4 h-4 text-primary" />
             <span className="text-sm font-medium text-primary">
               {profile?.league || 'Bronze'}
@@ -541,6 +561,9 @@ export default function ProfilePage() {
         <DialogContent className="max-h-[80vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
+              <Button variant="ghost" size="icon" onClick={() => setShowFavorites(false)} className="mr-2">
+                <ArrowLeft className="w-5 h-5" />
+              </Button>
               <Bookmark className="w-5 h-5 text-yellow-500" />
               Mes Favoris
             </DialogTitle>
@@ -588,15 +611,19 @@ export default function ProfilePage() {
         <DialogContent className="max-h-[80vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
+              <Button variant="ghost" size="icon" onClick={() => setShowSearchFriend(false)} className="mr-2">
+                <ArrowLeft className="w-5 h-5" />
+              </Button>
               <UserPlus className="w-5 h-5 text-primary" />
               Rechercher un ami
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">Recherchez par nom ou entrez l'ID d'un ami</p>
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input
-                placeholder="Nom ou ID..."
+                placeholder="Nom ou ID (ex: ABC12345)..."
                 value={friendSearch}
                 onChange={(e) => setFriendSearch(e.target.value)}
                 className="pl-9"
@@ -618,7 +645,7 @@ export default function ProfilePage() {
                     </Avatar>
                     <div className="flex-1">
                       <p className="font-medium">{u.display_name || 'Anonyme'}</p>
-                      <p className="text-xs text-muted-foreground">{u.league || 'Bronze'}</p>
+                      <p className="text-xs text-muted-foreground font-mono">{u.friend_code || u.league || 'Bronze'}</p>
                     </div>
                     <Button 
                       size="sm"
@@ -641,6 +668,9 @@ export default function ProfilePage() {
         <DialogContent className="max-h-[80vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
+              <Button variant="ghost" size="icon" onClick={() => setShowInvitations(false)} className="mr-2">
+                <ArrowLeft className="w-5 h-5" />
+              </Button>
               <Bell className="w-5 h-5 text-accent" />
               Invitations
             </DialogTitle>
@@ -695,6 +725,9 @@ export default function ProfilePage() {
         <DialogContent className="max-h-[80vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
+              <Button variant="ghost" size="icon" onClick={() => setShowSharedCourses(false)} className="mr-2">
+                <ArrowLeft className="w-5 h-5" />
+              </Button>
               <Users className="w-5 h-5 text-primary" />
               Cours avec amis
             </DialogTitle>
