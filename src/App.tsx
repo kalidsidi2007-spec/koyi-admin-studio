@@ -30,6 +30,7 @@ import TimedModePage from "./pages/user/TimedModePage";
 import DailyChallengesPage from "./pages/user/DailyChallengesPage";
 import FriendChallengePage from "./pages/user/FriendChallengePage";
 import DojoLeaderboardPage from "./pages/user/DojoLeaderboardPage";
+import DojoFriendsLeaderboardPage from "./pages/user/DojoFriendsLeaderboardPage";
 import BossBattlePage from "./pages/user/BossBattlePage";
 import CoopBossBattlePage from "./pages/user/CoopBossBattlePage";
 import FriendCoursesPage from "./pages/user/FriendCoursesPage";
@@ -69,6 +70,7 @@ const App = () => (
               <Route path="daily-challenges" element={<DailyChallengesPage />} />
               <Route path="friend-challenge" element={<FriendChallengePage />} />
               <Route path="dojo-leaderboard" element={<DojoLeaderboardPage />} />
+              <Route path="dojo-friends-leaderboard" element={<DojoFriendsLeaderboardPage />} />
               <Route path="boss-battle" element={<BossBattlePage />} />
               <Route path="coop-boss" element={<CoopBossBattlePage />} />
               <Route path="coop-boss/:battleId" element={<CoopBossBattlePage />} />

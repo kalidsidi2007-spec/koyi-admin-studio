@@ -275,11 +275,30 @@ export default function DojoPage() {
           <Shield className="w-5 h-5" />
         </motion.button>
 
-        {/* Dojo Leaderboard Button */}
+        {/* Dojo Friends Leaderboard Button */}
         <motion.button
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.4 }}
+          whileTap={{ scale: 0.98 }}
+          onClick={() => navigate('/app/dojo-friends-leaderboard')}
+          className="w-full bg-gradient-to-r from-indigo-500 to-purple-500 rounded-2xl p-4 text-white text-left mb-3 flex items-center gap-4"
+        >
+          <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
+            <Users className="w-6 h-6" />
+          </div>
+          <div className="flex-1">
+            <h3 className="font-bold text-lg">Classement Amis</h3>
+            <p className="text-sm opacity-80">Points Dojo entre amis</p>
+          </div>
+          <Trophy className="w-5 h-5" />
+        </motion.button>
+
+        {/* Global Dojo Leaderboard Button */}
+        <motion.button
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.42 }}
           whileTap={{ scale: 0.98 }}
           onClick={() => navigate('/app/dojo-leaderboard')}
           className="w-full bg-gradient-to-r from-yellow-500 to-amber-500 rounded-2xl p-4 text-white text-left mb-3 flex items-center gap-4"
@@ -288,8 +307,8 @@ export default function DojoPage() {
             <Crown className="w-6 h-6" />
           </div>
           <div className="flex-1">
-            <h3 className="font-bold text-lg">Classement Dojo</h3>
-            <p className="text-sm opacity-80">Voir le top des combattants</p>
+            <h3 className="font-bold text-lg">Classement Global</h3>
+            <p className="text-sm opacity-80">Top combattants mondial</p>
           </div>
           <Trophy className="w-5 h-5" />
         </motion.button>
