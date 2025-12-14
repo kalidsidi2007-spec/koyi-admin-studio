@@ -251,10 +251,29 @@ export default function DojoPage() {
             className="bg-gradient-to-br from-rose-600 to-pink-600 rounded-2xl p-4 text-white text-left"
           >
             <Shield className="w-8 h-8 mb-2" />
-            <h3 className="font-bold">Combat de Boss</h3>
-            <p className="text-sm opacity-80">Affronter le maître</p>
+            <h3 className="font-bold">Boss Solo</h3>
+            <p className="text-sm opacity-80">Affronter seul</p>
           </motion.button>
         </div>
+
+        {/* Coop Boss Battle */}
+        <motion.button
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.38 }}
+          whileTap={{ scale: 0.98 }}
+          onClick={() => navigate('/app/coop-boss')}
+          className="w-full bg-gradient-to-r from-purple-600 via-pink-600 to-red-600 rounded-2xl p-4 text-white text-left mb-3 flex items-center gap-4"
+        >
+          <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
+            <Users className="w-6 h-6" />
+          </div>
+          <div className="flex-1">
+            <h3 className="font-bold text-lg">Boss Battle Coop</h3>
+            <p className="text-sm opacity-80">Combats un boss avec un ami en temps réel</p>
+          </div>
+          <Shield className="w-5 h-5" />
+        </motion.button>
 
         {/* Dojo Leaderboard Button */}
         <motion.button
