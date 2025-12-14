@@ -1,0 +1,125 @@
+import { motion } from 'framer-motion';
+import { UserPlus, Bell, Users, Sparkles, Settings, LogOut, ChevronRight } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+
+interface ProfileActionButtonsProps {
+  invitationsCount: number;
+  friendsCount: number;
+  onSearchFriend: () => void;
+  onShowInvitations: () => void;
+  onShowFriendsList: () => void;
+  onChangeLanguage: () => void;
+  onSignOut: () => void;
+}
+
+export function ProfileActionButtons({
+  invitationsCount,
+  friendsCount,
+  onSearchFriend,
+  onShowInvitations,
+  onShowFriendsList,
+  onChangeLanguage,
+  onSignOut,
+}: ProfileActionButtonsProps) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: 0.3 }}
+      className="space-y-3"
+    >
+      <motion.div whileTap={{ scale: 0.98 }}>
+        <Button
+          variant="outline"
+          onClick={onSearchFriend}
+          className="w-full justify-between gap-3 py-6 rounded-2xl"
+        >
+          <div className="flex items-center gap-3">
+            <UserPlus className="w-5 h-5 text-primary" />
+            Rechercher un ami
+          </div>
+          <ChevronRight className="w-5 h-5 text-muted-foreground" />
+        </Button>
+      </motion.div>
+
+      <motion.div whileTap={{ scale: 0.98 }}>
+        <Button
+          variant="outline"
+          onClick={onShowInvitations}
+          className="w-full justify-between gap-3 py-6 rounded-2xl"
+        >
+          <div className="flex items-center gap-3">
+            <Bell className="w-5 h-5 text-accent" />
+            Invitations
+            {invitationsCount > 0 && (
+              <Badge variant="destructive" className="ml-2">
+                {invitationsCount}
+              </Badge>
+            )}
+          </div>
+          <ChevronRight className="w-5 h-5 text-muted-foreground" />
+        </Button>
+      </motion.div>
+
+      <motion.div whileTap={{ scale: 0.98 }}>
+        <Button
+          variant="outline"
+          onClick={onShowFriendsList}
+          className="w-full justify-between gap-3 py-6 rounded-2xl"
+        >
+          <div className="flex items-center gap-3">
+            <Users className="w-5 h-5 text-emerald-500" />
+            Mes amis
+            {friendsCount > 0 && (
+              <Badge className="ml-2 bg-emerald-500">
+                {friendsCount}
+              </Badge>
+            )}
+          </div>
+          <ChevronRight className="w-5 h-5 text-muted-foreground" />
+        </Button>
+      </motion.div>
+
+      <motion.div whileTap={{ scale: 0.98 }}>
+        <Button
+          variant="outline"
+          onClick={onChangeLanguage}
+          className="w-full justify-between gap-3 py-6 rounded-2xl"
+        >
+          <div className="flex items-center gap-3">
+            <Sparkles className="w-5 h-5" />
+            Changer de langue
+          </div>
+          <ChevronRight className="w-5 h-5 text-muted-foreground" />
+        </Button>
+      </motion.div>
+
+      <motion.div whileTap={{ scale: 0.98 }}>
+        <Button
+          variant="outline"
+          className="w-full justify-between gap-3 py-6 rounded-2xl"
+        >
+          <div className="flex items-center gap-3">
+            <Settings className="w-5 h-5" />
+            Paramètres
+          </div>
+          <ChevronRight className="w-5 h-5 text-muted-foreground" />
+        </Button>
+      </motion.div>
+
+      <motion.div whileTap={{ scale: 0.98 }}>
+        <Button
+          variant="outline"
+          onClick={onSignOut}
+          className="w-full justify-between gap-3 py-6 rounded-2xl text-destructive hover:text-destructive"
+        >
+          <div className="flex items-center gap-3">
+            <LogOut className="w-5 h-5" />
+            Se déconnecter
+          </div>
+        </Button>
+      </motion.div>
+    </motion.div>
+  );
+}
