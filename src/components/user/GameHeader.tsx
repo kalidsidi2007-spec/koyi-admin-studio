@@ -3,6 +3,7 @@ import { Heart, Gem, Flame, Globe, Zap } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useGame } from '@/contexts/GameContext';
 import { LevelBadge, getLevelFromXp } from './LevelSystem';
+import { MotivationalBanner } from './MotivationalBanner';
 
 export function GameHeader() {
   const { lives, maxLives, gems, streak, xp } = useGame();
@@ -44,6 +45,9 @@ export function GameHeader() {
   return (
     <>
       <header className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-xl border-b border-border/50">
+        {/* Motivational Banner */}
+        <MotivationalBanner />
+        
         <div className="flex items-center justify-between px-4 py-3">
           {/* Language & Level */}
           <div className="flex items-center gap-2">
