@@ -987,36 +987,46 @@ export default function CreationPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Floating Language Filter Button */}
-      {!showMyCourses && (
+      {/* Floating Action Buttons */}
+      <div className="fixed bottom-24 right-4 flex flex-col gap-3 z-40">
+        {/* Language Filter Button (only for public courses) */}
+        {!showMyCourses && (
+          <motion.button
+            initial={{ scale: 0, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            whileHover={{ scale: 1.1 }}
+            whileTap={{ scale: 0.9 }}
+            onClick={() => setShowFilterModal(true)}
+            className="w-12 h-12 rounded-full bg-muted text-muted-foreground shadow-lg flex items-center justify-center"
+          >
+            <Filter className="h-5 w-5" />
+            {languageFilter !== 'all' && (
+              <motion.span
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                className="absolute -top-1 -right-1 w-4 h-4 bg-primary text-primary-foreground text-xs rounded-full flex items-center justify-center font-bold"
+              >
+                1
+              </motion.span>
+            )}
+          </motion.button>
+        )}
+
+        {/* Create Course FAB */}
         <motion.button
           initial={{ scale: 0, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
-          whileHover={{ scale: 1.1 }}
+          whileHover={{ scale: 1.1, rotate: 90 }}
           whileTap={{ scale: 0.9 }}
-          onClick={() => setShowFilterModal(true)}
-          className="fixed bottom-24 right-4 w-14 h-14 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center z-40"
+          onClick={() => { resetForm(); setShowCreateModal(true); }}
+          className="w-14 h-14 rounded-full bg-gradient-to-br from-primary to-emerald-400 text-white shadow-lg flex items-center justify-center"
           style={{
             boxShadow: '0 4px 20px rgba(16, 185, 129, 0.4)'
           }}
         >
-          <motion.div
-            animate={{ rotate: languageFilter !== 'all' ? 45 : 0 }}
-            transition={{ duration: 0.2 }}
-          >
-            <Filter className="h-6 w-6" />
-          </motion.div>
-          {languageFilter !== 'all' && (
-            <motion.span
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              className="absolute -top-1 -right-1 w-5 h-5 bg-destructive text-destructive-foreground text-xs rounded-full flex items-center justify-center font-bold"
-            >
-              1
-            </motion.span>
-          )}
+          <Plus className="h-7 w-7" />
         </motion.button>
-      )}
+      </div>
 
       {/* Language Filter Modal */}
       <Dialog open={showFilterModal} onOpenChange={setShowFilterModal}>
