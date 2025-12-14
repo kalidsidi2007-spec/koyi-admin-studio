@@ -98,7 +98,7 @@ export default function ProfilePage() {
     enabled: !!user,
   });
 
-  // Fetch friend invitations
+  // Fetch friend invitations - now using leaderboard_profiles for sender info
   const { data: invitations } = useQuery({
     queryKey: ['friend-invitations', user?.id],
     queryFn: async () => {
@@ -111,12 +111,12 @@ export default function ProfilePage() {
       
       if (error) throw error;
       
-      // Fetch sender profiles
+      // Fetch sender profiles from leaderboard_profiles (publicly accessible)
       const senderIds = data?.map(i => i.sender_id) || [];
       if (senderIds.length === 0) return [];
       
       const { data: profiles } = await supabase
-        .from('user_profiles')
+        .from('leaderboard_profiles')
         .select('*')
         .in('user_id', senderIds);
       
@@ -329,155 +329,276 @@ export default function ProfilePage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-primary/10 to-background pb-32">
+    <div className="min-h-screen bg-gradient-to-b from-primary/10 via-background to-background pb-32">
       <GameHeader />
 
       <div className="pt-20 px-4">
-        {/* Profile Header */}
+        {/* Profile Header - Enhanced */}
         <motion.div
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="text-center mb-6"
+          className="relative mb-8"
         >
-          <motion.div 
-            whileHover={{ scale: 1.05 }}
-            className="w-24 h-24 bg-gradient-to-br from-primary to-emerald-400 rounded-full mx-auto mb-4 flex items-center justify-center shadow-lg"
-          >
-            <User className="w-12 h-12 text-white" />
-          </motion.div>
-          <h1 className="text-xl font-bold text-foreground">
-            {profile?.display_name || user?.email?.split('@')[0] || 'Apprenant'}
-          </h1>
-          <p className="text-muted-foreground text-sm">
-            {user?.email}
-          </p>
+          {/* Background decoration */}
+          <motion.div
+            animate={{ rotate: 360 }}
+            transition={{ duration: 30, repeat: Infinity, ease: 'linear' }}
+            className="absolute top-0 left-1/2 -translate-x-1/2 w-40 h-40 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 blur-3xl"
+          />
           
-          {/* Friend Code */}
-          <motion.button
-            whileTap={{ scale: 0.95 }}
-            onClick={copyFriendCode}
-            className="mt-2 inline-flex items-center gap-2 bg-muted px-4 py-2 rounded-xl"
-          >
-            <span className="text-xs text-muted-foreground">Mon ID:</span>
-            <span className="font-mono font-bold text-foreground">{profile?.friend_code || '...'}</span>
-            <Copy className="w-3.5 h-3.5 text-muted-foreground" />
-          </motion.button>
-          
-          <div className="inline-flex items-center gap-1 mt-2 bg-primary/10 px-3 py-1 rounded-full ml-2">
-            <Trophy className="w-4 h-4 text-primary" />
-            <span className="text-sm font-medium text-primary">
-              {profile?.league || 'Bronze'}
-            </span>
+          <div className="text-center relative">
+            <motion.div 
+              whileHover={{ scale: 1.05, rotate: 5 }}
+              whileTap={{ scale: 0.95 }}
+              className="relative inline-block"
+            >
+              <motion.div
+                animate={{ rotate: 360 }}
+                transition={{ duration: 10, repeat: Infinity, ease: 'linear' }}
+                className="absolute -inset-2 rounded-full border-2 border-dashed border-primary/30"
+              />
+              <motion.div
+                animate={{ 
+                  boxShadow: ['0 0 20px 0 rgba(16, 185, 129, 0.3)', '0 0 40px 10px rgba(16, 185, 129, 0.5)', '0 0 20px 0 rgba(16, 185, 129, 0.3)']
+                }}
+                transition={{ duration: 2, repeat: Infinity }}
+                className="w-28 h-28 bg-gradient-to-br from-primary to-emerald-400 rounded-full flex items-center justify-center shadow-2xl"
+              >
+                <User className="w-14 h-14 text-white" />
+              </motion.div>
+            </motion.div>
+            
+            <motion.h1 
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.2 }}
+              className="text-2xl font-bold text-foreground mt-4"
+            >
+              {profile?.display_name || user?.email?.split('@')[0] || 'Apprenant'}
+            </motion.h1>
+            <motion.p 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.3 }}
+              className="text-muted-foreground text-sm"
+            >
+              {user?.email}
+            </motion.p>
+            
+            {/* Friend Code - Enhanced */}
+            <motion.button
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.4 }}
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              onClick={copyFriendCode}
+              className="mt-3 inline-flex items-center gap-2 bg-gradient-to-r from-muted to-muted/50 px-5 py-2.5 rounded-2xl border border-border/50 shadow-sm"
+            >
+              <span className="text-xs text-muted-foreground">Mon ID:</span>
+              <span className="font-mono font-bold text-foreground tracking-wider">{profile?.friend_code || '...'}</span>
+              <Copy className="w-4 h-4 text-primary" />
+            </motion.button>
+            
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ delay: 0.5, type: 'spring' }}
+              className="inline-flex items-center gap-2 mt-3 ml-3 bg-gradient-to-r from-primary/10 to-emerald-500/10 px-4 py-2 rounded-full border border-primary/20"
+            >
+              <Trophy className="w-5 h-5 text-primary" />
+              <span className="text-sm font-semibold text-primary">
+                {profile?.league || 'Bronze'}
+              </span>
+            </motion.div>
           </div>
         </motion.div>
 
-        {/* Stats Grid */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          className="grid grid-cols-3 gap-3 mb-6"
-        >
-          <motion.div whileHover={{ scale: 1.05 }} className="bg-card rounded-2xl p-4 border text-center shadow-soft">
-            <Zap className="w-6 h-6 text-primary mx-auto mb-1" />
-            <p className="text-xl font-bold text-foreground">{displayXp}</p>
-            <p className="text-xs text-muted-foreground">XP Total</p>
-          </motion.div>
-          <motion.div whileHover={{ scale: 1.05 }} className="bg-card rounded-2xl p-4 border text-center shadow-soft">
-            <Flame className="w-6 h-6 text-accent mx-auto mb-1" />
-            <p className="text-xl font-bold text-foreground">{displayStreak}</p>
-            <p className="text-xs text-muted-foreground">Jours de série</p>
-          </motion.div>
-          <motion.div whileHover={{ scale: 1.05 }} className="bg-card rounded-2xl p-4 border text-center shadow-soft">
-            <Target className="w-6 h-6 text-yellow-500 mx-auto mb-1" />
-            <p className="text-xl font-bold text-foreground">{displayLessons}</p>
-            <p className="text-xs text-muted-foreground">Leçons</p>
-          </motion.div>
-        </motion.div>
-
-        {/* Quick Actions */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.15 }}
-          className="grid grid-cols-2 gap-3 mb-6"
-        >
-          <motion.button
-            whileTap={{ scale: 0.95 }}
-            onClick={() => setShowFavorites(true)}
-            className="bg-card rounded-2xl p-4 border text-left shadow-soft flex items-center gap-3"
-          >
-            <div className="w-10 h-10 bg-yellow-500/10 rounded-xl flex items-center justify-center">
-              <Bookmark className="w-5 h-5 text-yellow-500" />
-            </div>
-            <div>
-              <p className="font-semibold text-foreground">Favoris</p>
-              <p className="text-xs text-muted-foreground">{favoriteCourses?.length || 0} cours</p>
-            </div>
-          </motion.button>
-
-          <motion.button
-            whileTap={{ scale: 0.95 }}
-            onClick={() => setShowSharedCourses(true)}
-            className="bg-card rounded-2xl p-4 border text-left shadow-soft flex items-center gap-3"
-          >
-            <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center">
-              <Users className="w-5 h-5 text-primary" />
-            </div>
-            <div>
-              <p className="font-semibold text-foreground">Avec amis</p>
-              <p className="text-xs text-muted-foreground">{sharedCourses?.length || 0} cours</p>
-            </div>
-          </motion.button>
-        </motion.div>
-
-        {/* Badges */}
+        {/* Stats Grid - Enhanced with animations */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2 }}
-          className="bg-card rounded-2xl border p-4 mb-6 shadow-soft"
+          className="grid grid-cols-3 gap-3 mb-8"
         >
-          <div className="flex items-center gap-2 mb-4">
-            <Medal className="w-5 h-5 text-yellow-500" />
-            <h2 className="font-bold text-foreground">Médailles</h2>
-            <span className="text-xs text-muted-foreground ml-auto">
+          <motion.div 
+            whileHover={{ scale: 1.05, y: -4 }} 
+            whileTap={{ scale: 0.98 }}
+            className="bg-gradient-to-br from-card to-card/50 rounded-3xl p-5 border shadow-lg text-center relative overflow-hidden"
+          >
+            <motion.div
+              animate={{ rotate: [0, 10, -10, 0] }}
+              transition={{ duration: 2, repeat: Infinity }}
+            >
+              <Zap className="w-8 h-8 text-primary mx-auto mb-2" />
+            </motion.div>
+            <motion.p 
+              className="text-2xl font-bold text-foreground"
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              transition={{ delay: 0.3, type: 'spring' }}
+            >
+              {displayXp.toLocaleString()}
+            </motion.p>
+            <p className="text-xs text-muted-foreground font-medium">XP Total</p>
+          </motion.div>
+          
+          <motion.div 
+            whileHover={{ scale: 1.05, y: -4 }} 
+            whileTap={{ scale: 0.98 }}
+            className="bg-gradient-to-br from-card to-card/50 rounded-3xl p-5 border shadow-lg text-center relative overflow-hidden"
+          >
+            <motion.div
+              animate={{ 
+                rotate: [0, -15, 15, 0],
+                scale: [1, 1.1, 1]
+              }}
+              transition={{ duration: 1.5, repeat: Infinity }}
+            >
+              <Flame className="w-8 h-8 text-orange-500 mx-auto mb-2" />
+            </motion.div>
+            <motion.p 
+              className="text-2xl font-bold text-foreground"
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              transition={{ delay: 0.4, type: 'spring' }}
+            >
+              {displayStreak}
+            </motion.p>
+            <p className="text-xs text-muted-foreground font-medium">Jours</p>
+          </motion.div>
+          
+          <motion.div 
+            whileHover={{ scale: 1.05, y: -4 }} 
+            whileTap={{ scale: 0.98 }}
+            className="bg-gradient-to-br from-card to-card/50 rounded-3xl p-5 border shadow-lg text-center relative overflow-hidden"
+          >
+            <motion.div
+              animate={{ y: [0, -4, 0] }}
+              transition={{ duration: 1.2, repeat: Infinity }}
+            >
+              <Target className="w-8 h-8 text-yellow-500 mx-auto mb-2" />
+            </motion.div>
+            <motion.p 
+              className="text-2xl font-bold text-foreground"
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              transition={{ delay: 0.5, type: 'spring' }}
+            >
+              {displayLessons}
+            </motion.p>
+            <p className="text-xs text-muted-foreground font-medium">Leçons</p>
+          </motion.div>
+        </motion.div>
+
+        {/* Quick Actions - Enhanced */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.25 }}
+          className="grid grid-cols-2 gap-3 mb-8"
+        >
+          <motion.button
+            whileHover={{ scale: 1.02, y: -2 }}
+            whileTap={{ scale: 0.98 }}
+            onClick={() => setShowFavorites(true)}
+            className="bg-gradient-to-br from-yellow-500/10 to-orange-500/10 rounded-3xl p-5 border border-yellow-500/20 text-left shadow-lg flex items-center gap-4"
+          >
+            <motion.div 
+              animate={{ rotate: [0, -10, 10, 0] }}
+              transition={{ duration: 3, repeat: Infinity }}
+              className="w-12 h-12 bg-gradient-to-br from-yellow-500 to-orange-500 rounded-2xl flex items-center justify-center shadow-lg"
+            >
+              <Bookmark className="w-6 h-6 text-white" />
+            </motion.div>
+            <div>
+              <p className="font-bold text-foreground">Favoris</p>
+              <p className="text-sm text-muted-foreground">{favoriteCourses?.length || 0} cours</p>
+            </div>
+          </motion.button>
+
+          <motion.button
+            whileHover={{ scale: 1.02, y: -2 }}
+            whileTap={{ scale: 0.98 }}
+            onClick={() => setShowSharedCourses(true)}
+            className="bg-gradient-to-br from-primary/10 to-emerald-500/10 rounded-3xl p-5 border border-primary/20 text-left shadow-lg flex items-center gap-4"
+          >
+            <motion.div 
+              animate={{ scale: [1, 1.05, 1] }}
+              transition={{ duration: 2, repeat: Infinity }}
+              className="w-12 h-12 bg-gradient-to-br from-primary to-emerald-500 rounded-2xl flex items-center justify-center shadow-lg"
+            >
+              <Users className="w-6 h-6 text-white" />
+            </motion.div>
+            <div>
+              <p className="font-bold text-foreground">Avec amis</p>
+              <p className="text-sm text-muted-foreground">{sharedCourses?.length || 0} cours</p>
+            </div>
+          </motion.button>
+        </motion.div>
+
+        {/* Badges - Enhanced with modern design */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.3 }}
+          className="bg-gradient-to-br from-card to-card/50 rounded-3xl border p-6 mb-8 shadow-lg"
+        >
+          <div className="flex items-center justify-between mb-5">
+            <div className="flex items-center gap-3">
+              <motion.div
+                animate={{ rotate: [0, 360] }}
+                transition={{ duration: 4, repeat: Infinity, ease: 'linear' }}
+                className="w-10 h-10 bg-gradient-to-br from-yellow-400 to-amber-500 rounded-xl flex items-center justify-center shadow-md"
+              >
+                <Medal className="w-5 h-5 text-white" />
+              </motion.div>
+              <h2 className="font-bold text-lg text-foreground">Médailles</h2>
+            </div>
+            <span className="text-sm text-muted-foreground bg-muted px-3 py-1 rounded-full">
               {earnedBadgeIds.length}/{allBadges?.length || 0}
             </span>
           </div>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-3 gap-4">
             {allBadges?.slice(0, 6).map((badge, index) => {
               const isEarned = earnedBadgeIds.includes(badge.id);
               return (
                 <motion.div
                   key={badge.id}
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: 0.3 + index * 0.05 }}
-                  whileHover={{ scale: 1.1 }}
-                  className={`text-center p-3 rounded-xl ${
+                  initial={{ opacity: 0, scale: 0.5, rotate: -180 }}
+                  animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                  transition={{ delay: 0.4 + index * 0.08, type: 'spring' }}
+                  whileHover={{ scale: 1.15, rotate: 10 }}
+                  whileTap={{ scale: 0.95 }}
+                  className={`text-center p-4 rounded-2xl transition-all ${
                     isEarned
-                      ? 'bg-primary/10'
-                      : 'bg-muted opacity-50 grayscale'
+                      ? 'bg-gradient-to-br from-primary/20 to-emerald-500/20 border border-primary/30 shadow-md'
+                      : 'bg-muted/50 opacity-40 grayscale'
                   }`}
                 >
-                  <span className="text-2xl block mb-1">{badge.emoji}</span>
-                  <p className="text-xs font-medium truncate">{badge.name}</p>
+                  <motion.span 
+                    className="text-3xl block mb-2"
+                    animate={isEarned ? { scale: [1, 1.2, 1] } : {}}
+                    transition={{ duration: 2, repeat: Infinity }}
+                  >
+                    {badge.emoji}
+                  </motion.span>
+                  <p className="text-xs font-semibold truncate text-foreground">{badge.name}</p>
                 </motion.div>
               );
             })}
             {(!allBadges || allBadges.length === 0) && (
               <>
-                <div className="text-center p-3 rounded-xl bg-muted opacity-50">
-                  <Flame className="w-6 h-6 mx-auto mb-1 text-muted-foreground" />
+                <div className="text-center p-4 rounded-2xl bg-muted/50 opacity-40">
+                  <Flame className="w-8 h-8 mx-auto mb-2 text-muted-foreground" />
                   <p className="text-xs font-medium">Première flamme</p>
                 </div>
-                <div className="text-center p-3 rounded-xl bg-muted opacity-50">
-                  <Target className="w-6 h-6 mx-auto mb-1 text-muted-foreground" />
+                <div className="text-center p-4 rounded-2xl bg-muted/50 opacity-40">
+                  <Target className="w-8 h-8 mx-auto mb-2 text-muted-foreground" />
                   <p className="text-xs font-medium">Lecteur</p>
                 </div>
-                <div className="text-center p-3 rounded-xl bg-muted opacity-50">
-                  <Star className="w-6 h-6 mx-auto mb-1 text-muted-foreground" />
+                <div className="text-center p-4 rounded-2xl bg-muted/50 opacity-40">
+                  <Star className="w-8 h-8 mx-auto mb-2 text-muted-foreground" />
                   <p className="text-xs font-medium">Étoile</p>
                 </div>
               </>
@@ -617,55 +738,92 @@ export default function ProfilePage() {
         </DialogContent>
       </Dialog>
 
-      {/* Search Friend Modal */}
+      {/* Search Friend Modal - Enhanced */}
       <Dialog open={showSearchFriend} onOpenChange={setShowSearchFriend}>
-        <DialogContent className="max-h-[80vh] overflow-y-auto">
-          <DialogHeader>
+        <DialogContent className="max-h-[85vh] overflow-hidden flex flex-col p-0">
+          <DialogHeader className="p-6 pb-4 border-b">
             <DialogTitle className="flex items-center gap-2">
               <Button variant="ghost" size="icon" onClick={() => setShowSearchFriend(false)} className="mr-2">
                 <ArrowLeft className="w-5 h-5" />
               </Button>
-              <UserPlus className="w-5 h-5 text-primary" />
-              Rechercher un ami
+              <div className="w-10 h-10 bg-gradient-to-br from-primary to-emerald-500 rounded-xl flex items-center justify-center">
+                <UserPlus className="w-5 h-5 text-white" />
+              </div>
+              <div>
+                <span className="block">Rechercher un ami</span>
+                <span className="text-xs font-normal text-muted-foreground">Par nom ou ID unique</span>
+              </div>
             </DialogTitle>
           </DialogHeader>
-          <div className="space-y-4">
-            <p className="text-sm text-muted-foreground">Recherchez par nom ou entrez l'ID d'un ami</p>
+          
+          <div className="p-6 space-y-4 flex-1 overflow-hidden flex flex-col">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
               <Input
-                placeholder="Nom ou ID (ex: ABC12345)..."
+                placeholder="Entrez un nom ou ID (ex: ABC12345)..."
                 value={friendSearch}
                 onChange={(e) => setFriendSearch(e.target.value)}
-                className="pl-9"
+                className="pl-12 py-6 rounded-2xl text-base"
               />
             </div>
-            <div className="space-y-2 max-h-60 overflow-y-auto">
-              {filteredUsers.length === 0 ? (
-                <p className="text-center text-muted-foreground py-4">Aucun utilisateur trouvé</p>
+            
+            <div className="text-sm text-muted-foreground flex items-center gap-2">
+              <Users className="w-4 h-4" />
+              {friendSearch ? `${filteredUsers.length} utilisateur(s) trouvé(s)` : `${allUsers?.length || 0} utilisateurs disponibles`}
+            </div>
+            
+            <div className="space-y-3 flex-1 overflow-y-auto pr-2">
+              {filteredUsers.length === 0 && friendSearch ? (
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="text-center py-12"
+                >
+                  <Search className="w-16 h-16 mx-auto text-muted-foreground/30 mb-4" />
+                  <p className="text-muted-foreground font-medium">Aucun utilisateur trouvé</p>
+                  <p className="text-sm text-muted-foreground mt-1">Essayez un autre nom ou ID</p>
+                </motion.div>
               ) : (
-                filteredUsers.map((u) => (
+                (friendSearch ? filteredUsers : (allUsers || []).filter(u => u.user_id !== user?.id).slice(0, 20)).map((u, index) => (
                   <motion.div
                     key={u.id}
+                    initial={{ opacity: 0, x: -20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: index * 0.05 }}
+                    whileHover={{ scale: 1.02, x: 4 }}
                     whileTap={{ scale: 0.98 }}
-                    className="flex items-center gap-3 p-3 rounded-xl hover:bg-muted transition-colors"
+                    className="flex items-center gap-4 p-4 rounded-2xl bg-gradient-to-r from-muted/50 to-transparent border border-border/50 hover:border-primary/30 transition-all"
                   >
-                    <Avatar className="h-10 w-10">
-                      <AvatarImage src={u.avatar_url} />
-                      <AvatarFallback>{u.display_name?.[0] || '?'}</AvatarFallback>
-                    </Avatar>
-                    <div className="flex-1">
-                      <p className="font-medium">{u.display_name || 'Anonyme'}</p>
-                      <p className="text-xs text-muted-foreground font-mono">{u.friend_code || u.league || 'Bronze'}</p>
+                    <motion.div whileHover={{ scale: 1.1, rotate: 5 }}>
+                      <Avatar className="h-12 w-12 border-2 border-primary/20">
+                        <AvatarImage src={u.avatar_url || undefined} />
+                        <AvatarFallback className="bg-gradient-to-br from-primary to-emerald-500 text-white font-bold">
+                          {u.display_name?.[0]?.toUpperCase() || '?'}
+                        </AvatarFallback>
+                      </Avatar>
+                    </motion.div>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-semibold text-foreground truncate">{u.display_name || 'Anonyme'}</p>
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <span className="font-mono bg-muted px-2 py-0.5 rounded">{u.friend_code || '...'}</span>
+                        <span>•</span>
+                        <span className="flex items-center gap-1">
+                          <Zap className="w-3 h-3 text-primary" />
+                          {(u.xp_total || 0).toLocaleString()} XP
+                        </span>
+                      </div>
                     </div>
-                    <Button 
-                      size="sm"
-                      onClick={() => sendInvitation.mutate(u.user_id)}
-                      disabled={sendInvitation.isPending}
-                    >
-                      <Mail className="w-4 h-4 mr-1" />
-                      Inviter
-                    </Button>
+                    <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
+                      <Button 
+                        size="sm"
+                        onClick={() => u.user_id && sendInvitation.mutate(u.user_id)}
+                        disabled={sendInvitation.isPending}
+                        className="rounded-xl bg-gradient-to-r from-primary to-emerald-500 hover:opacity-90"
+                      >
+                        <Mail className="w-4 h-4 mr-1" />
+                        Inviter
+                      </Button>
+                    </motion.div>
                   </motion.div>
                 ))
               )}
