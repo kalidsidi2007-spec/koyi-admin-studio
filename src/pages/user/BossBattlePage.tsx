@@ -1,0 +1,304 @@
+import { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { useNavigate } from 'react-router-dom';
+import { ArrowLeft, Skull, Heart, Zap, CheckCircle2, XCircle, Trophy, Swords } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Progress } from '@/components/ui/progress';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+import { toast } from 'sonner';
+
+const BOSS_HEALTH = 100;
+const DAMAGE_PER_CORRECT = 20;
+const PLAYER_MAX_HEALTH = 3;
+
+export default function BossBattlePage() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [bossHealth, setBossHealth] = useState(BOSS_HEALTH);
+  const [playerHealth, setPlayerHealth] = useState(PLAYER_MAX_HEALTH);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
+  const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
+  const [isFinished, setIsFinished] = useState(false);
+  const [isVictory, setIsVictory] = useState(false);
+  const [bossShaking, setBossShaking] = useState(false);
+  const [playerShaking, setPlayerShaking] = useState(false);
+
+  // Fetch exercises for boss battle
+  const { data: exercises, isLoading } = useQuery({
+    queryKey: ['boss-battle-exercises', user?.id],
+    queryFn: async () => {
+      if (!user) return [];
+      
+      const { data: completedLessons } = await supabase
+        .from('user_lesson_progress')
+        .select('lesson_id')
+        .eq('user_id', user.id)
+        .eq('is_completed', true);
+
+      if (!completedLessons || completedLessons.length === 0) return [];
+
+      const lessonIds = completedLessons.map(l => l.lesson_id);
+      
+      const { data: exercisesData } = await supabase
+        .from('exercises')
+        .select('*')
+        .in('lesson_id', lessonIds);
+
+      return (exercisesData || []).sort(() => Math.random() - 0.5).slice(0, 10);
+    },
+    enabled: !!user,
+  });
+
+  const handleAnswer = (answer: string) => {
+    if (selectedAnswer !== null || !exercises) return;
+
+    const currentExercise = exercises[currentIndex];
+    const correct = answer === currentExercise.correct_answer;
+    
+    setSelectedAnswer(answer);
+    setIsCorrect(correct);
+
+    if (correct) {
+      setBossShaking(true);
+      setBossHealth(prev => {
+        const newHealth = Math.max(0, prev - DAMAGE_PER_CORRECT);
+        if (newHealth <= 0) {
+          setIsVictory(true);
+          setIsFinished(true);
+        }
+        return newHealth;
+      });
+      setTimeout(() => setBossShaking(false), 500);
+    } else {
+      setPlayerShaking(true);
+      setPlayerHealth(prev => {
+        const newHealth = prev - 1;
+        if (newHealth <= 0) {
+          setIsFinished(true);
+        }
+        return newHealth;
+      });
+      setTimeout(() => setPlayerShaking(false), 500);
+    }
+
+    setTimeout(() => {
+      if (!isFinished && currentIndex < exercises.length - 1 && playerHealth > 1 && bossHealth > DAMAGE_PER_CORRECT) {
+        setCurrentIndex(prev => prev + 1);
+        setSelectedAnswer(null);
+        setIsCorrect(null);
+      } else if (bossHealth <= DAMAGE_PER_CORRECT && correct) {
+        setIsVictory(true);
+        setIsFinished(true);
+      } else if (playerHealth <= 1 && !correct) {
+        setIsFinished(true);
+      }
+    }, 1000);
+  };
+
+  // Award XP on victory
+  useEffect(() => {
+    if (isFinished && isVictory && user) {
+      const awardXP = async () => {
+        const { data: profile } = await supabase
+          .from('user_profiles')
+          .select('xp_total')
+          .eq('user_id', user.id)
+          .single();
+
+        if (profile) {
+          await supabase
+            .from('user_profiles')
+            .update({ xp_total: (profile.xp_total || 0) + 100 })
+            .eq('user_id', user.id);
+        }
+        queryClient.invalidateQueries({ queryKey: ['user-profile'] });
+        toast.success('+100 XP pour avoir vaincu le Boss!');
+      };
+      awardXP();
+    }
+  }, [isFinished, isVictory]);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-b from-red-900 to-gray-900 flex items-center justify-center">
+        <Skull className="w-16 h-16 text-red-500 animate-pulse" />
+      </div>
+    );
+  }
+
+  if (!exercises || exercises.length === 0) {
+    return (
+      <div className="min-h-screen bg-gradient-to-b from-red-900 to-gray-900 p-4">
+        <Button variant="ghost" onClick={() => navigate('/app/dojo')} className="mb-4 text-white">
+          <ArrowLeft className="w-5 h-5 mr-2" />
+          Retour
+        </Button>
+        <div className="text-center py-20 text-white">
+          <Skull className="w-16 h-16 mx-auto mb-4 opacity-50" />
+          <h2 className="text-xl font-bold mb-2">Le Boss attend...</h2>
+          <p className="text-white/70">Complète d'abord quelques leçons!</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (isFinished) {
+    return (
+      <div className="min-h-screen bg-gradient-to-b from-red-900 to-gray-900 flex items-center justify-center p-4">
+        <motion.div
+          initial={{ scale: 0.8, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          className="text-center"
+        >
+          {isVictory ? (
+            <>
+              <motion.div
+                initial={{ rotate: 0 }}
+                animate={{ rotate: [0, -10, 10, -10, 10, 0] }}
+                transition={{ duration: 0.5 }}
+                className="w-32 h-32 mx-auto mb-6 bg-gradient-to-br from-yellow-400 to-amber-500 rounded-full flex items-center justify-center"
+              >
+                <Trophy className="w-16 h-16 text-white" />
+              </motion.div>
+              <h2 className="text-3xl font-bold text-white mb-2">Victoire!</h2>
+              <p className="text-white/80 mb-6">Tu as vaincu le Boss!</p>
+              <div className="flex items-center justify-center gap-2 mb-8 text-yellow-400">
+                <Zap className="w-6 h-6" />
+                <span className="text-2xl font-bold">+100 XP</span>
+              </div>
+            </>
+          ) : (
+            <>
+              <motion.div
+                initial={{ scale: 1 }}
+                animate={{ scale: [1, 0.9, 1] }}
+                transition={{ repeat: Infinity, duration: 2 }}
+                className="w-32 h-32 mx-auto mb-6 bg-gradient-to-br from-red-600 to-red-800 rounded-full flex items-center justify-center"
+              >
+                <Skull className="w-16 h-16 text-white" />
+              </motion.div>
+              <h2 className="text-3xl font-bold text-white mb-2">Défaite...</h2>
+              <p className="text-white/80 mb-6">Le Boss a gagné cette fois</p>
+            </>
+          )}
+
+          <div className="space-y-3">
+            <Button 
+              className="w-full bg-gradient-to-r from-red-500 to-orange-500"
+              onClick={() => window.location.reload()}
+            >
+              <Swords className="w-4 h-4 mr-2" />
+              Réessayer
+            </Button>
+            <Button 
+              variant="outline" 
+              className="w-full border-white/20 text-white hover:bg-white/10"
+              onClick={() => navigate('/app/dojo')}
+            >
+              Retour au Dojo
+            </Button>
+          </div>
+        </motion.div>
+      </div>
+    );
+  }
+
+  const currentExercise = exercises[currentIndex];
+  const allAnswers = [currentExercise.correct_answer, ...(currentExercise.distractors || [])].sort(() => Math.random() - 0.5);
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-red-900 to-gray-900 p-4">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-6">
+        <Button variant="ghost" size="icon" onClick={() => navigate('/app/dojo')} className="text-white">
+          <ArrowLeft className="w-5 h-5" />
+        </Button>
+        <div className="flex items-center gap-2">
+          {Array.from({ length: PLAYER_MAX_HEALTH }).map((_, i) => (
+            <Heart
+              key={i}
+              className={`w-6 h-6 ${i < playerHealth ? 'text-red-500 fill-red-500' : 'text-gray-600'}`}
+            />
+          ))}
+        </div>
+      </div>
+
+      {/* Boss */}
+      <motion.div
+        animate={bossShaking ? { x: [-10, 10, -10, 10, 0] } : {}}
+        className="text-center mb-8"
+      >
+        <motion.div
+          initial={{ scale: 0.8 }}
+          animate={{ scale: [1, 1.05, 1] }}
+          transition={{ repeat: Infinity, duration: 2 }}
+          className="w-32 h-32 mx-auto mb-4 bg-gradient-to-br from-red-600 to-purple-700 rounded-full flex items-center justify-center shadow-2xl shadow-red-500/50"
+        >
+          <Skull className="w-16 h-16 text-white" />
+        </motion.div>
+        <h2 className="text-xl font-bold text-white mb-2">Le Boss</h2>
+        <div className="max-w-xs mx-auto">
+          <div className="flex items-center justify-between text-sm text-white/80 mb-1">
+            <span>PV</span>
+            <span>{bossHealth}/{BOSS_HEALTH}</span>
+          </div>
+          <Progress 
+            value={(bossHealth / BOSS_HEALTH) * 100} 
+            className="h-4 bg-gray-700 [&>div]:bg-gradient-to-r [&>div]:from-red-500 [&>div]:to-orange-500"
+          />
+        </div>
+      </motion.div>
+
+      {/* Question */}
+      <motion.div
+        key={currentIndex}
+        initial={{ opacity: 0, y: 20 }}
+        animate={playerShaking ? { opacity: 1, y: 0, x: [-5, 5, -5, 5, 0] } : { opacity: 1, y: 0 }}
+        className="bg-gray-800/50 backdrop-blur rounded-2xl p-6 mb-6"
+      >
+        <p className="text-lg text-white text-center">{currentExercise.prompt}</p>
+      </motion.div>
+
+      {/* Answers */}
+      <div className="space-y-3">
+        {allAnswers.map((answer, idx) => {
+          const isSelected = selectedAnswer === answer;
+          const isCorrectAnswer = answer === currentExercise.correct_answer;
+          
+          let bgClass = 'bg-gray-800 border-gray-700 text-white hover:border-red-500';
+          if (selectedAnswer !== null) {
+            if (isCorrectAnswer) bgClass = 'bg-green-600 border-green-500 text-white';
+            else if (isSelected) bgClass = 'bg-red-600 border-red-500 text-white';
+          }
+
+          return (
+            <motion.button
+              key={idx}
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: idx * 0.05 }}
+              whileTap={{ scale: 0.98 }}
+              onClick={() => handleAnswer(answer)}
+              disabled={selectedAnswer !== null}
+              className={`w-full p-4 rounded-xl border-2 text-left font-medium transition-all ${bgClass}`}
+            >
+              <div className="flex items-center justify-between">
+                <span>{answer}</span>
+                {selectedAnswer !== null && isCorrectAnswer && (
+                  <CheckCircle2 className="w-5 h-5" />
+                )}
+                {selectedAnswer !== null && isSelected && !isCorrectAnswer && (
+                  <XCircle className="w-5 h-5" />
+                )}
+              </div>
+            </motion.button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

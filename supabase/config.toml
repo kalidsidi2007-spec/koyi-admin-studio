@@ -1,1 +1,10 @@
 project_id = "wzwrgdmxndlndswkaxdo"
+
+[functions.generate-content]
+verify_jwt = true
+
+[functions.generate-course]
+verify_jwt = true
+
+[functions.text-to-speech]
+verify_jwt = false
