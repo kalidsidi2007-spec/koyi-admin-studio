@@ -25,7 +25,9 @@ export type ViewType =
   | 'users'
   | 'languages'
   | 'stats'
-  | 'settings';
+  | 'settings'
+  | 'realtime'
+  | 'moderation';
 
 interface SidebarProps {
   currentView: ViewType;
@@ -42,7 +44,9 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'realtime', label: 'Temps Réel', icon: BarChart3 },
   { id: 'courses', label: 'Courses (Studio)', icon: BookOpen },
+  { id: 'moderation', label: 'Modération', icon: Users },
   { id: 'gamification', label: 'Gamification', icon: Trophy },
   { id: 'push', label: 'Smart Push', icon: Bell },
   { id: 'users', label: 'Utilisateurs', icon: Users },

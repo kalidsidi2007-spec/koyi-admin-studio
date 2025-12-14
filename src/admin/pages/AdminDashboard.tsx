@@ -6,11 +6,13 @@ import CourseForm from '../components/CourseForm';
 import LessonEditor from '../components/LessonEditor';
 import AICoursGenerator from '../components/AICoursGenerator';
 import GamificationEngine from '../components/GamificationEngine';
-import UsersManagement from '../components/UsersManagement';
+import EnhancedUsersManagement from '../components/EnhancedUsersManagement';
 import LanguagesManagement from '../components/LanguagesManagement';
 import SmartPush from '../components/SmartPush';
 import SettingsPage from '../components/SettingsPage';
 import StatisticsPage from '../components/StatisticsPage';
+import RealTimeDashboard from '../components/RealTimeDashboard';
+import CoursesModeration from '../components/CoursesModeration';
 import { cn } from '@/lib/utils';
 import {
   LayoutDashboard,
@@ -23,6 +25,8 @@ import {
   Settings,
   Plus,
   Wand2,
+  Activity,
+  Shield,
 } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
@@ -37,6 +41,8 @@ const VIEW_TITLES: Record<ViewType, { title: string; icon: typeof LayoutDashboar
   languages: { title: 'Langues', icon: Globe },
   stats: { title: 'Statistiques', icon: BarChart3 },
   settings: { title: 'Paramètres', icon: Settings },
+  realtime: { title: 'Temps Réel', icon: Activity },
+  moderation: { title: 'Modération', icon: Shield },
 };
 
 export default function AdminDashboard() {
@@ -59,6 +65,10 @@ export default function AdminDashboard() {
     switch (currentView) {
       case 'dashboard':
         return <DashboardHome />;
+      case 'realtime':
+        return <RealTimeDashboard />;
+      case 'moderation':
+        return <CoursesModeration />;
       case 'courses':
         return (
           <div className="space-y-6 animate-slide-in">
@@ -109,7 +119,7 @@ export default function AdminDashboard() {
       case 'push':
         return <SmartPush />;
       case 'users':
-        return <UsersManagement />;
+        return <EnhancedUsersManagement />;
       case 'languages':
         return <LanguagesManagement />;
       case 'stats':
