@@ -1,12 +1,13 @@
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Home, Dumbbell, Gem, User } from 'lucide-react';
+import { Home, Book, Trophy, Sparkles, User } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 
 const tabs = [
-  { id: 'learn', path: '/app', icon: Home, label: 'Apprendre' },
-  { id: 'dojo', path: '/app/dojo', icon: Dumbbell, label: 'Dojo' },
-  { id: 'shop', path: '/app/shop', icon: Gem, label: 'Boutique' },
+  { id: 'home', path: '/app/home', icon: Home, label: 'Accueil' },
+  { id: 'courses', path: '/app/courses', icon: Book, label: 'Cours' },
+  { id: 'leaderboard', path: '/app/leaderboard', icon: Trophy, label: 'Classement' },
+  { id: 'creation', path: '/app/creation', icon: Sparkles, label: 'Création' },
   { id: 'profile', path: '/app/profile', icon: User, label: 'Profil' },
 ];
 
@@ -15,16 +16,16 @@ export function BottomTabBar() {
   const navigate = useNavigate();
 
   const isActive = (path: string) => {
-    if (path === '/app') return location.pathname === '/app';
+    if (path === '/app/home') return location.pathname === '/app' || location.pathname === '/app/home';
     return location.pathname.startsWith(path);
   };
 
   return (
-    <div className="fixed bottom-4 left-4 right-4 z-50">
+    <div className="fixed bottom-0 left-0 right-0 z-50 pb-safe">
       <motion.nav
         initial={{ y: 100 }}
         animate={{ y: 0 }}
-        className="flex items-center justify-around bg-white/80 backdrop-blur-xl border border-white/20 rounded-3xl shadow-xl py-2 px-4"
+        className="flex items-center justify-around bg-background/90 backdrop-blur-xl border-t border-border py-2 px-2"
       >
         {tabs.map((tab) => {
           const active = isActive(tab.path);
@@ -34,14 +35,21 @@ export function BottomTabBar() {
               onClick={() => navigate(tab.path)}
               whileTap={{ scale: 0.9 }}
               className={cn(
-                'flex flex-col items-center gap-1 px-4 py-2 rounded-2xl transition-all duration-300',
+                'flex flex-col items-center gap-0.5 px-3 py-2 rounded-xl transition-all duration-300 min-w-[56px]',
                 active
-                  ? 'bg-primary text-primary-foreground'
+                  ? 'text-primary'
                   : 'text-muted-foreground hover:text-foreground'
               )}
             >
-              <tab.icon className="w-6 h-6" />
-              <span className="text-xs font-medium">{tab.label}</span>
+              {active && (
+                <motion.div
+                  layoutId="activeTab"
+                  className="absolute -top-0 w-8 h-1 bg-primary rounded-full"
+                  transition={{ type: "spring", stiffness: 500, damping: 30 }}
+                />
+              )}
+              <tab.icon className={cn("w-5 h-5", active && "text-primary")} />
+              <span className="text-[10px] font-medium">{tab.label}</span>
             </motion.button>
           );
         })}
