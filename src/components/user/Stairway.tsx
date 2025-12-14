@@ -1,19 +1,32 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { useGame } from '@/contexts/GameContext';
 import { StairwayStep } from './StairwayStep';
 import { useUserLessons, useUserCourses } from '@/hooks/useUserCourses';
+import { useCompletedLessons } from '@/hooks/useLessonProgress';
 import { Loader2 } from 'lucide-react';
 
 export function Stairway() {
-  const { currentStep, completedLessons } = useGame();
   const navigate = useNavigate();
   const containerRef = useRef<HTMLDivElement>(null);
   const currentStepRef = useRef<HTMLDivElement>(null);
 
   const { data: lessons, isLoading: lessonsLoading } = useUserLessons();
   const { data: courses, isLoading: coursesLoading } = useUserCourses();
+  const completedLessonIds = useCompletedLessons();
+
+  // Calculate current step based on completed lessons
+  const currentStep = useMemo(() => {
+    if (!lessons || lessons.length === 0) return 0;
+    
+    // Find the first uncompleted lesson
+    const firstUncompletedIndex = lessons.findIndex(
+      lesson => !completedLessonIds.includes(lesson.id)
+    );
+    
+    // If all lessons are completed, return the last index
+    return firstUncompletedIndex === -1 ? lessons.length : firstUncompletedIndex;
+  }, [lessons, completedLessonIds]);
 
   useEffect(() => {
     // Scroll to current step
@@ -97,12 +110,15 @@ export function Stairway() {
         <p className="text-muted-foreground mt-1">
           Leçon {Math.min(currentStep + 1, lessons.length)} sur {lessons.length}
         </p>
+        <p className="text-sm text-primary font-medium mt-1">
+          {completedLessonIds.length} leçon{completedLessonIds.length > 1 ? 's' : ''} terminée{completedLessonIds.length > 1 ? 's' : ''}
+        </p>
       </motion.div>
 
       {/* Stairway */}
       <div className="max-w-md mx-auto space-y-6">
         {lessons.map((lesson, index) => {
-          const isCompleted = completedLessons.includes(lesson.id);
+          const isCompleted = completedLessonIds.includes(lesson.id);
           const isCurrent = index === currentStep;
           const isLocked = index > currentStep;
 
