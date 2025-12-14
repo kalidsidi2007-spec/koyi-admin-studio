@@ -1,0 +1,150 @@
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+
+export interface DailyStat {
+  id: string;
+  date: string;
+  active_users: number;
+  new_users: number;
+  lessons_completed: number;
+  xp_earned: number;
+}
+
+export interface Language {
+  id: string;
+  code: string;
+  name: string;
+  flag_emoji: string;
+  flag_url: string | null;
+  learner_count: number;
+  is_active: boolean;
+}
+
+export interface UserProfile {
+  id: string;
+  user_id: string;
+  display_name: string | null;
+  avatar_url: string | null;
+  xp_total: number;
+  current_streak: number;
+  longest_streak: number;
+  league: string;
+  lessons_completed: number;
+  last_activity_at: string | null;
+  is_banned: boolean;
+}
+
+export interface Badge {
+  id: string;
+  name: string;
+  description: string | null;
+  emoji: string;
+  color: string;
+  condition_type: string;
+  condition_value: number;
+  is_active: boolean;
+}
+
+export function useDailyStats(days: number = 30) {
+  return useQuery({
+    queryKey: ['daily-stats', days],
+    queryFn: async (): Promise<DailyStat[]> => {
+      const { data, error } = await supabase
+        .from('daily_stats')
+        .select('*')
+        .order('date', { ascending: true })
+        .limit(days);
+
+      if (error) throw error;
+      return (data || []) as DailyStat[];
+    },
+  });
+}
+
+export function useLanguages() {
+  return useQuery({
+    queryKey: ['languages'],
+    queryFn: async (): Promise<Language[]> => {
+      const { data, error } = await supabase
+        .from('languages')
+        .select('*')
+        .order('learner_count', { ascending: false });
+
+      if (error) throw error;
+      return (data || []) as Language[];
+    },
+  });
+}
+
+export function useUserProfiles(limit: number = 50) {
+  return useQuery({
+    queryKey: ['user-profiles', limit],
+    queryFn: async (): Promise<UserProfile[]> => {
+      const { data, error } = await supabase
+        .from('user_profiles')
+        .select('*')
+        .order('xp_total', { ascending: false })
+        .limit(limit);
+
+      if (error) throw error;
+      return (data || []) as UserProfile[];
+    },
+  });
+}
+
+export function useBadges() {
+  return useQuery({
+    queryKey: ['badges'],
+    queryFn: async (): Promise<Badge[]> => {
+      const { data, error } = await supabase
+        .from('badges')
+        .select('*')
+        .eq('is_active', true)
+        .order('condition_value', { ascending: true });
+
+      if (error) throw error;
+      return (data || []) as Badge[];
+    },
+  });
+}
+
+export function useStatsOverview() {
+  return useQuery({
+    queryKey: ['stats-overview'],
+    queryFn: async () => {
+      const { data: courses } = await supabase
+        .from('courses')
+        .select('id', { count: 'exact' });
+      
+      const { data: lessons } = await supabase
+        .from('lessons')
+        .select('id', { count: 'exact' });
+      
+      const { data: exercises } = await supabase
+        .from('exercises')
+        .select('id', { count: 'exact' });
+
+      const { data: profiles } = await supabase
+        .from('user_profiles')
+        .select('id', { count: 'exact' });
+
+      const { data: todayStats } = await supabase
+        .from('daily_stats')
+        .select('*')
+        .order('date', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      return {
+        totalCourses: courses?.length || 0,
+        totalLessons: lessons?.length || 0,
+        totalExercises: exercises?.length || 0,
+        totalUsers: profiles?.length || 0,
+        todayActiveUsers: (todayStats as DailyStat | null)?.active_users || 0,
+        todayNewUsers: (todayStats as DailyStat | null)?.new_users || 0,
+        todayLessonsCompleted: (todayStats as DailyStat | null)?.lessons_completed || 0,
+        todayXpEarned: (todayStats as DailyStat | null)?.xp_earned || 0,
+      };
+    },
+  });
+}
