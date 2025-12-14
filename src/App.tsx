@@ -1,3 +1,4 @@
+import React from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -22,6 +23,7 @@ import LessonCompletePage from "./pages/user/LessonCompletePage";
 import NoLivesPage from "./pages/user/NoLivesPage";
 import DojoPage from "./pages/user/DojoPage";
 import ShopPage from "./pages/user/ShopPage";
+import PracticePage from "./pages/user/PracticePage";
 
 const queryClient = new QueryClient();
 
@@ -51,6 +53,7 @@ const App = () => (
               <Route path="lesson/:lessonId" element={<LessonPage />} />
               <Route path="lesson-complete" element={<LessonCompletePage />} />
               <Route path="no-lives" element={<NoLivesPage />} />
+              <Route path="practice/:courseId" element={<PracticePage />} />
             </Route>
             
             <Route path="*" element={<NotFound />} />
