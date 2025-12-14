@@ -4,6 +4,12 @@ import DashboardHome from './dashboard/DashboardHome';
 import CoursesList from './CoursesList';
 import CourseForm from './CourseForm';
 import LessonEditor from './LessonEditor';
+import GamificationEngine from './admin/GamificationEngine';
+import UsersManagement from './admin/UsersManagement';
+import LanguagesManagement from './admin/LanguagesManagement';
+import SmartPush from './admin/SmartPush';
+import SettingsPage from './admin/SettingsPage';
+import StatisticsPage from './admin/StatisticsPage';
 import { cn } from '@/lib/utils';
 import {
   LayoutDashboard,
@@ -74,59 +80,17 @@ export default function Dashboard() {
           />
         ) : null;
       case 'gamification':
-        return (
-          <div className="animate-slide-in text-center py-20">
-            <Trophy className="w-16 h-16 mx-auto text-accent mb-4" />
-            <h2 className="text-2xl font-bold mb-2">Gamification Engine</h2>
-            <p className="text-muted-foreground">Configuration XP, Badges et Récompenses</p>
-            <p className="text-sm text-muted-foreground mt-4">Bientôt disponible...</p>
-          </div>
-        );
+        return <GamificationEngine />;
       case 'push':
-        return (
-          <div className="animate-slide-in text-center py-20">
-            <Bell className="w-16 h-16 mx-auto text-primary mb-4" />
-            <h2 className="text-2xl font-bold mb-2">Smart Push</h2>
-            <p className="text-muted-foreground">Notifications et Campagnes Marketing</p>
-            <p className="text-sm text-muted-foreground mt-4">Bientôt disponible...</p>
-          </div>
-        );
+        return <SmartPush />;
       case 'users':
-        return (
-          <div className="animate-slide-in text-center py-20">
-            <Users className="w-16 h-16 mx-auto text-primary mb-4" />
-            <h2 className="text-2xl font-bold mb-2">Utilisateurs</h2>
-            <p className="text-muted-foreground">Leaderboard et Gestion des Profils</p>
-            <p className="text-sm text-muted-foreground mt-4">Bientôt disponible...</p>
-          </div>
-        );
+        return <UsersManagement />;
       case 'languages':
-        return (
-          <div className="animate-slide-in text-center py-20">
-            <Globe className="w-16 h-16 mx-auto text-accent mb-4" />
-            <h2 className="text-2xl font-bold mb-2">Langues</h2>
-            <p className="text-muted-foreground">Catalogue Linguistique</p>
-            <p className="text-sm text-muted-foreground mt-4">Bientôt disponible...</p>
-          </div>
-        );
+        return <LanguagesManagement />;
       case 'stats':
-        return (
-          <div className="animate-slide-in text-center py-20">
-            <BarChart3 className="w-16 h-16 mx-auto text-primary mb-4" />
-            <h2 className="text-2xl font-bold mb-2">Statistiques</h2>
-            <p className="text-muted-foreground">Analyses Détaillées</p>
-            <p className="text-sm text-muted-foreground mt-4">Bientôt disponible...</p>
-          </div>
-        );
+        return <StatisticsPage />;
       case 'settings':
-        return (
-          <div className="animate-slide-in text-center py-20">
-            <Settings className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
-            <h2 className="text-2xl font-bold mb-2">Paramètres</h2>
-            <p className="text-muted-foreground">Configuration Système</p>
-            <p className="text-sm text-muted-foreground mt-4">Bientôt disponible...</p>
-          </div>
-        );
+        return <SettingsPage />;
       default:
         return null;
     }
