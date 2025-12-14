@@ -117,20 +117,8 @@ export default function TimedModePage() {
             .eq('user_id', user.id);
         }
       } catch {
-        // Error updating XP
         console.error('Error updating XP');
       }
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['dojo-scores'] });
-      queryClient.invalidateQueries({ queryKey: ['user-profile'] });
-    }
-  });
-                .update({ xp_total: (data.xp_total || 0) + score * 5 })
-                .eq('user_id', user.id);
-            }
-          });
-      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['dojo-scores'] });
