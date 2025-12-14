@@ -110,7 +110,7 @@ export default function DojoPage() {
   };
 
   const handleQuickReview = () => {
-    toast.info('Révision rapide - Bientôt disponible !');
+    navigate('/app/quick-review');
   };
 
   const getFriendCourseProgress = (friendId: string, courseId: string) => {

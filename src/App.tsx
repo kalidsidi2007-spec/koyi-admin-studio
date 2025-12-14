@@ -25,6 +25,7 @@ import DojoPage from "./pages/user/DojoPage";
 import ShopPage from "./pages/user/ShopPage";
 import PracticePage from "./pages/user/PracticePage";
 import HardModePage from "./pages/user/HardModePage";
+import QuickReviewPage from "./pages/user/QuickReviewPage";
 
 const queryClient = new QueryClient();
 
@@ -56,6 +57,7 @@ const App = () => (
               <Route path="no-lives" element={<NoLivesPage />} />
               <Route path="practice/:courseId" element={<PracticePage />} />
               <Route path="hard-mode" element={<HardModePage />} />
+              <Route path="quick-review" element={<QuickReviewPage />} />
             </Route>
             
             <Route path="*" element={<NotFound />} />
