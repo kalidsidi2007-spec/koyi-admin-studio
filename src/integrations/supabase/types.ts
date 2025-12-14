@@ -14,6 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      badges: {
+        Row: {
+          color: string | null
+          condition_type: string
+          condition_value: number | null
+          created_at: string
+          description: string | null
+          emoji: string | null
+          id: string
+          is_active: boolean | null
+          name: string
+        }
+        Insert: {
+          color?: string | null
+          condition_type: string
+          condition_value?: number | null
+          created_at?: string
+          description?: string | null
+          emoji?: string | null
+          id?: string
+          is_active?: boolean | null
+          name: string
+        }
+        Update: {
+          color?: string | null
+          condition_type?: string
+          condition_value?: number | null
+          created_at?: string
+          description?: string | null
+          emoji?: string | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+        }
+        Relationships: []
+      }
       courses: {
         Row: {
           created_at: string | null
@@ -44,6 +80,36 @@ export type Database = {
           title?: string
           updated_at?: string | null
           user_id?: string
+        }
+        Relationships: []
+      }
+      daily_stats: {
+        Row: {
+          active_users: number | null
+          created_at: string
+          date: string
+          id: string
+          lessons_completed: number | null
+          new_users: number | null
+          xp_earned: number | null
+        }
+        Insert: {
+          active_users?: number | null
+          created_at?: string
+          date: string
+          id?: string
+          lessons_completed?: number | null
+          new_users?: number | null
+          xp_earned?: number | null
+        }
+        Update: {
+          active_users?: number | null
+          created_at?: string
+          date?: string
+          id?: string
+          lessons_completed?: number | null
+          new_users?: number | null
+          xp_earned?: number | null
         }
         Relationships: []
       }
@@ -91,6 +157,42 @@ export type Database = {
           },
         ]
       }
+      languages: {
+        Row: {
+          code: string
+          created_at: string
+          flag_emoji: string | null
+          flag_url: string | null
+          id: string
+          is_active: boolean | null
+          learner_count: number | null
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          flag_emoji?: string | null
+          flag_url?: string | null
+          id?: string
+          is_active?: boolean | null
+          learner_count?: number | null
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          flag_emoji?: string | null
+          flag_url?: string | null
+          id?: string
+          is_active?: boolean | null
+          learner_count?: number | null
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       lessons: {
         Row: {
           course_id: string
@@ -126,15 +228,119 @@ export type Database = {
           },
         ]
       }
+      user_badges: {
+        Row: {
+          badge_id: string
+          earned_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          badge_id: string
+          earned_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          badge_id?: string
+          earned_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_badges_badge_id_fkey"
+            columns: ["badge_id"]
+            isOneToOne: false
+            referencedRelation: "badges"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          current_streak: number | null
+          display_name: string | null
+          id: string
+          is_banned: boolean | null
+          last_activity_at: string | null
+          league: string | null
+          lessons_completed: number | null
+          longest_streak: number | null
+          updated_at: string
+          user_id: string
+          xp_total: number | null
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          current_streak?: number | null
+          display_name?: string | null
+          id?: string
+          is_banned?: boolean | null
+          last_activity_at?: string | null
+          league?: string | null
+          lessons_completed?: number | null
+          longest_streak?: number | null
+          updated_at?: string
+          user_id: string
+          xp_total?: number | null
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          current_streak?: number | null
+          display_name?: string | null
+          id?: string
+          is_banned?: boolean | null
+          last_activity_at?: string | null
+          league?: string | null
+          lessons_completed?: number | null
+          longest_streak?: number | null
+          updated_at?: string
+          user_id?: string
+          xp_total?: number | null
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "moderator" | "user"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -261,6 +467,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "moderator", "user"],
+    },
   },
 } as const

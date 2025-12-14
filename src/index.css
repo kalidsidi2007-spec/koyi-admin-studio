@@ -6,111 +6,109 @@
 
 @layer base {
   :root {
-    /* Koyi Brand Colors - Emerald & Orange */
-    --background: 0 0% 98%;
-    --foreground: 160 10% 15%;
-
-    --card: 0 0% 100%;
-    --card-foreground: 160 10% 15%;
-
+    /* Koyi Brand Colors */
+    --background: 220 14% 96%; /* Light gray #f3f4f6 */
+    --foreground: 220 13% 13%; /* Dark gray #1f2937 */
+    
+    --card: 0 0% 100%; /* Pure white */
+    --card-foreground: 220 13% 13%;
+    
     --popover: 0 0% 100%;
-    --popover-foreground: 160 10% 15%;
-
-    /* Primary: Emerald Green */
-    --primary: 160 84% 39%;
+    --popover-foreground: 220 13% 13%;
+    
+    --primary: 160 84% 39%; /* Emerald green #10b981 */
     --primary-foreground: 0 0% 100%;
-    --primary-glow: 160 84% 50%;
-
-    /* Secondary: Light Emerald */
-    --secondary: 160 30% 95%;
-    --secondary-foreground: 160 84% 25%;
-
-    /* Accent: Orange */
-    --accent: 25 95% 53%;
+    
+    --secondary: 220 14% 96%;
+    --secondary-foreground: 220 13% 13%;
+    
+    --muted: 220 13% 91%;
+    --muted-foreground: 220 9% 46%;
+    
+    --accent: 25 95% 53%; /* Orange #f97316 */
     --accent-foreground: 0 0% 100%;
-
-    --muted: 160 10% 94%;
-    --muted-foreground: 160 10% 45%;
-
+    
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
-
-    --border: 160 20% 90%;
-    --input: 160 20% 90%;
+    
+    --border: 220 13% 91%;
+    --input: 220 13% 91%;
     --ring: 160 84% 39%;
-
+    
     --radius: 1rem;
-
-    /* Sidebar */
-    --sidebar-background: 160 30% 97%;
-    --sidebar-foreground: 160 10% 25%;
+    
+    /* Sidebar - White */
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 220 13% 13%;
     --sidebar-primary: 160 84% 39%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 160 40% 92%;
-    --sidebar-accent-foreground: 160 84% 25%;
-    --sidebar-border: 160 20% 90%;
+    --sidebar-accent: 220 14% 96%;
+    --sidebar-accent-foreground: 220 13% 13%;
+    --sidebar-border: 220 13% 91%;
     --sidebar-ring: 160 84% 39%;
 
-    /* Custom Koyi tokens */
-    --koyi-emerald: 160 84% 39%;
-    --koyi-emerald-light: 160 60% 95%;
-    --koyi-orange: 25 95% 53%;
-    --koyi-orange-light: 30 100% 95%;
+    /* Custom semantic tokens */
+    --success: 160 84% 39%;
+    --success-foreground: 0 0% 100%;
+    --warning: 38 92% 50%;
+    --warning-foreground: 0 0% 100%;
+    --info: 217 91% 60%;
+    --info-foreground: 0 0% 100%;
     
-    /* Gradients */
-    --gradient-primary: linear-gradient(135deg, hsl(160 84% 39%) 0%, hsl(160 84% 50%) 100%);
-    --gradient-accent: linear-gradient(135deg, hsl(25 95% 53%) 0%, hsl(35 95% 60%) 100%);
-    --gradient-hero: linear-gradient(135deg, hsl(160 84% 39%) 0%, hsl(160 84% 30%) 50%, hsl(25 95% 53%) 100%);
-    
+    /* Chart colors */
+    --chart-1: 160 84% 39%; /* Emerald */
+    --chart-2: 25 95% 53%; /* Orange */
+    --chart-3: 217 91% 60%; /* Blue */
+    --chart-4: 280 65% 60%; /* Purple */
+    --chart-5: 38 92% 50%; /* Amber */
+
     /* Shadows */
-    --shadow-soft: 0 4px 20px -2px hsl(160 84% 39% / 0.1);
-    --shadow-card: 0 1px 3px hsl(160 10% 15% / 0.05), 0 10px 30px -5px hsl(160 10% 15% / 0.08);
-    --shadow-glow: 0 0 30px hsl(160 84% 50% / 0.3);
+    --shadow-soft: 0 4px 20px -2px rgba(0, 0, 0, 0.06);
+    --shadow-card: 0 1px 3px 0 rgba(0, 0, 0, 0.02), 0 1px 2px -1px rgba(0, 0, 0, 0.02);
+    --shadow-hover: 0 10px 40px -10px rgba(16, 185, 129, 0.15);
   }
 
   .dark {
-    --background: 160 15% 8%;
-    --foreground: 160 10% 95%;
-
-    --card: 160 15% 12%;
-    --card-foreground: 160 10% 95%;
-
-    --popover: 160 15% 12%;
-    --popover-foreground: 160 10% 95%;
-
+    --background: 224 71% 4%;
+    --foreground: 213 31% 91%;
+    
+    --card: 224 71% 6%;
+    --card-foreground: 213 31% 91%;
+    
+    --popover: 224 71% 6%;
+    --popover-foreground: 213 31% 91%;
+    
     --primary: 160 84% 45%;
-    --primary-foreground: 160 15% 8%;
-    --primary-glow: 160 84% 55%;
-
-    --secondary: 160 20% 18%;
-    --secondary-foreground: 160 60% 85%;
-
-    --accent: 25 95% 58%;
-    --accent-foreground: 160 15% 8%;
-
-    --muted: 160 15% 18%;
-    --muted-foreground: 160 10% 60%;
-
-    --destructive: 0 72% 50%;
+    --primary-foreground: 0 0% 100%;
+    
+    --secondary: 222 47% 11%;
+    --secondary-foreground: 213 31% 91%;
+    
+    --muted: 223 47% 11%;
+    --muted-foreground: 215 20% 65%;
+    
+    --accent: 25 95% 53%;
+    --accent-foreground: 0 0% 100%;
+    
+    --destructive: 0 63% 31%;
     --destructive-foreground: 0 0% 100%;
-
-    --border: 160 15% 20%;
-    --input: 160 15% 20%;
+    
+    --border: 216 34% 17%;
+    --input: 216 34% 17%;
     --ring: 160 84% 45%;
-
-    --sidebar-background: 160 15% 10%;
-    --sidebar-foreground: 160 10% 90%;
+    
+    --sidebar-background: 224 71% 6%;
+    --sidebar-foreground: 213 31% 91%;
     --sidebar-primary: 160 84% 45%;
-    --sidebar-primary-foreground: 160 15% 8%;
-    --sidebar-accent: 160 15% 18%;
-    --sidebar-accent-foreground: 160 60% 85%;
-    --sidebar-border: 160 15% 20%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 222 47% 11%;
+    --sidebar-accent-foreground: 213 31% 91%;
+    --sidebar-border: 216 34% 17%;
     --sidebar-ring: 160 84% 45%;
 
-    --koyi-emerald: 160 84% 45%;
-    --koyi-emerald-light: 160 30% 15%;
-    --koyi-orange: 25 95% 58%;
-    --koyi-orange-light: 25 50% 15%;
+    --shadow-soft: 0 4px 20px -2px rgba(0, 0, 0, 0.3);
+    --shadow-card: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+    --shadow-hover: 0 10px 40px -10px rgba(16, 185, 129, 0.25);
   }
 }
 
@@ -118,26 +116,15 @@
   * {
     @apply border-border;
   }
-
+  
   body {
-    @apply bg-background text-foreground font-sans antialiased;
+    @apply bg-background text-foreground antialiased;
     font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
   }
 }
 
 @layer utilities {
-  .gradient-primary {
-    background: var(--gradient-primary);
-  }
-  
-  .gradient-accent {
-    background: var(--gradient-accent);
-  }
-  
-  .gradient-hero {
-    background: var(--gradient-hero);
-  }
-  
+  /* Custom shadow utilities */
   .shadow-soft {
     box-shadow: var(--shadow-soft);
   }
@@ -146,29 +133,192 @@
     box-shadow: var(--shadow-card);
   }
   
-  .shadow-glow {
-    box-shadow: var(--shadow-glow);
+  .shadow-hover {
+    box-shadow: var(--shadow-hover);
+  }
+
+  /* Animation utilities */
+  .animate-slide-in {
+    animation: slideIn 0.3s ease-out forwards;
   }
   
-  .glass {
-    @apply bg-card/80 backdrop-blur-xl;
+  .animate-slide-in-right {
+    animation: slideInRight 0.3s ease-out forwards;
+  }
+  
+  .animate-fade-in {
+    animation: fadeIn 0.4s ease-out forwards;
+  }
+  
+  .animate-scale-in {
+    animation: scaleIn 0.2s ease-out forwards;
+  }
+  
+  .animate-pulse-soft {
+    animation: pulseSoft 2s ease-in-out infinite;
+  }
+  
+  .animate-bounce-gentle {
+    animation: bounceGentle 2s ease-in-out infinite;
+  }
+  
+  .animate-recording {
+    animation: recording 1s ease-in-out infinite;
+  }
+
+  /* Hover effects */
+  .hover-lift {
+    @apply transition-all duration-200;
+  }
+  
+  .hover-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-hover);
+  }
+  
+  .active-press:active {
+    transform: scale(0.95);
+  }
+
+  /* Gradient backgrounds */
+  .bg-gradient-primary {
+    background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(160 84% 30%) 100%);
+  }
+  
+  .bg-gradient-accent {
+    background: linear-gradient(135deg, hsl(var(--accent)) 0%, hsl(25 95% 40%) 100%);
+  }
+  
+  .bg-gradient-card {
+    background: linear-gradient(180deg, hsl(var(--card)) 0%, hsl(220 14% 98%) 100%);
+  }
+
+  /* Bento grid layouts */
+  .bento-grid {
+    display: grid;
+    gap: 1.5rem;
+    grid-template-columns: repeat(12, 1fr);
+  }
+  
+  .bento-item-large {
+    grid-column: span 8;
+  }
+  
+  .bento-item-medium {
+    grid-column: span 6;
+  }
+  
+  .bento-item-small {
+    grid-column: span 4;
+  }
+  
+  .bento-item-full {
+    grid-column: span 12;
+  }
+
+  @media (max-width: 1024px) {
+    .bento-item-large,
+    .bento-item-medium {
+      grid-column: span 12;
+    }
+    
+    .bento-item-small {
+      grid-column: span 6;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .bento-item-small {
+      grid-column: span 12;
+    }
+  }
+
+  /* Niger map hotspot pulse */
+  .hotspot {
+    @apply relative;
+  }
+  
+  .hotspot::after {
+    content: '';
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: hsl(var(--primary) / 0.4);
+    animation: hotspotPulse 2s ease-out infinite;
   }
 }
 
-/* Animations */
-@keyframes fade-in {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
+/* Keyframes */
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-@keyframes slide-in-left {
-  from { opacity: 0; transform: translateX(-20px); }
-  to { opacity: 1; transform: translateX(0); }
+@keyframes slideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 
-@keyframes pulse-glow {
-  0%, 100% { box-shadow: 0 0 20px hsl(160 84% 50% / 0.3); }
-  50% { box-shadow: 0 0 40px hsl(160 84% 50% / 0.5); }
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes pulseSoft {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.7;
+  }
+}
+
+@keyframes bounceGentle {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes hotspotPulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  100% {
+    transform: scale(2.5);
+    opacity: 0;
+  }
 }
 
 @keyframes recording {
@@ -176,18 +326,31 @@
   50% { transform: scale(1.2); opacity: 0.8; }
 }
 
-.animate-fade-in {
-  animation: fade-in 0.4s ease-out forwards;
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
 }
 
-.animate-slide-in-left {
-  animation: slide-in-left 0.3s ease-out forwards;
+::-webkit-scrollbar-track {
+  background: hsl(var(--muted));
+  border-radius: 4px;
 }
 
-.animate-pulse-glow {
-  animation: pulse-glow 2s ease-in-out infinite;
+::-webkit-scrollbar-thumb {
+  background: hsl(var(--muted-foreground) / 0.3);
+  border-radius: 4px;
 }
 
-.animate-recording {
-  animation: recording 1s ease-in-out infinite;
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--muted-foreground) / 0.5);
+}
+
+/* Chart tooltip styling */
+.recharts-tooltip-wrapper {
+  @apply !outline-none;
+}
+
+.recharts-default-tooltip {
+  @apply !bg-card !border-border !rounded-xl !shadow-soft !p-3;
 }
