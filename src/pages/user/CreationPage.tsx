@@ -5,7 +5,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { 
   Plus, Trash2, Mic, MicOff, Globe, Lock, Users, Share2, Star, Heart, 
   Bookmark, ChevronRight, X, Search, Send, BookOpen, Sparkles, 
-  Play, Filter, RefreshCw, MoreVertical, Edit, Eye, GlobeLock, Inbox, Check, User
+  Play, Filter, RefreshCw, MoreVertical, Edit, Eye, GlobeLock, Inbox, Check, User,
+  Layers, HelpCircle, ArrowLeftRight, Headphones, Type, CheckCircle2
 } from 'lucide-react';
 import { useFriends, useReceivedCourses, useAcceptShare, useDeclineShare } from '@/hooks/useFriends';
 import { Button } from '@/components/ui/button';
@@ -30,11 +31,23 @@ import {
   DropdownMenuSeparator
 } from '@/components/ui/dropdown-menu';
 
+// Exercise types available for lessons
+const EXERCISE_TYPES = [
+  { code: 'flashcard', name: 'Flashcard', icon: Layers, description: 'Voir un mot et sa traduction' },
+  { code: 'multiple_choice', name: 'QCM', icon: CheckCircle2, description: 'Choisir la bonne réponse' },
+  { code: 'sentence_reconstruction', name: 'Reconstruction', icon: Layers, description: 'Réorganiser les mots' },
+  { code: 'listen_write', name: 'Écoute & Écris', icon: Headphones, description: 'Écouter et écrire' },
+  { code: 'matching_pairs', name: 'Paires', icon: ArrowLeftRight, description: 'Associer les mots' },
+  { code: 'fill_blank', name: 'Texte à trous', icon: Type, description: 'Compléter la phrase' },
+  { code: 'true_false', name: 'Vrai/Faux', icon: HelpCircle, description: 'Déterminer si vrai ou faux' },
+];
+
 interface Lesson {
   id: string;
   source_text: string;
   target_text: string;
   audio_url?: string;
+  exercise_type: string;
 }
 
 interface Course {
@@ -90,7 +103,7 @@ export default function CreationPage() {
   const [selectedColor, setSelectedColor] = useState(COLORS[0]);
   const [isPublic, setIsPublic] = useState(false);
   const [lessons, setLessons] = useState<Lesson[]>([
-    { id: '1', source_text: '', target_text: '' }
+    { id: '1', source_text: '', target_text: '', exercise_type: 'flashcard' }
   ]);
   const [isRecording, setIsRecording] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -113,6 +126,9 @@ export default function CreationPage() {
 
   // User stats
   const [userStats, setUserStats] = useState({ likes: 0, courses: 0, stars: 0 });
+  
+  // Course exercise types cache
+  const [courseExerciseTypes, setCourseExerciseTypes] = useState<Record<string, string[]>>({});
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
@@ -120,6 +136,7 @@ export default function CreationPage() {
   useEffect(() => {
     fetchCourses();
     fetchUserStats();
+    fetchCourseExerciseTypes();
 
     const channel = supabase
       .channel('user_courses_realtime')
@@ -202,6 +219,29 @@ export default function CreationPage() {
     }
   };
 
+  const fetchCourseExerciseTypes = async () => {
+    try {
+      const { data: lessons } = await supabase
+        .from('user_created_lessons')
+        .select('course_id, exercise_type');
+      
+      if (lessons) {
+        const typesByCourse: Record<string, string[]> = {};
+        lessons.forEach(lesson => {
+          if (!typesByCourse[lesson.course_id]) {
+            typesByCourse[lesson.course_id] = [];
+          }
+          if (lesson.exercise_type && !typesByCourse[lesson.course_id].includes(lesson.exercise_type)) {
+            typesByCourse[lesson.course_id].push(lesson.exercise_type);
+          }
+        });
+        setCourseExerciseTypes(typesByCourse);
+      }
+    } catch (error) {
+      console.error('Error fetching exercise types:', error);
+    }
+  };
+
   // No longer needed - using useFriends hook instead
 
   const addLesson = () => {
@@ -209,7 +249,7 @@ export default function CreationPage() {
       toast.error('Maximum 5 leçons par cours');
       return;
     }
-    setLessons([...lessons, { id: Date.now().toString(), source_text: '', target_text: '' }]);
+    setLessons([...lessons, { id: Date.now().toString(), source_text: '', target_text: '', exercise_type: 'flashcard' }]);
   };
 
   const removeLesson = (id: string) => {
@@ -220,7 +260,7 @@ export default function CreationPage() {
     setLessons(lessons.filter(l => l.id !== id));
   };
 
-  const updateLesson = (id: string, field: 'source_text' | 'target_text', value: string) => {
+  const updateLesson = (id: string, field: 'source_text' | 'target_text' | 'exercise_type', value: string) => {
     setLessons(lessons.map(l => l.id === id ? { ...l, [field]: value } : l));
   };
 
@@ -303,7 +343,7 @@ export default function CreationPage() {
   const resetForm = () => {
     setTitle('');
     setDescription('');
-    setLessons([{ id: '1', source_text: '', target_text: '' }]);
+    setLessons([{ id: '1', source_text: '', target_text: '', exercise_type: 'flashcard' }]);
     setIsPublic(false);
     setSelectedColor(COLORS[0]);
     setEditingCourse(null);
@@ -347,7 +387,8 @@ export default function CreationPage() {
           source_text: l.source_text,
           target_text: l.target_text,
           audio_url: l.audio_url,
-          order_index: index
+          order_index: index,
+          exercise_type: l.exercise_type
         }));
 
         await supabase.from('user_created_lessons').insert(lessonsData);
@@ -376,7 +417,8 @@ export default function CreationPage() {
           source_text: l.source_text,
           target_text: l.target_text,
           audio_url: l.audio_url,
-          order_index: index
+          order_index: index,
+          exercise_type: l.exercise_type
         }));
 
         await supabase.from('user_created_lessons').insert(lessonsData);
@@ -386,6 +428,7 @@ export default function CreationPage() {
       resetForm();
       setShowCreateModal(false);
       fetchCourses();
+      fetchCourseExerciseTypes();
     } catch (error) {
       console.error('Error saving course:', error);
       toast.error('Erreur lors de la sauvegarde');
@@ -415,7 +458,8 @@ export default function CreationPage() {
         id: l.id,
         source_text: l.source_text,
         target_text: l.target_text,
-        audio_url: l.audio_url || undefined
+        audio_url: l.audio_url || undefined,
+        exercise_type: l.exercise_type || 'flashcard'
       })));
     }
 
@@ -670,6 +714,28 @@ export default function CreationPage() {
             </Badge>
           )}
         </div>
+
+        {/* Exercise Types Badges */}
+        {courseExerciseTypes[course.id] && courseExerciseTypes[course.id].length > 0 && (
+          <div className="flex flex-wrap gap-1 mb-2">
+            {courseExerciseTypes[course.id].slice(0, 3).map(typeCode => {
+              const type = EXERCISE_TYPES.find(t => t.code === typeCode);
+              if (!type) return null;
+              const TypeIcon = type.icon;
+              return (
+                <Badge key={typeCode} variant="outline" className="text-xs py-0.5 px-1.5 gap-1">
+                  <TypeIcon className="h-3 w-3" />
+                  {type.name}
+                </Badge>
+              );
+            })}
+            {courseExerciseTypes[course.id].length > 3 && (
+              <Badge variant="outline" className="text-xs py-0.5 px-1.5">
+                +{courseExerciseTypes[course.id].length - 3}
+              </Badge>
+            )}
+          </div>
+        )}
 
         {course.description && (
           <p className="text-sm text-muted-foreground mb-3 line-clamp-2">{course.description}</p>
@@ -1001,6 +1067,22 @@ export default function CreationPage() {
                           <Trash2 className="h-4 w-4 text-destructive" />
                         </motion.button>
                       </div>
+                    </div>
+                    
+                    {/* Exercise Type Selector */}
+                    <div>
+                      <Label className="text-xs text-muted-foreground">Type d'exercice</Label>
+                      <select
+                        value={lesson.exercise_type}
+                        onChange={(e) => updateLesson(lesson.id, 'exercise_type', e.target.value)}
+                        className="w-full mt-1 p-2 rounded-lg border border-border bg-background text-sm"
+                      >
+                        {EXERCISE_TYPES.map(type => (
+                          <option key={type.code} value={type.code}>
+                            {type.name} - {type.description}
+                          </option>
+                        ))}
+                      </select>
                     </div>
                     <Input
                       value={lesson.source_text}
