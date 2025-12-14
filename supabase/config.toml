@@ -11,3 +11,6 @@ verify_jwt = false
 
 [functions.distribute-dojo-rewards]
 verify_jwt = false
+
+[functions.collect-daily-stats]
+verify_jwt = false

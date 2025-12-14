@@ -15,6 +15,7 @@ export interface UserProfile {
   is_banned: boolean;
   last_activity_at: string | null;
   created_at: string;
+  friend_code: string | null;
 }
 
 export function useUsers() {
