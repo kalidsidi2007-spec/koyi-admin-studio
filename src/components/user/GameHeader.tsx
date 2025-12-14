@@ -5,10 +5,19 @@ import { useGame } from '@/contexts/GameContext';
 import { LevelBadge, getLevelFromXp } from './LevelSystem';
 import { MotivationalBanner } from './MotivationalBanner';
 import { NotificationBell } from './NotificationBell';
-export function GameHeader() {
+
+interface GameHeaderProps {
+  onBannerVisibilityChange?: (visible: boolean) => void;
+}
+
+export function GameHeader({ onBannerVisibilityChange }: GameHeaderProps) {
   const { lives, maxLives, gems, streak, xp } = useGame();
   const [xpGain, setXpGain] = useState<number | null>(null);
   const [showXpAnimation, setShowXpAnimation] = useState(false);
+  const [bannerVisible, setBannerVisible] = useState(() => {
+    const saved = localStorage.getItem('koyi_banner_visible');
+    return saved === null ? true : saved === 'true';
+  });
   const previousXp = useRef(xp);
   
   const targetLang = localStorage.getItem('koyi_target_lang') || 'ha';
@@ -23,6 +32,13 @@ export function GameHeader() {
   };
 
   const level = getLevelFromXp(xp);
+
+  const handleBannerToggle = () => {
+    const newValue = !bannerVisible;
+    setBannerVisible(newValue);
+    localStorage.setItem('koyi_banner_visible', String(newValue));
+    onBannerVisibilityChange?.(newValue);
+  };
 
   // Detect XP gain
   useEffect(() => {
@@ -42,11 +58,16 @@ export function GameHeader() {
     previousXp.current = xp;
   }, [xp]);
 
+  // Notify parent of initial banner state
+  useEffect(() => {
+    onBannerVisibilityChange?.(bannerVisible);
+  }, []);
+
   return (
     <>
       <header className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-xl border-b border-border/50">
         {/* Motivational Banner */}
-        <MotivationalBanner />
+        <MotivationalBanner isVisible={bannerVisible} onToggle={handleBannerToggle} />
         
         <div className="flex items-center justify-between px-4 py-3">
           {/* Language & Level */}

@@ -12,6 +12,7 @@ export default function HomePage() {
   const navigate = useNavigate();
   const { user, loading } = useAuth();
   const [isReady, setIsReady] = useState(false);
+  const [bannerVisible, setBannerVisible] = useState(true);
   
   const { 
     currentStreak, 
@@ -48,10 +49,18 @@ export default function HomePage() {
     );
   }
 
+  // Calculate header height based on banner visibility
+  const headerHeight = bannerVisible ? 'top-[120px] sm:top-[130px]' : 'top-[60px] sm:top-[70px]';
+
   return (
-    <div className="min-h-screen bg-background">
-      <GameHeader />
-      <Stairway />
+    <div className="min-h-screen bg-background flex flex-col">
+      <GameHeader onBannerVisibilityChange={setBannerVisible} />
+      
+      {/* Main content area with proper scroll */}
+      <main className={`fixed ${headerHeight} left-0 right-0 bottom-[70px] overflow-y-auto transition-all duration-300`}>
+        <Stairway />
+      </main>
+      
       <BottomTabBar />
       
       {/* Daily Streak Modal */}
