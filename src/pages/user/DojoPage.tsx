@@ -1,6 +1,7 @@
-import { motion } from 'framer-motion';
+import { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { Swords, Brain, AlertCircle, Loader2, RefreshCw } from 'lucide-react';
+import { Swords, Brain, AlertCircle, Loader2, RefreshCw, Users, ChevronLeft, Play, ArrowLeft } from 'lucide-react';
 import { useGame } from '@/contexts/GameContext';
 import { GameHeader } from '@/components/user/GameHeader';
 import { BottomTabBar } from '@/components/user/BottomTabBar';
@@ -9,10 +10,14 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Progress } from '@/components/ui/progress';
 
 export default function DojoPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [showFriendsProgress, setShowFriendsProgress] = useState(false);
 
   // Fetch user's exercise errors for spaced repetition
   const { data: errors, isLoading, refetch } = useQuery({
@@ -32,6 +37,66 @@ export default function DojoPage() {
     enabled: !!user,
   });
 
+  // Fetch friends
+  const { data: friends } = useQuery({
+    queryKey: ['friends-dojo', user?.id],
+    queryFn: async () => {
+      if (!user) return [];
+      const { data, error } = await supabase
+        .from('friends')
+        .select('*')
+        .or(`user_id.eq.${user.id},friend_id.eq.${user.id}`);
+      
+      if (error) throw error;
+      
+      const friendIds = data?.map(f => f.user_id === user.id ? f.friend_id : f.user_id) || [];
+      if (friendIds.length === 0) return [];
+      
+      const { data: profiles } = await supabase
+        .from('user_profiles')
+        .select('*')
+        .in('user_id', friendIds);
+      
+      return profiles || [];
+    },
+    enabled: !!user,
+  });
+
+  // Fetch shared courses with friends
+  const { data: sharedCourses } = useQuery({
+    queryKey: ['shared-courses-dojo', user?.id],
+    queryFn: async () => {
+      if (!user) return [];
+      const { data, error } = await supabase
+        .from('course_shares')
+        .select('*, user_created_courses(*)')
+        .or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`)
+        .eq('status', 'accepted');
+      
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!user,
+  });
+
+  // Fetch friend progress on shared courses
+  const { data: friendProgress } = useQuery({
+    queryKey: ['friend-progress-dojo', user?.id],
+    queryFn: async () => {
+      if (!user || !friends || friends.length === 0) return [];
+      const friendIds = friends.map(f => f.user_id);
+      
+      const { data, error } = await supabase
+        .from('user_course_progress')
+        .select('*')
+        .in('user_id', friendIds);
+      
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!user && !!friends && friends.length > 0,
+  });
+
   const errorsToReview = errors?.filter(e => 
     new Date(e.next_review_at) <= new Date()
   ) || [];
@@ -41,12 +106,19 @@ export default function DojoPage() {
       toast.info('Aucune erreur à réviser. Continuez vos leçons !');
       return;
     }
-    // TODO: Navigate to hard mode lesson with errors
     toast.info('Mode difficile - Bientôt disponible !');
   };
 
   const handleQuickReview = () => {
     toast.info('Révision rapide - Bientôt disponible !');
+  };
+
+  const getFriendCourseProgress = (friendId: string, courseId: string) => {
+    const progress = friendProgress?.find(p => p.user_id === friendId && p.course_id === courseId);
+    if (!progress) return 0;
+    return progress.total_lessons > 0 
+      ? Math.round((progress.lessons_completed / progress.total_lessons) * 100) 
+      : 0;
   };
 
   return (
@@ -98,7 +170,7 @@ export default function DojoPage() {
         </motion.div>
 
         {/* Practice Modes */}
-        <div className="grid grid-cols-2 gap-3 mb-8">
+        <div className="grid grid-cols-2 gap-3 mb-6">
           <motion.button
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
@@ -125,6 +197,25 @@ export default function DojoPage() {
             <p className="text-sm opacity-80">5 questions éclair</p>
           </motion.button>
         </div>
+
+        {/* Practice with Friends Button */}
+        <motion.button
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.25 }}
+          whileTap={{ scale: 0.98 }}
+          onClick={() => setShowFriendsProgress(true)}
+          className="w-full bg-gradient-to-r from-blue-500 to-indigo-500 rounded-2xl p-4 text-white text-left mb-6 flex items-center gap-4"
+        >
+          <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
+            <Users className="w-6 h-6" />
+          </div>
+          <div className="flex-1">
+            <h3 className="font-bold text-lg">Pratiquer avec des amis</h3>
+            <p className="text-sm opacity-80">Voir la progression de vos cours partagés</p>
+          </div>
+          <ChevronLeft className="w-5 h-5 rotate-180" />
+        </motion.button>
 
         {/* Recent Errors */}
         <motion.div
@@ -170,6 +261,110 @@ export default function DojoPage() {
           </div>
         </motion.div>
       </div>
+
+      {/* Friends Progress Modal */}
+      <Dialog open={showFriendsProgress} onOpenChange={setShowFriendsProgress}>
+        <DialogContent className="max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Button variant="ghost" size="icon" onClick={() => setShowFriendsProgress(false)} className="mr-2">
+                <ArrowLeft className="w-5 h-5" />
+              </Button>
+              <Users className="w-5 h-5 text-blue-500" />
+              Progression avec amis
+            </DialogTitle>
+          </DialogHeader>
+          
+          <div className="space-y-6">
+            {/* Shared Courses */}
+            <div>
+              <h3 className="font-semibold text-sm text-muted-foreground mb-3">COURS PARTAGÉS</h3>
+              {sharedCourses?.length === 0 ? (
+                <div className="text-center py-8">
+                  <Users className="w-12 h-12 mx-auto text-muted-foreground mb-3" />
+                  <p className="text-muted-foreground">Aucun cours partagé</p>
+                  <p className="text-sm text-muted-foreground">Partagez des cours avec vos amis dans l'onglet Création</p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {sharedCourses?.map((share: any) => (
+                    <motion.div
+                      key={share.id}
+                      whileTap={{ scale: 0.98 }}
+                      className="p-4 bg-muted rounded-xl"
+                    >
+                      <div className="flex items-center gap-3 mb-3">
+                        <div 
+                          className="w-3 h-10 rounded-full" 
+                          style={{ backgroundColor: share.user_created_courses?.color || '#10b981' }}
+                        />
+                        <div className="flex-1">
+                          <p className="font-semibold">{share.user_created_courses?.title}</p>
+                          <p className="text-sm text-muted-foreground">
+                            {share.user_created_courses?.source_language} → {share.user_created_courses?.target_language}
+                          </p>
+                        </div>
+                        <Button 
+                          size="sm" 
+                          onClick={() => navigate(`/app/practice/${share.course_id}`)}
+                        >
+                          <Play className="w-4 h-4 mr-1" />
+                          Pratiquer
+                        </Button>
+                      </div>
+                    </motion.div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Friends Progress */}
+            <div>
+              <h3 className="font-semibold text-sm text-muted-foreground mb-3">PROGRESSION DES AMIS</h3>
+              {friends?.length === 0 ? (
+                <div className="text-center py-8">
+                  <Users className="w-12 h-12 mx-auto text-muted-foreground mb-3" />
+                  <p className="text-muted-foreground">Aucun ami</p>
+                  <p className="text-sm text-muted-foreground">Ajoutez des amis depuis votre profil</p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {friends?.map((friend: any) => (
+                    <motion.div
+                      key={friend.user_id}
+                      initial={{ opacity: 0, x: -10 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      className="p-4 bg-muted rounded-xl"
+                    >
+                      <div className="flex items-center gap-3 mb-3">
+                        <Avatar className="h-10 w-10">
+                          <AvatarImage src={friend.avatar_url} />
+                          <AvatarFallback>{friend.display_name?.[0] || '?'}</AvatarFallback>
+                        </Avatar>
+                        <div className="flex-1">
+                          <p className="font-semibold">{friend.display_name || 'Anonyme'}</p>
+                          <p className="text-sm text-muted-foreground">{friend.xp_total || 0} XP</p>
+                        </div>
+                      </div>
+                      
+                      {/* Progress on shared courses */}
+                      {sharedCourses?.slice(0, 3).map((share: any) => (
+                        <div key={share.id} className="mt-2">
+                          <div className="flex items-center justify-between text-sm mb-1">
+                            <span className="text-muted-foreground truncate">{share.user_created_courses?.title}</span>
+                            <span className="font-medium">{getFriendCourseProgress(friend.user_id, share.course_id)}%</span>
+                          </div>
+                          <Progress value={getFriendCourseProgress(friend.user_id, share.course_id)} className="h-1.5" />
+                        </div>
+                      ))}
+                    </motion.div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <BottomTabBar />
     </div>
