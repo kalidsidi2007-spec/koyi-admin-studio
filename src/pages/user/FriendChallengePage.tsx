@@ -1,18 +1,22 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Swords, Users, Search, Send, Trophy, Clock, Plus, Play, Crown, Medal, Award, Check } from 'lucide-react';
+import { ArrowLeft, Swords, Users, Search, Send, Trophy, Clock, Plus, Play, Crown, Medal, Award, Check, Info, HelpCircle, Timer, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { useFriends } from '@/hooks/useFriends';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+
+const CHALLENGE_EXPIRY_MS = 60 * 1000; // 1 minute
 
 export default function FriendChallengePage() {
   const { user } = useAuth();
@@ -22,34 +26,51 @@ export default function FriendChallengePage() {
   const [showCreateChallenge, setShowCreateChallenge] = useState(false);
   const [exercisesCount, setExercisesCount] = useState(5);
   const [selectedFriends, setSelectedFriends] = useState<string[]>([]);
+  const [showCountdown, setShowCountdown] = useState(false);
+  const [countdown, setCountdown] = useState(10);
+  const [pendingChallengeId, setPendingChallengeId] = useState<string | null>(null);
 
-  // Fetch friends
-  const { data: friends } = useQuery({
-    queryKey: ['friends-challenge', user?.id],
-    queryFn: async () => {
-      if (!user) return [];
+  // Use the centralized useFriends hook that uses leaderboard_profiles
+  const { data: friends = [], isLoading: friendsLoading } = useFriends();
+
+  // Auto-expire old pending challenges
+  useEffect(() => {
+    const expireOldChallenges = async () => {
+      if (!user) return;
       
-      const { data: friendsData } = await supabase
-        .from('friends')
-        .select('*')
-        .or(`user_id.eq.${user.id},friend_id.eq.${user.id}`);
+      const expiryTime = new Date(Date.now() - CHALLENGE_EXPIRY_MS).toISOString();
+      
+      await supabase
+        .from('friend_challenges')
+        .update({ status: 'expired' })
+        .eq('status', 'pending')
+        .lt('created_at', expiryTime);
+    };
 
-      if (!friendsData || friendsData.length === 0) return [];
+    expireOldChallenges();
+    const interval = setInterval(expireOldChallenges, 10000); // Check every 10 seconds
+    
+    return () => clearInterval(interval);
+  }, [user]);
 
-      const friendIds = friendsData.map(f => f.user_id === user.id ? f.friend_id : f.user_id);
+  // Countdown effect
+  useEffect(() => {
+    if (!showCountdown) return;
+    
+    if (countdown <= 0) {
+      setShowCountdown(false);
+      if (pendingChallengeId) {
+        navigate(`/app/challenge-play/${pendingChallengeId}`);
+      }
+      return;
+    }
 
-      const { data: profiles } = await supabase
-        .from('user_profiles')
-        .select('*')
-        .in('user_id', friendIds);
-
-      return profiles || [];
-    },
-    enabled: !!user,
-  });
+    const timer = setTimeout(() => setCountdown(c => c - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [showCountdown, countdown, pendingChallengeId, navigate]);
 
   // Fetch active 1v1 challenges
-  const { data: activeChallenges } = useQuery({
+  const { data: activeChallenges, refetch: refetchChallenges } = useQuery({
     queryKey: ['active-challenges', user?.id],
     queryFn: async () => {
       if (!user) return [];
@@ -63,41 +84,48 @@ export default function FriendChallengePage() {
       return data || [];
     },
     enabled: !!user,
+    refetchInterval: 5000, // Refresh every 5 seconds for live updates
   });
 
-  // Fetch pending challenges received
+  // Fetch pending challenges received with remaining time
   const { data: pendingChallenges } = useQuery({
     queryKey: ['pending-challenges', user?.id],
     queryFn: async () => {
       if (!user) return [];
       
+      // Only get non-expired pending challenges
+      const expiryTime = new Date(Date.now() - CHALLENGE_EXPIRY_MS).toISOString();
+      
       const { data } = await supabase
         .from('friend_challenges')
         .select('*')
         .eq('challenged_id', user.id)
-        .eq('status', 'pending');
+        .eq('status', 'pending')
+        .gte('created_at', expiryTime);
 
       if (!data || data.length === 0) return [];
 
       const challengerIds = data.map(c => c.challenger_id);
       const { data: profiles } = await supabase
-        .from('user_profiles')
+        .from('leaderboard_profiles')
         .select('*')
         .in('user_id', challengerIds);
 
       return data.map(c => ({
         ...c,
-        challenger: profiles?.find(p => p.user_id === c.challenger_id)
+        challenger: profiles?.find(p => p.user_id === c.challenger_id),
+        remainingTime: Math.max(0, CHALLENGE_EXPIRY_MS - (Date.now() - new Date(c.created_at).getTime()))
       }));
     },
     enabled: !!user,
+    refetchInterval: 1000, // Refresh every second for countdown
   });
 
   // Fetch group challenges (challenges created by friends that user can participate in)
   const { data: groupChallenges } = useQuery({
     queryKey: ['group-challenges', user?.id],
     queryFn: async () => {
-      if (!user || !friends) return [];
+      if (!user || !friends || friends.length === 0) return [];
       
       const friendIds = friends.map(f => f.user_id);
       if (friendIds.length === 0) return [];
@@ -112,10 +140,10 @@ export default function FriendChallengePage() {
 
       if (!data || data.length === 0) return [];
 
-      // Get creator profiles
+      // Get creator profiles from leaderboard_profiles
       const creatorIds = [...new Set(data.map(c => c.challenger_id))];
       const { data: profiles } = await supabase
-        .from('user_profiles')
+        .from('leaderboard_profiles')
         .select('*')
         .in('user_id', creatorIds);
 
@@ -124,7 +152,7 @@ export default function FriendChallengePage() {
         creator: profiles?.find(p => p.user_id === c.challenger_id)
       }));
     },
-    enabled: !!user && !!friends,
+    enabled: !!user && friends && friends.length > 0,
   });
 
   // Fetch completed challenges with results
@@ -143,10 +171,10 @@ export default function FriendChallengePage() {
 
       if (!data || data.length === 0) return [];
 
-      // Get all user profiles involved
+      // Get all user profiles involved from leaderboard_profiles
       const userIds = [...new Set(data.flatMap(c => [c.challenger_id, c.challenged_id]))];
       const { data: profiles } = await supabase
-        .from('user_profiles')
+        .from('leaderboard_profiles')
         .select('*')
         .in('user_id', userIds);
 
@@ -215,18 +243,23 @@ export default function FriendChallengePage() {
     }
   });
 
-  // Accept challenge
+  // Accept challenge with countdown
   const acceptChallenge = useMutation({
     mutationFn: async (challengeId: string) => {
       await supabase
         .from('friend_challenges')
         .update({ status: 'active' })
         .eq('id', challengeId);
+      return challengeId;
     },
-    onSuccess: () => {
-      toast.success('Défi accepté! Que le meilleur gagne!');
+    onSuccess: (challengeId) => {
+      toast.success('Défi accepté!');
       queryClient.invalidateQueries({ queryKey: ['pending-challenges'] });
       queryClient.invalidateQueries({ queryKey: ['active-challenges'] });
+      // Start countdown
+      setPendingChallengeId(challengeId);
+      setCountdown(10);
+      setShowCountdown(true);
     }
   });
 
@@ -235,9 +268,9 @@ export default function FriendChallengePage() {
     navigate(`/app/challenge-play/${challengeId}`);
   };
 
-  const filteredFriends = friends?.filter(f =>
+  const filteredFriends = friends.filter(f =>
     f.display_name?.toLowerCase().includes(searchQuery.toLowerCase())
-  ) || [];
+  );
 
   const hasPendingChallenge = (friendId: string) => {
     return activeChallenges?.some(c => 
@@ -265,6 +298,48 @@ export default function FriendChallengePage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-pink-50 to-background pb-24">
+      {/* Countdown Overlay */}
+      <AnimatePresence>
+        {showCountdown && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center"
+          >
+            <motion.div
+              initial={{ scale: 0.5 }}
+              animate={{ scale: 1 }}
+              className="text-center"
+            >
+              <motion.p 
+                className="text-white text-xl mb-4"
+                initial={{ opacity: 0, y: -20 }}
+                animate={{ opacity: 1, y: 0 }}
+              >
+                Défi accepté!
+              </motion.p>
+              <motion.div
+                key={countdown}
+                initial={{ scale: 2, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                className="text-8xl font-black text-white"
+              >
+                {countdown}
+              </motion.div>
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.5 }}
+                className="mt-8"
+              >
+                <Timer className="w-8 h-8 text-pink-400 mx-auto animate-pulse" />
+              </motion.div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Header */}
       <div className="sticky top-0 z-20 bg-background/95 backdrop-blur-sm border-b px-4 py-4">
         <div className="flex items-center justify-between">
@@ -280,14 +355,35 @@ export default function FriendChallengePage() {
               <p className="text-sm text-muted-foreground">Créez ou rejoignez un défi</p>
             </div>
           </div>
-          <Button 
-            size="sm" 
-            className="bg-gradient-to-r from-pink-500 to-rose-500"
-            onClick={() => setShowCreateChallenge(true)}
-          >
-            <Plus className="w-4 h-4 mr-1" />
-            Créer
-          </Button>
+          <div className="flex items-center gap-2">
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="ghost" size="icon">
+                  <HelpCircle className="w-5 h-5 text-muted-foreground" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-72">
+                <div className="space-y-2">
+                  <h4 className="font-semibold flex items-center gap-2">
+                    <Info className="w-4 h-4 text-pink-500" />
+                    Défis entre amis
+                  </h4>
+                  <p className="text-sm text-muted-foreground">
+                    Défiez vos amis en 1v1! Envoyez un défi, votre ami a <strong>1 minute</strong> pour accepter. 
+                    Après acceptation, un compte à rebours de 10 secondes démarre avant le début du match.
+                  </p>
+                </div>
+              </PopoverContent>
+            </Popover>
+            <Button 
+              size="sm" 
+              className="bg-gradient-to-r from-pink-500 to-rose-500"
+              onClick={() => setShowCreateChallenge(true)}
+            >
+              <Plus className="w-4 h-4 mr-1" />
+              Créer
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -310,33 +406,42 @@ export default function FriendChallengePage() {
               >
                 <h3 className="font-semibold text-sm text-muted-foreground">DÉFIS REÇUS</h3>
                 
-                {pendingChallenges.map((challenge: any) => (
-                  <motion.div
-                    key={challenge.id}
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    className="bg-gradient-to-r from-pink-500 to-rose-500 rounded-2xl p-4 text-white"
-                  >
-                    <div className="flex items-center gap-4">
-                      <Avatar className="h-12 w-12 border-2 border-white">
-                        <AvatarImage src={challenge.challenger?.avatar_url} />
-                        <AvatarFallback>{challenge.challenger?.display_name?.[0] || '?'}</AvatarFallback>
-                      </Avatar>
-                      <div className="flex-1">
-                        <p className="font-bold">{challenge.challenger?.display_name || 'Anonyme'}</p>
-                        <p className="text-sm text-white/80">{challenge.exercises_count} questions</p>
+                {pendingChallenges.map((challenge: any) => {
+                  const remainingSeconds = Math.floor((challenge.remainingTime || 0) / 1000);
+                  return (
+                    <motion.div
+                      key={challenge.id}
+                      initial={{ opacity: 0, x: -20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      className="bg-gradient-to-r from-pink-500 to-rose-500 rounded-2xl p-4 text-white"
+                    >
+                      <div className="flex items-center gap-4">
+                        <Avatar className="h-12 w-12 border-2 border-white">
+                          <AvatarImage src={challenge.challenger?.avatar_url} />
+                          <AvatarFallback>{challenge.challenger?.display_name?.[0] || '?'}</AvatarFallback>
+                        </Avatar>
+                        <div className="flex-1">
+                          <p className="font-bold">{challenge.challenger?.display_name || 'Anonyme'}</p>
+                          <div className="flex items-center gap-2 text-sm text-white/80">
+                            <span>{challenge.exercises_count} questions</span>
+                            <span className="text-xs bg-white/20 px-2 py-0.5 rounded-full flex items-center gap-1">
+                              <Timer className="w-3 h-3" />
+                              {remainingSeconds}s
+                            </span>
+                          </div>
+                        </div>
+                        <Button 
+                          variant="secondary" 
+                          size="sm"
+                          onClick={() => acceptChallenge.mutate(challenge.id)}
+                        >
+                          <Swords className="w-4 h-4 mr-1" />
+                          Accepter
+                        </Button>
                       </div>
-                      <Button 
-                        variant="secondary" 
-                        size="sm"
-                        onClick={() => acceptChallenge.mutate(challenge.id)}
-                      >
-                        <Swords className="w-4 h-4 mr-1" />
-                        Accepter
-                      </Button>
-                    </div>
-                  </motion.div>
-                ))}
+                    </motion.div>
+                  );
+                })}
               </motion.div>
             )}
 
