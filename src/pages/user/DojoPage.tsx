@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { Swords, Brain, AlertCircle, Loader2, RefreshCw, Users, ChevronLeft, Play, ArrowLeft } from 'lucide-react';
+import { Swords, Brain, AlertCircle, Loader2, RefreshCw, Users, ChevronLeft, Play, ArrowLeft, Timer, Target, Trophy, Shield, Crown } from 'lucide-react';
 import { useGame } from '@/contexts/GameContext';
 import { GameHeader } from '@/components/user/GameHeader';
 import { BottomTabBar } from '@/components/user/BottomTabBar';
@@ -169,8 +169,8 @@ export default function DojoPage() {
           )}
         </motion.div>
 
-        {/* Practice Modes */}
-        <div className="grid grid-cols-2 gap-3 mb-6">
+        {/* Practice Modes - Row 1 */}
+        <div className="grid grid-cols-2 gap-3 mb-3">
           <motion.button
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
@@ -187,7 +187,7 @@ export default function DojoPage() {
           <motion.button
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.2 }}
+            transition={{ delay: 0.15 }}
             whileTap={{ scale: 0.95 }}
             onClick={handleQuickReview}
             className="bg-gradient-to-br from-primary to-emerald-600 rounded-2xl p-4 text-white text-left"
@@ -198,14 +198,91 @@ export default function DojoPage() {
           </motion.button>
         </div>
 
+        {/* Practice Modes - Row 2 */}
+        <div className="grid grid-cols-2 gap-3 mb-3">
+          <motion.button
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.2 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={() => navigate('/app/timed-mode')}
+            className="bg-gradient-to-br from-orange-500 to-red-500 rounded-2xl p-4 text-white text-left"
+          >
+            <Timer className="w-8 h-8 mb-2" />
+            <h3 className="font-bold">Mode Chrono</h3>
+            <p className="text-sm opacity-80">Contre la montre</p>
+          </motion.button>
+
+          <motion.button
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.25 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={() => navigate('/app/daily-challenges')}
+            className="bg-gradient-to-br from-amber-500 to-yellow-500 rounded-2xl p-4 text-white text-left"
+          >
+            <Target className="w-8 h-8 mb-2" />
+            <h3 className="font-bold">Défis du Jour</h3>
+            <p className="text-sm opacity-80">Objectifs quotidiens</p>
+          </motion.button>
+        </div>
+
+        {/* Practice Modes - Row 3 */}
+        <div className="grid grid-cols-2 gap-3 mb-3">
+          <motion.button
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.3 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={() => navigate('/app/friend-challenge')}
+            className="bg-gradient-to-br from-blue-500 to-indigo-600 rounded-2xl p-4 text-white text-left"
+          >
+            <Users className="w-8 h-8 mb-2" />
+            <h3 className="font-bold">Défier un Ami</h3>
+            <p className="text-sm opacity-80">Défi multi-joueurs</p>
+          </motion.button>
+
+          <motion.button
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.35 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={() => navigate('/app/boss-battle')}
+            className="bg-gradient-to-br from-rose-600 to-pink-600 rounded-2xl p-4 text-white text-left"
+          >
+            <Shield className="w-8 h-8 mb-2" />
+            <h3 className="font-bold">Combat de Boss</h3>
+            <p className="text-sm opacity-80">Affronter le maître</p>
+          </motion.button>
+        </div>
+
+        {/* Dojo Leaderboard Button */}
+        <motion.button
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.4 }}
+          whileTap={{ scale: 0.98 }}
+          onClick={() => navigate('/app/dojo-leaderboard')}
+          className="w-full bg-gradient-to-r from-yellow-500 to-amber-500 rounded-2xl p-4 text-white text-left mb-3 flex items-center gap-4"
+        >
+          <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
+            <Crown className="w-6 h-6" />
+          </div>
+          <div className="flex-1">
+            <h3 className="font-bold text-lg">Classement Dojo</h3>
+            <p className="text-sm opacity-80">Voir le top des combattants</p>
+          </div>
+          <Trophy className="w-5 h-5" />
+        </motion.button>
+
         {/* Practice with Friends Button */}
         <motion.button
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.25 }}
+          transition={{ delay: 0.45 }}
           whileTap={{ scale: 0.98 }}
           onClick={() => setShowFriendsProgress(true)}
-          className="w-full bg-gradient-to-r from-blue-500 to-indigo-500 rounded-2xl p-4 text-white text-left mb-6 flex items-center gap-4"
+          className="w-full bg-gradient-to-r from-cyan-500 to-blue-500 rounded-2xl p-4 text-white text-left mb-6 flex items-center gap-4"
         >
           <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
             <Users className="w-6 h-6" />

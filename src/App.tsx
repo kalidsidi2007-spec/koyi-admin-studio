@@ -26,6 +26,11 @@ import ShopPage from "./pages/user/ShopPage";
 import PracticePage from "./pages/user/PracticePage";
 import HardModePage from "./pages/user/HardModePage";
 import QuickReviewPage from "./pages/user/QuickReviewPage";
+import TimedModePage from "./pages/user/TimedModePage";
+import DailyChallengesPage from "./pages/user/DailyChallengesPage";
+import FriendChallengePage from "./pages/user/FriendChallengePage";
+import DojoLeaderboardPage from "./pages/user/DojoLeaderboardPage";
+import BossBattlePage from "./pages/user/BossBattlePage";
 
 const queryClient = new QueryClient();
 
@@ -58,6 +63,11 @@ const App = () => (
               <Route path="practice/:courseId" element={<PracticePage />} />
               <Route path="hard-mode" element={<HardModePage />} />
               <Route path="quick-review" element={<QuickReviewPage />} />
+              <Route path="timed-mode" element={<TimedModePage />} />
+              <Route path="daily-challenges" element={<DailyChallengesPage />} />
+              <Route path="friend-challenge" element={<FriendChallengePage />} />
+              <Route path="dojo-leaderboard" element={<DojoLeaderboardPage />} />
+              <Route path="boss-battle" element={<BossBattlePage />} />
             </Route>
             
             <Route path="*" element={<NotFound />} />
