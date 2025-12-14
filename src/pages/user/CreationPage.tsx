@@ -10,8 +10,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
-import GameHeader from '@/components/user/GameHeader';
-import BottomTabBar from '@/components/user/BottomTabBar';
+import { GameHeader } from '@/components/user/GameHeader';
+import { BottomTabBar } from '@/components/user/BottomTabBar';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 
