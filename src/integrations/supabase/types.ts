@@ -50,6 +50,65 @@ export type Database = {
         }
         Relationships: []
       }
+      coop_boss_battles: {
+        Row: {
+          boss_current_health: number
+          boss_max_health: number
+          boss_name: string
+          course_id: string | null
+          created_at: string
+          creator_health: number
+          creator_id: string
+          id: string
+          max_player_health: number
+          partner_health: number
+          partner_id: string | null
+          status: string
+          updated_at: string
+          winner: string | null
+        }
+        Insert: {
+          boss_current_health?: number
+          boss_max_health?: number
+          boss_name?: string
+          course_id?: string | null
+          created_at?: string
+          creator_health?: number
+          creator_id: string
+          id?: string
+          max_player_health?: number
+          partner_health?: number
+          partner_id?: string | null
+          status?: string
+          updated_at?: string
+          winner?: string | null
+        }
+        Update: {
+          boss_current_health?: number
+          boss_max_health?: number
+          boss_name?: string
+          course_id?: string | null
+          created_at?: string
+          creator_health?: number
+          creator_id?: string
+          id?: string
+          max_player_health?: number
+          partner_health?: number
+          partner_id?: string | null
+          status?: string
+          updated_at?: string
+          winner?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coop_boss_battles_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "user_created_courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       course_favorites: {
         Row: {
           course_id: string
