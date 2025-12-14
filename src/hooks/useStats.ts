@@ -140,12 +140,35 @@ export function useStatsOverview() {
         .select('*', { count: 'exact', head: true })
         .eq('is_completed', false);
 
-      const { data: todayStats } = await supabase
-        .from('daily_stats')
-        .select('*')
-        .order('date', { ascending: false })
-        .limit(1)
-        .maybeSingle();
+      // Calculer les vraies stats d'aujourd'hui depuis les tables réelles
+      const today = new Date().toISOString().split('T')[0];
+      
+      // Utilisateurs actifs aujourd'hui (ceux qui ont une activité récente)
+      const { count: todayActiveUsersCount } = await supabase
+        .from('user_profiles')
+        .select('*', { count: 'exact', head: true })
+        .gte('last_activity_at', today);
+
+      // Nouveaux utilisateurs aujourd'hui
+      const { count: todayNewUsersCount } = await supabase
+        .from('user_profiles')
+        .select('*', { count: 'exact', head: true })
+        .gte('created_at', today);
+
+      // Leçons complétées aujourd'hui
+      const { count: todayLessonsCount } = await supabase
+        .from('user_lesson_progress')
+        .select('*', { count: 'exact', head: true })
+        .eq('is_completed', true)
+        .gte('completed_at', today);
+
+      // XP total gagné aujourd'hui
+      const { data: todayXpData } = await supabase
+        .from('user_lesson_progress')
+        .select('xp_earned')
+        .gte('completed_at', today);
+      
+      const todayXpTotal = todayXpData?.reduce((sum, row) => sum + (row.xp_earned || 0), 0) || 0;
 
       return {
         totalCourses: coursesCount || 0,
@@ -154,10 +177,10 @@ export function useStatsOverview() {
         totalUsers: profilesCount || 0,
         completedLessons: completedLessonsCount || 0,
         inProgressLessons: inProgressLessonsCount || 0,
-        todayActiveUsers: (todayStats as DailyStat | null)?.active_users || 0,
-        todayNewUsers: (todayStats as DailyStat | null)?.new_users || 0,
-        todayLessonsCompleted: (todayStats as DailyStat | null)?.lessons_completed || 0,
-        todayXpEarned: (todayStats as DailyStat | null)?.xp_earned || 0,
+        todayActiveUsers: todayActiveUsersCount || 0,
+        todayNewUsers: todayNewUsersCount || 0,
+        todayLessonsCompleted: todayLessonsCount || 0,
+        todayXpEarned: todayXpTotal,
       };
     },
   });
