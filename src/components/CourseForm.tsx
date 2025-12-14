@@ -6,6 +6,8 @@ import { Input } from '@/components/ui/input';
 import { LANGUAGES, LEVELS, LanguageCode } from '@/types/database';
 import { Loader2 } from 'lucide-react';
 
+type LevelType = typeof LEVELS[number];
+
 interface CourseFormProps {
   onSuccess: () => void;
 }
@@ -13,7 +15,7 @@ interface CourseFormProps {
 export default function CourseForm({ onSuccess }: CourseFormProps) {
   const [title, setTitle] = useState('');
   const [languageCode, setLanguageCode] = useState<LanguageCode>('ha');
-  const [level, setLevel] = useState(LEVELS[0]);
+  const [level, setLevel] = useState<LevelType>(LEVELS[0]);
   const [description, setDescription] = useState('');
 
   const createCourse = useCreateCourse();
@@ -66,7 +68,7 @@ export default function CourseForm({ onSuccess }: CourseFormProps) {
             <label className="block text-sm font-medium mb-2">Niveau</label>
             <select
               value={level}
-              onChange={(e) => setLevel(e.target.value)}
+              onChange={(e) => setLevel(e.target.value as LevelType)}
               className="w-full h-11 rounded-2xl border-2 border-input bg-background px-4"
             >
               {LEVELS.map((l) => (
