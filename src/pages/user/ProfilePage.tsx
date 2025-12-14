@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { 
   Trophy, Flame, Zap, Medal, Settings, User, LogOut, Star, Sparkles, Target, 
   Loader2, Heart, Bookmark, UserPlus, Users, Bell, ChevronRight, Search, 
-  Check, X, Play, BookOpen, Mail, Copy, ArrowLeft
+  Check, X, Play, BookOpen, Mail, Copy, ArrowLeft, Camera
 } from 'lucide-react';
 import { useGame } from '@/contexts/GameContext';
 import { GameHeader } from '@/components/user/GameHeader';
@@ -20,6 +20,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { Progress } from '@/components/ui/progress';
+import { AvatarPicker } from '@/components/user/AvatarPicker';
 
 export default function ProfilePage() {
   const { xp, streak } = useGame();
@@ -33,6 +34,7 @@ export default function ProfilePage() {
   const [showSearchFriend, setShowSearchFriend] = useState(false);
   const [showInvitations, setShowInvitations] = useState(false);
   const [showSharedCourses, setShowSharedCourses] = useState(false);
+  const [showAvatarPicker, setShowAvatarPicker] = useState(false);
   const [friendSearch, setFriendSearch] = useState('');
 
   // Fetch user profile
@@ -350,7 +352,8 @@ export default function ProfilePage() {
             <motion.div 
               whileHover={{ scale: 1.05, rotate: 5 }}
               whileTap={{ scale: 0.95 }}
-              className="relative inline-block"
+              onClick={() => setShowAvatarPicker(true)}
+              className="relative inline-block cursor-pointer"
             >
               <motion.div
                 animate={{ rotate: 360 }}
@@ -364,7 +367,18 @@ export default function ProfilePage() {
                 transition={{ duration: 2, repeat: Infinity }}
                 className="w-28 h-28 bg-gradient-to-br from-primary to-emerald-400 rounded-full flex items-center justify-center shadow-2xl"
               >
-                <User className="w-14 h-14 text-white" />
+                {profile?.avatar_url ? (
+                  <span className="text-5xl">{profile.avatar_url}</span>
+                ) : (
+                  <User className="w-14 h-14 text-white" />
+                )}
+              </motion.div>
+              {/* Camera icon overlay */}
+              <motion.div
+                whileHover={{ scale: 1.1 }}
+                className="absolute -bottom-1 -right-1 w-8 h-8 bg-primary rounded-full flex items-center justify-center shadow-lg border-2 border-background"
+              >
+                <Camera className="w-4 h-4 text-white" />
               </motion.div>
             </motion.div>
             
@@ -940,6 +954,13 @@ export default function ProfilePage() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Avatar Picker Modal */}
+      <AvatarPicker 
+        isOpen={showAvatarPicker} 
+        onClose={() => setShowAvatarPicker(false)} 
+        currentAvatar={profile?.avatar_url}
+      />
 
       <BottomTabBar />
     </div>

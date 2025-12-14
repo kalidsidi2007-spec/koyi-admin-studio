@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -11,6 +11,7 @@ interface GameState {
   currentStep: number;
   completedLessons: string[];
   lastActivityDate: string | null;
+  lastLivesUpdate: number; // Timestamp for lives regeneration
 }
 
 interface GameContextType extends GameState {
@@ -22,6 +23,7 @@ interface GameContextType extends GameState {
   refillLives: () => void;
   incrementStreak: () => void;
   syncFromDatabase: () => Promise<void>;
+  gainLife: () => void; // New: gain a life (e.g., after correct answer)
 }
 
 const GameContext = createContext<GameContextType | undefined>(undefined);
@@ -35,23 +37,71 @@ const INITIAL_STATE: GameState = {
   currentStep: 0,
   completedLessons: [],
   lastActivityDate: null,
+  lastLivesUpdate: Date.now(),
 };
+
+const LIVES_REGEN_INTERVAL = 2 * 60 * 1000; // 2 minutes in milliseconds
 
 export function GameProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [state, setState] = useState<GameState>(() => {
     const saved = localStorage.getItem('koyi-game-state');
-    return saved ? JSON.parse(saved) : INITIAL_STATE;
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      // Ensure lastLivesUpdate exists
+      if (!parsed.lastLivesUpdate) {
+        parsed.lastLivesUpdate = Date.now();
+      }
+      return parsed;
+    }
+    return INITIAL_STATE;
   });
+
+  const regenerationTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   // Sync XP from database on mount
   useEffect(() => {
     syncFromDatabase();
   }, []);
 
+  // Save state to localStorage
   useEffect(() => {
     localStorage.setItem('koyi-game-state', JSON.stringify(state));
   }, [state]);
+
+  // Lives regeneration system - regenerate 1 life every 2 minutes
+  useEffect(() => {
+    const checkAndRegenerateLives = () => {
+      if (state.lives < state.maxLives) {
+        const now = Date.now();
+        const timeSinceLastUpdate = now - state.lastLivesUpdate;
+        const livesToAdd = Math.floor(timeSinceLastUpdate / LIVES_REGEN_INTERVAL);
+        
+        if (livesToAdd > 0) {
+          setState(prev => {
+            const newLives = Math.min(prev.maxLives, prev.lives + livesToAdd);
+            return {
+              ...prev,
+              lives: newLives,
+              lastLivesUpdate: now,
+            };
+          });
+        }
+      }
+    };
+
+    // Check immediately on mount
+    checkAndRegenerateLives();
+
+    // Set up interval to check every 30 seconds
+    regenerationTimerRef.current = setInterval(checkAndRegenerateLives, 30000);
+
+    return () => {
+      if (regenerationTimerRef.current) {
+        clearInterval(regenerationTimerRef.current);
+      }
+    };
+  }, [state.lives, state.maxLives, state.lastLivesUpdate]);
 
   const syncFromDatabase = async () => {
     try {
@@ -76,21 +126,32 @@ export function GameProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const loseLife = () => {
+  const loseLife = useCallback(() => {
     setState(prev => ({
       ...prev,
       lives: Math.max(0, prev.lives - 1),
+      lastLivesUpdate: prev.lives === prev.maxLives ? Date.now() : prev.lastLivesUpdate,
     }));
-  };
+  }, []);
 
-  const addGems = (amount: number) => {
+  const gainLife = useCallback(() => {
+    setState(prev => {
+      if (prev.lives >= prev.maxLives) return prev;
+      return {
+        ...prev,
+        lives: Math.min(prev.maxLives, prev.lives + 1),
+      };
+    });
+  }, []);
+
+  const addGems = useCallback((amount: number) => {
     setState(prev => ({
       ...prev,
       gems: prev.gems + amount,
     }));
-  };
+  }, []);
 
-  const spendGems = (amount: number): boolean => {
+  const spendGems = useCallback((amount: number): boolean => {
     if (state.gems >= amount) {
       setState(prev => ({
         ...prev,
@@ -99,9 +160,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
       return true;
     }
     return false;
-  };
+  }, [state.gems]);
 
-  const addXP = (amount: number) => {
+  const addXP = useCallback((amount: number) => {
     setState(prev => ({
       ...prev,
       xp: prev.xp + amount,
@@ -109,9 +170,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
     // Invalidate leaderboard and profile queries to sync new XP
     queryClient.invalidateQueries({ queryKey: ['leaderboard'] });
     queryClient.invalidateQueries({ queryKey: ['user-profile'] });
-  };
+  }, [queryClient]);
 
-  const completeLesson = (lessonId: string) => {
+  const completeLesson = useCallback((lessonId: string) => {
     setState(prev => {
       if (prev.completedLessons.includes(lessonId)) return prev;
       return {
@@ -120,27 +181,29 @@ export function GameProvider({ children }: { children: ReactNode }) {
         currentStep: prev.currentStep + 1,
       };
     });
-  };
+  }, []);
 
-  const refillLives = () => {
+  const refillLives = useCallback(() => {
     if (spendGems(10)) {
       setState(prev => ({
         ...prev,
         lives: prev.maxLives,
+        lastLivesUpdate: Date.now(),
       }));
     }
-  };
+  }, [spendGems]);
 
-  const incrementStreak = () => {
+  const incrementStreak = useCallback(() => {
     const today = new Date().toDateString();
-    if (state.lastActivityDate !== today) {
-      setState(prev => ({
+    setState(prev => {
+      if (prev.lastActivityDate === today) return prev;
+      return {
         ...prev,
         streak: prev.streak + 1,
         lastActivityDate: today,
-      }));
-    }
-  };
+      };
+    });
+  }, []);
 
   return (
     <GameContext.Provider
@@ -154,6 +217,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         refillLives,
         incrementStreak,
         syncFromDatabase,
+        gainLife,
       }}
     >
       {children}

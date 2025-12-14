@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, useParams } from 'react-router-dom';
-import { X, Volume2, Loader2 } from 'lucide-react';
+import { X, Volume2, Loader2, Heart } from 'lucide-react';
 import { useGame } from '@/contexts/GameContext';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -21,14 +21,15 @@ interface Exercise {
 export function LessonGame() {
   const { lessonId } = useParams();
   const navigate = useNavigate();
-  const { lives, loseLife, addXP, completeLesson: completeLocalLesson, incrementStreak } = useGame();
+  const { lives, loseLife, gainLife, addXP, completeLesson: completeLocalLesson, incrementStreak, maxLives } = useGame();
   const completeLessonMutation = useCompleteLesson();
 
   const { data: exercises, isLoading } = useUserExercises(lessonId || '');
   const { data: lessons } = useUserLessons();
   
-  // Track mistakes in this lesson
+  // Track mistakes and correct answers in this lesson
   const mistakesCount = useRef(0);
+  const correctCount = useRef(0);
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
@@ -36,6 +37,7 @@ export function LessonGame() {
   const [isCorrect, setIsCorrect] = useState(false);
   const [score, setScore] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
+  const [showHeartGain, setShowHeartGain] = useState(false);
 
   const exercise = exercises?.[currentIndex];
   const progress = exercises ? ((currentIndex + 1) / exercises.length) * 100 : 0;
@@ -60,7 +62,16 @@ export function LessonGame() {
 
     if (correct) {
       setScore(prev => prev + 10);
+      correctCount.current += 1;
+      
+      // Every 3 correct answers, gain a life if not at max
+      if (correctCount.current % 3 === 0 && lives < maxLives) {
+        gainLife();
+        setShowHeartGain(true);
+        setTimeout(() => setShowHeartGain(false), 1500);
+      }
     } else {
+      // Lose life only during lesson (not practice/dojo)
       loseLife();
       mistakesCount.current += 1;
     }
@@ -143,6 +154,27 @@ export function LessonGame() {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
+      {/* Heart Gain Animation */}
+      <AnimatePresence>
+        {showHeartGain && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.5, y: 50 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.5, y: -50 }}
+            className="fixed top-24 left-1/2 -translate-x-1/2 z-[100] pointer-events-none"
+          >
+            <motion.div
+              animate={{ scale: [1, 1.2, 1] }}
+              transition={{ duration: 0.5, repeat: 2 }}
+              className="flex items-center gap-2 bg-gradient-to-r from-red-500 to-pink-500 text-white px-5 py-3 rounded-full shadow-2xl"
+            >
+              <Heart className="w-6 h-6" fill="currentColor" />
+              <span className="font-bold text-lg">+1 Vie!</span>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Header */}
       <header className="flex items-center gap-4 p-4 border-b">
         <Button

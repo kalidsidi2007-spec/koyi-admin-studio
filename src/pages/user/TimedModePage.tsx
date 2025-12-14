@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { Timer, ArrowLeft, CheckCircle2, XCircle, Zap, Trophy } from 'lucide-react';
+import { Timer, ArrowLeft, CheckCircle2, XCircle, Zap, Trophy, Sparkles, Flame, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -18,10 +18,14 @@ export default function TimedModePage() {
   const [timeLeft, setTimeLeft] = useState(TIME_LIMIT);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [score, setScore] = useState(0);
+  const [combo, setCombo] = useState(0);
+  const [maxCombo, setMaxCombo] = useState(0);
   const [isFinished, setIsFinished] = useState(false);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
   const [shuffledAnswers, setShuffledAnswers] = useState<string[]>([]);
+  const [showComboEffect, setShowComboEffect] = useState(false);
+  const [shakeScreen, setShakeScreen] = useState(false);
 
   // Fetch random exercises
   const { data: exercises, isLoading } = useQuery({
@@ -53,7 +57,7 @@ export default function TimedModePage() {
     enabled: !!user,
   });
 
-  // Timer countdown
+  // Timer countdown with urgency effects
   useEffect(() => {
     if (isFinished || !exercises || exercises.length === 0) return;
     
@@ -146,6 +150,19 @@ export default function TimedModePage() {
     
     if (correct) {
       setScore(prev => prev + 1);
+      setCombo(prev => {
+        const newCombo = prev + 1;
+        if (newCombo > maxCombo) setMaxCombo(newCombo);
+        if (newCombo >= 3) {
+          setShowComboEffect(true);
+          setTimeout(() => setShowComboEffect(false), 800);
+        }
+        return newCombo;
+      });
+    } else {
+      setCombo(0);
+      setShakeScreen(true);
+      setTimeout(() => setShakeScreen(false), 300);
     }
 
     setTimeout(() => {
@@ -156,8 +173,8 @@ export default function TimedModePage() {
       } else {
         setIsFinished(true);
       }
-    }, 500);
-  }, [selectedAnswer, exercises, currentIndex]);
+    }, 400);
+  }, [selectedAnswer, exercises, currentIndex, maxCombo]);
 
   useEffect(() => {
     if (isFinished && score > 0) {
@@ -165,7 +182,7 @@ export default function TimedModePage() {
     }
   }, [isFinished]);
 
-  // Shuffle answers only when question changes - MUST be before any conditional returns
+  // Shuffle answers only when question changes
   useEffect(() => {
     if (exercises && exercises.length > 0 && currentIndex < exercises.length) {
       const currentExercise = exercises[currentIndex];
@@ -178,71 +195,169 @@ export default function TimedModePage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gradient-to-b from-blue-50 to-background flex items-center justify-center">
-        <Timer className="w-12 h-12 text-blue-500 animate-pulse" />
+      <div className="min-h-screen bg-gradient-to-b from-blue-600 to-indigo-900 flex items-center justify-center">
+        <motion.div
+          animate={{ rotate: 360 }}
+          transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
+        >
+          <Timer className="w-16 h-16 text-white" />
+        </motion.div>
       </div>
     );
   }
 
   if (!exercises || exercises.length === 0) {
     return (
-      <div className="min-h-screen bg-gradient-to-b from-blue-50 to-background p-4">
-        <Button variant="ghost" onClick={() => navigate('/app/dojo')} className="mb-4">
+      <div className="min-h-screen bg-gradient-to-b from-blue-600 to-indigo-900 p-4">
+        <Button variant="ghost" onClick={() => navigate('/app/dojo')} className="mb-4 text-white hover:bg-white/20">
           <ArrowLeft className="w-5 h-5 mr-2" />
           Retour
         </Button>
-        <div className="text-center py-20">
-          <Timer className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
-          <h2 className="text-xl font-bold mb-2">Pas d'exercices disponibles</h2>
-          <p className="text-muted-foreground">Complète d'abord quelques leçons!</p>
-        </div>
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="text-center py-20"
+        >
+          <Timer className="w-20 h-20 mx-auto text-white/50 mb-4" />
+          <h2 className="text-2xl font-bold mb-2 text-white">Pas d'exercices disponibles</h2>
+          <p className="text-white/70">Complète d'abord quelques leçons!</p>
+        </motion.div>
       </div>
     );
   }
 
   if (isFinished) {
     return (
-      <div className="min-h-screen bg-gradient-to-b from-blue-50 to-background flex items-center justify-center p-4">
+      <div className="min-h-screen bg-gradient-to-b from-blue-600 via-indigo-700 to-purple-900 flex items-center justify-center p-4 overflow-hidden">
+        {/* Background confetti */}
+        {[...Array(20)].map((_, i) => (
+          <motion.div
+            key={i}
+            initial={{ opacity: 0, y: -50, x: Math.random() * 400 - 200 }}
+            animate={{ 
+              opacity: [0, 1, 1, 0], 
+              y: [0, window.innerHeight + 100],
+              rotate: [0, 360 * (Math.random() > 0.5 ? 1 : -1)]
+            }}
+            transition={{ duration: 3 + Math.random() * 2, delay: i * 0.1, repeat: Infinity }}
+            className="absolute w-3 h-3 rounded-sm"
+            style={{ 
+              left: `${Math.random() * 100}%`,
+              backgroundColor: ['#FFD700', '#FF6B6B', '#4ECDC4', '#A855F7', '#10B981'][i % 5]
+            }}
+          />
+        ))}
+
         <motion.div
-          initial={{ scale: 0.8, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          className="bg-card border rounded-3xl p-8 text-center max-w-sm w-full"
+          initial={{ scale: 0.5, opacity: 0, rotateY: -90 }}
+          animate={{ scale: 1, opacity: 1, rotateY: 0 }}
+          transition={{ type: 'spring', damping: 15 }}
+          className="bg-white/10 backdrop-blur-xl border border-white/20 rounded-3xl p-8 text-center max-w-sm w-full shadow-2xl"
         >
           <motion.div
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            transition={{ delay: 0.2, type: 'spring' }}
-            className="w-24 h-24 mx-auto mb-6 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-full flex items-center justify-center"
+            initial={{ scale: 0, rotate: -180 }}
+            animate={{ scale: 1, rotate: 0 }}
+            transition={{ delay: 0.3, type: 'spring', damping: 10 }}
+            className="relative"
           >
-            <Trophy className="w-12 h-12 text-white" />
+            <motion.div
+              animate={{ 
+                boxShadow: ['0 0 30px rgba(59, 130, 246, 0.5)', '0 0 60px rgba(139, 92, 246, 0.5)', '0 0 30px rgba(59, 130, 246, 0.5)']
+              }}
+              transition={{ duration: 2, repeat: Infinity }}
+              className="w-28 h-28 mx-auto mb-6 bg-gradient-to-br from-yellow-400 via-orange-500 to-red-500 rounded-full flex items-center justify-center"
+            >
+              <Trophy className="w-14 h-14 text-white drop-shadow-lg" />
+            </motion.div>
+            
+            {/* Sparkles around trophy */}
+            {[...Array(6)].map((_, i) => (
+              <motion.div
+                key={i}
+                animate={{ 
+                  scale: [0, 1, 0],
+                  opacity: [0, 1, 0],
+                  rotate: [0, 180]
+                }}
+                transition={{ duration: 1.5, delay: i * 0.2, repeat: Infinity }}
+                className="absolute"
+                style={{
+                  top: `${30 + Math.sin(i * Math.PI / 3) * 50}%`,
+                  left: `${50 + Math.cos(i * Math.PI / 3) * 50}%`,
+                }}
+              >
+                <Sparkles className="w-5 h-5 text-yellow-300" />
+              </motion.div>
+            ))}
           </motion.div>
           
-          <h2 className="text-2xl font-bold mb-2">Temps écoulé!</h2>
+          <motion.h2
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.5 }}
+            className="text-3xl font-bold mb-2 text-white"
+          >
+            Temps écoulé!
+          </motion.h2>
           
           <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.4 }}
+            initial={{ opacity: 0, scale: 0 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ delay: 0.6, type: 'spring' }}
             className="my-6"
           >
-            <p className="text-6xl font-bold text-blue-500">{score}</p>
-            <p className="text-muted-foreground">bonnes réponses</p>
+            <motion.p 
+              animate={{ scale: [1, 1.1, 1] }}
+              transition={{ duration: 0.5, repeat: 3, delay: 0.8 }}
+              className="text-7xl font-bold bg-gradient-to-r from-yellow-300 to-orange-400 bg-clip-text text-transparent"
+            >
+              {score}
+            </motion.p>
+            <p className="text-white/70">bonnes réponses</p>
           </motion.div>
 
-          <div className="flex items-center justify-center gap-2 mb-6 text-sm">
-            <Zap className="w-5 h-5 text-yellow-500" />
-            <span className="font-bold">+{score * 5} XP</span>
-          </div>
+          {/* Stats row */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.7 }}
+            className="flex items-center justify-center gap-6 mb-6"
+          >
+            <div className="flex items-center gap-2 bg-white/10 px-4 py-2 rounded-full">
+              <Zap className="w-5 h-5 text-yellow-400" />
+              <span className="font-bold text-white">+{score * 5} XP</span>
+            </div>
+            <div className="flex items-center gap-2 bg-white/10 px-4 py-2 rounded-full">
+              <Flame className="w-5 h-5 text-orange-400" />
+              <span className="font-bold text-white">x{maxCombo} max</span>
+            </div>
+          </motion.div>
 
-          <div className="space-y-3">
-            <Button className="w-full" onClick={() => window.location.reload()}>
-              <Timer className="w-4 h-4 mr-2" />
-              Rejouer
-            </Button>
-            <Button variant="outline" className="w-full" onClick={() => navigate('/app/dojo')}>
-              Retour au Dojo
-            </Button>
-          </div>
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.8 }}
+            className="space-y-3"
+          >
+            <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+              <Button 
+                className="w-full py-6 text-lg font-bold rounded-2xl bg-gradient-to-r from-blue-500 to-indigo-500 hover:from-blue-600 hover:to-indigo-600 border-0"
+                onClick={() => window.location.reload()}
+              >
+                <Timer className="w-5 h-5 mr-2" />
+                Rejouer
+              </Button>
+            </motion.div>
+            <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+              <Button 
+                variant="outline" 
+                className="w-full py-6 text-lg font-bold rounded-2xl bg-white/10 border-white/20 text-white hover:bg-white/20"
+                onClick={() => navigate('/app/dojo')}
+              >
+                Retour au Dojo
+              </Button>
+            </motion.div>
+          </motion.div>
         </motion.div>
       </div>
     );
@@ -250,83 +365,192 @@ export default function TimedModePage() {
 
   const currentExercise = exercises[currentIndex];
   const timeProgress = (timeLeft / TIME_LIMIT) * 100;
+  const isUrgent = timeLeft <= 10;
+  const isCritical = timeLeft <= 5;
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-blue-50 to-background p-4">
+    <motion.div 
+      animate={shakeScreen ? { x: [-10, 10, -10, 10, 0] } : {}}
+      transition={{ duration: 0.3 }}
+      className={`min-h-screen p-4 transition-all duration-500 ${
+        isCritical 
+          ? 'bg-gradient-to-b from-red-600 to-red-900' 
+          : isUrgent 
+            ? 'bg-gradient-to-b from-orange-500 to-red-700'
+            : 'bg-gradient-to-b from-blue-600 to-indigo-900'
+      }`}
+    >
+      {/* Combo Effect Overlay */}
+      <AnimatePresence>
+        {showComboEffect && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.5 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 1.5 }}
+            className="fixed inset-0 z-50 pointer-events-none flex items-center justify-center"
+          >
+            <motion.div
+              animate={{ scale: [1, 1.3, 1], rotate: [0, 10, -10, 0] }}
+              transition={{ duration: 0.5 }}
+              className="bg-gradient-to-r from-yellow-400 to-orange-500 px-8 py-4 rounded-2xl shadow-2xl"
+            >
+              <div className="flex items-center gap-3">
+                <Flame className="w-10 h-10 text-white" />
+                <span className="text-4xl font-bold text-white">COMBO x{combo}!</span>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
-        <Button variant="ghost" size="icon" onClick={() => navigate('/app/dojo')}>
-          <ArrowLeft className="w-5 h-5" />
-        </Button>
+        <motion.div whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }}>
+          <Button variant="ghost" size="icon" onClick={() => navigate('/app/dojo')} className="text-white hover:bg-white/20">
+            <ArrowLeft className="w-6 h-6" />
+          </Button>
+        </motion.div>
+        
         <div className="flex items-center gap-3">
-          <div className={`flex items-center gap-2 px-4 py-2 rounded-full font-bold ${
-            timeLeft <= 10 ? 'bg-red-100 text-red-600 animate-pulse' : 'bg-blue-100 text-blue-600'
-          }`}>
-            <Timer className="w-5 h-5" />
-            {timeLeft}s
-          </div>
-          <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-green-100 text-green-600 font-bold">
+          {/* Combo indicator */}
+          {combo >= 2 && (
+            <motion.div
+              initial={{ scale: 0, rotate: -180 }}
+              animate={{ scale: 1, rotate: 0 }}
+              className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-gradient-to-r from-orange-500 to-red-500"
+            >
+              <Flame className="w-4 h-4 text-white" />
+              <span className="font-bold text-white text-sm">x{combo}</span>
+            </motion.div>
+          )}
+          
+          {/* Timer */}
+          <motion.div 
+            animate={isUrgent ? { scale: [1, 1.1, 1] } : {}}
+            transition={{ duration: 0.5, repeat: isUrgent ? Infinity : 0 }}
+            className={`flex items-center gap-2 px-4 py-2 rounded-full font-bold ${
+              isCritical 
+                ? 'bg-red-100 text-red-600' 
+                : isUrgent 
+                  ? 'bg-orange-100 text-orange-600' 
+                  : 'bg-white/20 text-white'
+            }`}
+          >
+            <Timer className={`w-5 h-5 ${isUrgent ? 'animate-pulse' : ''}`} />
+            <span className="text-lg tabular-nums">{timeLeft}s</span>
+          </motion.div>
+          
+          {/* Score */}
+          <motion.div
+            key={score}
+            initial={{ scale: 1.3 }}
+            animate={{ scale: 1 }}
+            className="flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-green-400 to-emerald-500 text-white font-bold"
+          >
             <CheckCircle2 className="w-5 h-5" />
-            {score}
-          </div>
+            <span className="text-lg">{score}</span>
+          </motion.div>
         </div>
       </div>
 
-      {/* Timer Progress */}
-      <Progress 
-        value={timeProgress} 
-        className={`h-2 mb-8 ${timeLeft <= 10 ? '[&>div]:bg-red-500' : '[&>div]:bg-blue-500'}`} 
-      />
+      {/* Progress Bar with pulse effect */}
+      <div className="relative mb-8">
+        <Progress 
+          value={timeProgress} 
+          className={`h-3 ${isCritical ? '[&>div]:bg-red-500' : isUrgent ? '[&>div]:bg-orange-500' : '[&>div]:bg-white'}`} 
+        />
+        {isUrgent && (
+          <motion.div
+            animate={{ opacity: [0.5, 1, 0.5] }}
+            transition={{ duration: 0.5, repeat: Infinity }}
+            className="absolute inset-0 bg-red-500/30 rounded-full"
+          />
+        )}
+      </div>
 
-      {/* Question */}
+      {/* Question Card */}
       <motion.div
         key={currentIndex}
-        initial={{ opacity: 0, x: 50 }}
-        animate={{ opacity: 1, x: 0 }}
+        initial={{ opacity: 0, x: 100, rotateY: -30 }}
+        animate={{ opacity: 1, x: 0, rotateY: 0 }}
+        exit={{ opacity: 0, x: -100, rotateY: 30 }}
+        transition={{ type: 'spring', damping: 20 }}
         className="mb-8"
       >
-        <h2 className="text-xl font-bold text-center mb-2">Question {currentIndex + 1}</h2>
-        <p className="text-center text-lg text-muted-foreground">{currentExercise.prompt}</p>
+        <motion.div 
+          className="bg-white/10 backdrop-blur-sm border border-white/20 rounded-3xl p-6"
+          whileHover={{ scale: 1.01 }}
+        >
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-white/60 text-sm font-medium">Question {currentIndex + 1}/{exercises.length}</span>
+            <motion.div
+              animate={{ rotate: [0, 360] }}
+              transition={{ duration: 3, repeat: Infinity, ease: 'linear' }}
+            >
+              <Star className="w-5 h-5 text-yellow-400" />
+            </motion.div>
+          </div>
+          <h2 className="text-2xl font-bold text-white text-center">{currentExercise.prompt}</h2>
+        </motion.div>
       </motion.div>
 
-      {/* Answers */}
+      {/* Answer Options */}
       <div className="space-y-3">
         <AnimatePresence mode="wait">
           {shuffledAnswers.map((answer, idx) => {
             const isSelected = selectedAnswer === answer;
             const isCorrectAnswer = answer === currentExercise.correct_answer;
             
-            let bgClass = 'bg-card border-border hover:border-blue-500';
+            let buttonClass = 'bg-white/10 backdrop-blur-sm border-white/30 text-white hover:bg-white/20 hover:border-white/50';
             if (selectedAnswer !== null) {
-              if (isCorrectAnswer) bgClass = 'bg-green-100 border-green-500';
-              else if (isSelected) bgClass = 'bg-red-100 border-red-500';
+              if (isCorrectAnswer) {
+                buttonClass = 'bg-gradient-to-r from-green-400 to-emerald-500 border-green-300 text-white shadow-lg shadow-green-500/30';
+              } else if (isSelected) {
+                buttonClass = 'bg-gradient-to-r from-red-400 to-red-600 border-red-300 text-white shadow-lg shadow-red-500/30';
+              }
             }
 
             return (
               <motion.button
                 key={`${currentIndex}-${idx}`}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: idx * 0.05 }}
-                whileTap={{ scale: 0.98 }}
+                initial={{ opacity: 0, y: 30, scale: 0.9 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -30, scale: 0.9 }}
+                transition={{ delay: idx * 0.08, type: 'spring', damping: 15 }}
+                whileHover={{ scale: selectedAnswer === null ? 1.02 : 1, x: selectedAnswer === null ? 5 : 0 }}
+                whileTap={{ scale: 0.95 }}
                 onClick={() => handleAnswer(answer)}
                 disabled={selectedAnswer !== null}
-                className={`w-full p-4 rounded-xl border-2 text-left font-medium transition-all ${bgClass}`}
+                className={`w-full p-5 rounded-2xl border-2 text-left font-semibold text-lg transition-all ${buttonClass}`}
               >
                 <div className="flex items-center justify-between">
                   <span>{answer}</span>
-                  {selectedAnswer !== null && isCorrectAnswer && (
-                    <CheckCircle2 className="w-5 h-5 text-green-600" />
-                  )}
-                  {selectedAnswer !== null && isSelected && !isCorrectAnswer && (
-                    <XCircle className="w-5 h-5 text-red-600" />
-                  )}
+                  <AnimatePresence>
+                    {selectedAnswer !== null && isCorrectAnswer && (
+                      <motion.div
+                        initial={{ scale: 0, rotate: -180 }}
+                        animate={{ scale: 1, rotate: 0 }}
+                        transition={{ type: 'spring', damping: 10 }}
+                      >
+                        <CheckCircle2 className="w-6 h-6" />
+                      </motion.div>
+                    )}
+                    {selectedAnswer !== null && isSelected && !isCorrectAnswer && (
+                      <motion.div
+                        initial={{ scale: 0 }}
+                        animate={{ scale: 1, rotate: [0, 10, -10, 0] }}
+                        transition={{ duration: 0.3 }}
+                      >
+                        <XCircle className="w-6 h-6" />
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
               </motion.button>
             );
           })}
         </AnimatePresence>
       </div>
-    </div>
+    </motion.div>
   );
 }
