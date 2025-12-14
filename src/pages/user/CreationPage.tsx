@@ -610,6 +610,14 @@ export default function CreationPage() {
                   <Play className="h-4 w-4 mr-2" />
                   Pratiquer
                 </DropdownMenuItem>
+                <DropdownMenuItem onClick={(e) => { 
+                  e.stopPropagation(); 
+                  setSelectedCourseToShare(course);
+                  setShareDialogOpen(true);
+                }}>
+                  <Share2 className="h-4 w-4 mr-2" />
+                  Partager
+                </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={(e) => { e.stopPropagation(); toggleCourseVisibility(course); }}>
                   {course.is_public ? (
