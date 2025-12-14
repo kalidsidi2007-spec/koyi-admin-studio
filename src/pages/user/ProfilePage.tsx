@@ -35,6 +35,7 @@ export default function ProfilePage() {
   const [showInvitations, setShowInvitations] = useState(false);
   const [showSharedCourses, setShowSharedCourses] = useState(false);
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
+  const [showFriendsList, setShowFriendsList] = useState(false);
   const [friendSearch, setFriendSearch] = useState('');
 
   // Fetch user profile
@@ -219,6 +220,29 @@ export default function ProfilePage() {
     mutationFn: async (receiverId: string) => {
       if (!user) throw new Error('Not authenticated');
       
+      // Check if already friends
+      const { data: existingFriend } = await supabase
+        .from('friends')
+        .select('id')
+        .or(`and(user_id.eq.${user.id},friend_id.eq.${receiverId}),and(user_id.eq.${receiverId},friend_id.eq.${user.id})`)
+        .maybeSingle();
+      
+      if (existingFriend) {
+        throw new Error('Vous êtes déjà amis!');
+      }
+      
+      // Check if invitation already exists (in any direction)
+      const { data: existingInvitation } = await supabase
+        .from('friend_invitations')
+        .select('id, status')
+        .or(`and(sender_id.eq.${user.id},receiver_id.eq.${receiverId}),and(sender_id.eq.${receiverId},receiver_id.eq.${user.id})`)
+        .in('status', ['pending', 'accepted'])
+        .maybeSingle();
+      
+      if (existingInvitation) {
+        throw new Error('Une invitation existe déjà');
+      }
+      
       const { error } = await supabase
         .from('friend_invitations')
         .insert({
@@ -231,9 +255,10 @@ export default function ProfilePage() {
     onSuccess: () => {
       toast.success('Invitation envoyée!');
       setShowSearchFriend(false);
+      queryClient.invalidateQueries({ queryKey: ['friend-invitations'] });
     },
-    onError: () => {
-      toast.error('Erreur lors de l\'envoi');
+    onError: (error: Error) => {
+      toast.error(error.message || 'Erreur lors de l\'envoi');
     }
   });
 
@@ -663,6 +688,25 @@ export default function ProfilePage() {
           <motion.div whileTap={{ scale: 0.98 }}>
             <Button
               variant="outline"
+              onClick={() => setShowFriendsList(true)}
+              className="w-full justify-between gap-3 py-6 rounded-2xl"
+            >
+              <div className="flex items-center gap-3">
+                <Users className="w-5 h-5 text-emerald-500" />
+                Mes amis
+                {(friends?.length || 0) > 0 && (
+                  <Badge className="ml-2 bg-emerald-500">
+                    {friends?.length}
+                  </Badge>
+                )}
+              </div>
+              <ChevronRight className="w-5 h-5 text-muted-foreground" />
+            </Button>
+          </motion.div>
+
+          <motion.div whileTap={{ scale: 0.98 }}>
+            <Button
+              variant="outline"
               onClick={() => navigate('/app/select-language')}
               className="w-full justify-between gap-3 py-6 rounded-2xl"
             >
@@ -961,6 +1005,70 @@ export default function ProfilePage() {
         onClose={() => setShowAvatarPicker(false)} 
         currentAvatar={profile?.avatar_url}
       />
+
+      {/* Friends List Modal */}
+      <Dialog open={showFriendsList} onOpenChange={setShowFriendsList}>
+        <DialogContent className="max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Button variant="ghost" size="icon" onClick={() => setShowFriendsList(false)} className="mr-2">
+                <ArrowLeft className="w-5 h-5" />
+              </Button>
+              <Users className="w-5 h-5 text-emerald-500" />
+              Mes amis ({friends?.length || 0})
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            {friends?.length === 0 ? (
+              <div className="text-center py-8">
+                <Users className="w-12 h-12 mx-auto text-muted-foreground mb-3" />
+                <p className="text-muted-foreground">Aucun ami pour le moment</p>
+                <Button 
+                  className="mt-4"
+                  onClick={() => {
+                    setShowFriendsList(false);
+                    setShowSearchFriend(true);
+                  }}
+                >
+                  <UserPlus className="w-4 h-4 mr-2" />
+                  Ajouter un ami
+                </Button>
+              </div>
+            ) : (
+              friends?.map((friend: any) => (
+                <motion.div
+                  key={friend.id}
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  className="flex items-center gap-3 p-4 bg-gradient-to-r from-muted/50 to-transparent rounded-xl border"
+                >
+                  <Avatar className="h-12 w-12 border-2 border-emerald-200">
+                    <AvatarImage src={friend.avatar_url} />
+                    <AvatarFallback className="bg-gradient-to-br from-emerald-400 to-emerald-600 text-white font-bold">
+                      {friend.display_name?.[0]?.toUpperCase() || '?'}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="flex-1">
+                    <p className="font-semibold">{friend.display_name || 'Anonyme'}</p>
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <span className="font-mono bg-muted px-2 py-0.5 rounded">{friend.friend_code || '...'}</span>
+                      <span>•</span>
+                      <span className="flex items-center gap-1">
+                        <Zap className="w-3 h-3 text-primary" />
+                        {(friend.xp_total || 0).toLocaleString()} XP
+                      </span>
+                    </div>
+                  </div>
+                  <Badge variant="outline" className="text-emerald-600 border-emerald-200">
+                    {friend.league || 'Bronze'}
+                  </Badge>
+                </motion.div>
+              ))
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
 
       <BottomTabBar />
     </div>

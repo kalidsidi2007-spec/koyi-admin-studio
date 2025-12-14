@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Bell, Swords, Users, BookOpen, Shield, Check, X } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/popover";
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-
+import { useNotificationSounds } from '@/hooks/useNotificationSounds';
 interface NotificationCount {
   friendInvitations: number;
   courseShares: number;
@@ -39,7 +39,8 @@ export function NotificationBell() {
   const [isAnimating, setIsAnimating] = useState(false);
   const [prevCount, setPrevCount] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
-
+  const { playSound } = useNotificationSounds();
+  const hasPlayedSound = useRef(false);
   // Fetch all notification counts
   const { data: notifications, refetch: refetchNotifications } = useQuery({
     queryKey: ['notifications', user?.id],
@@ -121,15 +122,21 @@ export function NotificationBell() {
       notifications.friendChallenges + notifications.coopBattles
     : 0;
 
-  // Trigger animation when count increases
+  // Trigger animation and sound when count increases
   useEffect(() => {
-    if (totalCount > prevCount) {
+    if (totalCount > prevCount && prevCount !== 0) {
       setIsAnimating(true);
+      // Play sound for new notifications
+      if ((notifications?.friendChallenges || 0) > 0) {
+        playSound('challenge');
+      } else {
+        playSound('notification');
+      }
       const timer = setTimeout(() => setIsAnimating(false), 3000);
       return () => clearTimeout(timer);
     }
     setPrevCount(totalCount);
-  }, [totalCount, prevCount]);
+  }, [totalCount, prevCount, notifications?.friendChallenges, playSound]);
 
   // Set up realtime subscriptions for new notifications
   useEffect(() => {
@@ -192,6 +199,7 @@ export function NotificationBell() {
       if (error) throw error;
     },
     onSuccess: (_, challengeId) => {
+      playSound('accept');
       toast.success('Défi accepté! À toi de jouer!');
       queryClient.invalidateQueries({ queryKey: ['notifications'] });
       queryClient.invalidateQueries({ queryKey: ['pending-challenges-bell'] });
