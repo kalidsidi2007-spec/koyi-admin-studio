@@ -3,10 +3,10 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Trophy, Medal, Crown, Flame, User, Sparkles, Zap } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useLeaderboard, LeaderboardProfile } from '@/hooks/useLeaderboard';
-import { GameHeader } from '@/components/user/GameHeader';
-import { BottomTabBar } from '@/components/user/BottomTabBar';
+import { GameHeader } from '@/user/components/GameHeader';
+import { BottomTabBar } from '@/user/components/BottomTabBar';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { UserProfileModal } from '@/components/user/UserProfileModal';
+import { UserProfileModal } from '@/user/components/UserProfileModal';
 
 const LEAGUES = [
   { name: 'Bronze', color: 'from-amber-600 to-amber-800', bgColor: 'bg-amber-500/10', textColor: 'text-amber-600', icon: Medal, minXp: 0 },

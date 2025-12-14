@@ -1,16 +1,16 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
-import Dashboard from '@/components/Dashboard';
+import AdminDashboard from './AdminDashboard';
 import { Loader2 } from 'lucide-react';
 
-const Index = () => {
+const AdminIndexPage = () => {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
     if (!loading && !user) {
-      navigate('/auth');
+      navigate('/admin/auth');
     }
   }, [user, loading, navigate]);
 
@@ -24,7 +24,7 @@ const Index = () => {
 
   if (!user) return null;
 
-  return <Dashboard />;
+  return <AdminDashboard />;
 };
 
-export default Index;
+export default AdminIndexPage;

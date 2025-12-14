@@ -7,8 +7,8 @@ import {
   Check, X, Play, BookOpen, Mail, Copy, ArrowLeft, Camera
 } from 'lucide-react';
 import { useGame } from '@/contexts/GameContext';
-import { GameHeader } from '@/components/user/GameHeader';
-import { BottomTabBar } from '@/components/user/BottomTabBar';
+import { GameHeader } from '@/user/components/GameHeader';
+import { BottomTabBar } from '@/user/components/BottomTabBar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/hooks/useAuth';
@@ -20,7 +20,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { Progress } from '@/components/ui/progress';
-import { AvatarPicker } from '@/components/user/AvatarPicker';
+import { AvatarPicker } from '@/user/components/AvatarPicker';
 
 export default function ProfilePage() {
   const { xp, streak } = useGame();

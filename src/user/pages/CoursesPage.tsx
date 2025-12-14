@@ -5,8 +5,8 @@ import { useUserCourses, useUserLessons } from '@/hooks/useUserCourses';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { useNavigate } from 'react-router-dom';
-import { GameHeader } from '@/components/user/GameHeader';
-import { BottomTabBar } from '@/components/user/BottomTabBar';
+import { GameHeader } from '@/user/components/GameHeader';
+import { BottomTabBar } from '@/user/components/BottomTabBar';
 
 const CATEGORY_COLORS = [
   'from-emerald-500 to-teal-600',

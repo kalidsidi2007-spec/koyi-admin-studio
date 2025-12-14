@@ -1,16 +1,16 @@
 import { useState } from 'react';
-import Sidebar, { ViewType } from './layout/Sidebar';
-import DashboardHome from './dashboard/DashboardHome';
-import CoursesList from './CoursesList';
-import CourseForm from './CourseForm';
-import LessonEditor from './LessonEditor';
-import AICoursGenerator from './AICoursGenerator';
-import GamificationEngine from './admin/GamificationEngine';
-import UsersManagement from './admin/UsersManagement';
-import LanguagesManagement from './admin/LanguagesManagement';
-import SmartPush from './admin/SmartPush';
-import SettingsPage from './admin/SettingsPage';
-import StatisticsPage from './admin/StatisticsPage';
+import Sidebar, { ViewType } from '../components/layout/Sidebar';
+import DashboardHome from '../components/dashboard/DashboardHome';
+import CoursesList from '../components/CoursesList';
+import CourseForm from '../components/CourseForm';
+import LessonEditor from '../components/LessonEditor';
+import AICoursGenerator from '../components/AICoursGenerator';
+import GamificationEngine from '../components/GamificationEngine';
+import UsersManagement from '../components/UsersManagement';
+import LanguagesManagement from '../components/LanguagesManagement';
+import SmartPush from '../components/SmartPush';
+import SettingsPage from '../components/SettingsPage';
+import StatisticsPage from '../components/StatisticsPage';
 import { cn } from '@/lib/utils';
 import {
   LayoutDashboard,
@@ -24,8 +24,7 @@ import {
   Plus,
   Wand2,
 } from 'lucide-react';
-import { Button } from './ui/button';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 const VIEW_TITLES: Record<ViewType, { title: string; icon: typeof LayoutDashboard }> = {
   dashboard: { title: 'Tableau de Bord', icon: LayoutDashboard },
@@ -40,7 +39,7 @@ const VIEW_TITLES: Record<ViewType, { title: string; icon: typeof LayoutDashboar
   settings: { title: 'Paramètres', icon: Settings },
 };
 
-export default function Dashboard() {
+export default function AdminDashboard() {
   const [currentView, setCurrentView] = useState<ViewType>('dashboard');
   const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);
   const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null);
