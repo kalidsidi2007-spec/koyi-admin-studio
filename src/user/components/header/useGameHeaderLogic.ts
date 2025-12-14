@@ -1,16 +1,29 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useGame } from '@/contexts/GameContext';
 import { getLevelFromXp } from '../LevelSystem';
 
-export function useGameHeaderLogic() {
+interface Level {
+  level: number;
+  name: string;
+  minXp: number;
+  maxXp: number;
+  color: string;
+  rewards: string[];
+}
+
+export function useGameHeaderLogic(onBannerVisibilityChange?: (visible: boolean) => void) {
   const { lives, maxLives, gems, streak, xp } = useGame();
   const [xpGain, setXpGain] = useState<number | null>(null);
   const [showXpAnimation, setShowXpAnimation] = useState(false);
+  const [showLevelUpModal, setShowLevelUpModal] = useState(false);
+  const [newLevel, setNewLevel] = useState<Level | null>(null);
   const [bannerVisible, setBannerVisible] = useState(() => {
     const saved = localStorage.getItem('koyi_banner_visible');
     return saved === null ? true : saved === 'true';
   });
+  
   const previousXp = useRef(xp);
+  const previousLevel = useRef(getLevelFromXp(xp).level);
   
   const targetLang = localStorage.getItem('koyi_target_lang') || 'ha';
   
@@ -25,19 +38,36 @@ export function useGameHeaderLogic() {
 
   const level = getLevelFromXp(xp);
 
-  const handleBannerToggle = () => {
+  const handleBannerToggle = useCallback(() => {
     const newValue = !bannerVisible;
     setBannerVisible(newValue);
     localStorage.setItem('koyi_banner_visible', String(newValue));
+    onBannerVisibilityChange?.(newValue);
     return newValue;
-  };
+  }, [bannerVisible, onBannerVisibilityChange]);
 
-  // Detect XP gain
+  const closeLevelUpModal = useCallback(() => {
+    setShowLevelUpModal(false);
+    setNewLevel(null);
+  }, []);
+
+  // Detect XP gain and level up
   useEffect(() => {
     if (xp > previousXp.current && previousXp.current > 0) {
       const gain = xp - previousXp.current;
       setXpGain(gain);
       setShowXpAnimation(true);
+      
+      // Check for level up
+      const currentLevel = getLevelFromXp(xp);
+      if (currentLevel.level > previousLevel.current) {
+        // Delay level up modal to let XP animation play first
+        setTimeout(() => {
+          setNewLevel(currentLevel);
+          setShowLevelUpModal(true);
+        }, 1500);
+        previousLevel.current = currentLevel.level;
+      }
       
       const timer = setTimeout(() => {
         setShowXpAnimation(false);
@@ -48,6 +78,11 @@ export function useGameHeaderLogic() {
     }
     previousXp.current = xp;
   }, [xp]);
+
+  // Notify parent of initial banner state
+  useEffect(() => {
+    onBannerVisibilityChange?.(bannerVisible);
+  }, []);
 
   return {
     lives,
@@ -62,5 +97,8 @@ export function useGameHeaderLogic() {
     langNames,
     level,
     handleBannerToggle,
+    showLevelUpModal,
+    newLevel,
+    closeLevelUpModal,
   };
 }
