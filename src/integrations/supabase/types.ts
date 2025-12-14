@@ -50,6 +50,41 @@ export type Database = {
         }
         Relationships: []
       }
+      challenge_pairs: {
+        Row: {
+          challenge_id: string
+          created_at: string
+          id: string
+          order_index: number | null
+          source_text: string
+          target_text: string
+        }
+        Insert: {
+          challenge_id: string
+          created_at?: string
+          id?: string
+          order_index?: number | null
+          source_text: string
+          target_text: string
+        }
+        Update: {
+          challenge_id?: string
+          created_at?: string
+          id?: string
+          order_index?: number | null
+          source_text?: string
+          target_text?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "challenge_pairs_challenge_id_fkey"
+            columns: ["challenge_id"]
+            isOneToOne: false
+            referencedRelation: "friend_challenges"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       coop_boss_battles: {
         Row: {
           boss_current_health: number
@@ -475,36 +510,54 @@ export type Database = {
       }
       friend_challenges: {
         Row: {
+          challenged_accuracy: number | null
           challenged_id: string
           challenged_score: number | null
+          challenged_time_ms: number | null
+          challenger_accuracy: number | null
           challenger_id: string
           challenger_score: number | null
+          challenger_time_ms: number | null
           completed_at: string | null
           created_at: string
+          duration_seconds: number | null
+          exercise_type: string | null
           exercises_count: number | null
           id: string
           status: string | null
           winner_id: string | null
         }
         Insert: {
+          challenged_accuracy?: number | null
           challenged_id: string
           challenged_score?: number | null
+          challenged_time_ms?: number | null
+          challenger_accuracy?: number | null
           challenger_id: string
           challenger_score?: number | null
+          challenger_time_ms?: number | null
           completed_at?: string | null
           created_at?: string
+          duration_seconds?: number | null
+          exercise_type?: string | null
           exercises_count?: number | null
           id?: string
           status?: string | null
           winner_id?: string | null
         }
         Update: {
+          challenged_accuracy?: number | null
           challenged_id?: string
           challenged_score?: number | null
+          challenged_time_ms?: number | null
+          challenger_accuracy?: number | null
           challenger_id?: string
           challenger_score?: number | null
+          challenger_time_ms?: number | null
           completed_at?: string | null
           created_at?: string
+          duration_seconds?: number | null
+          exercise_type?: string | null
           exercises_count?: number | null
           id?: string
           status?: string | null
