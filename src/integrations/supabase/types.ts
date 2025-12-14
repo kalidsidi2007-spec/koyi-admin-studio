@@ -569,7 +569,36 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      leaderboard_profiles: {
+        Row: {
+          avatar_url: string | null
+          current_streak: number | null
+          display_name: string | null
+          id: string | null
+          league: string | null
+          user_id: string | null
+          xp_total: number | null
+        }
+        Insert: {
+          avatar_url?: string | null
+          current_streak?: number | null
+          display_name?: string | null
+          id?: string | null
+          league?: string | null
+          user_id?: string | null
+          xp_total?: number | null
+        }
+        Update: {
+          avatar_url?: string | null
+          current_streak?: number | null
+          display_name?: string | null
+          id?: string | null
+          league?: string | null
+          user_id?: string | null
+          xp_total?: number | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       has_role: {
