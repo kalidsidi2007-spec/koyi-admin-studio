@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { Swords, Brain, AlertCircle, Loader2, RefreshCw, Users, ChevronLeft, Play, ArrowLeft, Timer, Target, Trophy, Shield, Crown } from 'lucide-react';
+import { Swords, Brain, AlertCircle, Loader2, RefreshCw, Users, ChevronLeft, Play, ArrowLeft, Timer, Target, Trophy, Shield, Crown, Info, HelpCircle, X } from 'lucide-react';
 import { useGame } from '@/contexts/GameContext';
 import { GameHeader } from '@/components/user/GameHeader';
 import { BottomTabBar } from '@/components/user/BottomTabBar';
@@ -9,10 +9,12 @@ import { Button } from '@/components/ui/button';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { useFriends } from '@/hooks/useFriends';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Progress } from '@/components/ui/progress';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
 export default function DojoPage() {
   const { user } = useAuth();
@@ -37,30 +39,8 @@ export default function DojoPage() {
     enabled: !!user,
   });
 
-  // Fetch friends
-  const { data: friends } = useQuery({
-    queryKey: ['friends-dojo', user?.id],
-    queryFn: async () => {
-      if (!user) return [];
-      const { data, error } = await supabase
-        .from('friends')
-        .select('*')
-        .or(`user_id.eq.${user.id},friend_id.eq.${user.id}`);
-      
-      if (error) throw error;
-      
-      const friendIds = data?.map(f => f.user_id === user.id ? f.friend_id : f.user_id) || [];
-      if (friendIds.length === 0) return [];
-      
-      const { data: profiles } = await supabase
-        .from('user_profiles')
-        .select('*')
-        .in('user_id', friendIds);
-      
-      return profiles || [];
-    },
-    enabled: !!user,
-  });
+  // Use centralized useFriends hook
+  const { data: friends = [] } = useFriends();
 
   // Fetch shared courses with friends
   const { data: sharedCourses } = useQuery({
@@ -83,7 +63,7 @@ export default function DojoPage() {
   const { data: friendProgress } = useQuery({
     queryKey: ['friend-progress-dojo', user?.id],
     queryFn: async () => {
-      if (!user || !friends || friends.length === 0) return [];
+      if (!user || friends.length === 0) return [];
       const friendIds = friends.map(f => f.user_id);
       
       const { data, error } = await supabase
@@ -94,7 +74,7 @@ export default function DojoPage() {
       if (error) throw error;
       return data || [];
     },
-    enabled: !!user && !!friends && friends.length > 0,
+    enabled: !!user && friends.length > 0,
   });
 
   const errorsToReview = errors?.filter(e => 
@@ -257,80 +237,188 @@ export default function DojoPage() {
         </div>
 
         {/* Coop Boss Battle */}
-        <motion.button
+        <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.38 }}
-          whileTap={{ scale: 0.98 }}
-          onClick={() => navigate('/app/coop-boss')}
-          className="w-full bg-gradient-to-r from-purple-600 via-pink-600 to-red-600 rounded-2xl p-4 text-white text-left mb-3 flex items-center gap-4"
+          className="relative"
         >
-          <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
-            <Users className="w-6 h-6" />
-          </div>
-          <div className="flex-1">
-            <h3 className="font-bold text-lg">Boss Battle Coop</h3>
-            <p className="text-sm opacity-80">Combats un boss avec un ami en temps réel</p>
-          </div>
-          <Shield className="w-5 h-5" />
-        </motion.button>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className="absolute top-2 right-2 z-10 bg-white/20 hover:bg-white/30 text-white h-7 w-7"
+              >
+                <HelpCircle className="w-4 h-4" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-64">
+              <div className="space-y-2">
+                <h4 className="font-semibold flex items-center gap-2">
+                  <Info className="w-4 h-4 text-purple-500" />
+                  Boss Battle Coop
+                </h4>
+                <p className="text-sm text-muted-foreground">
+                  Créez un boss personnalisé et invitez un ami à le combattre ensemble! 
+                  Répondez correctement pour infliger des dégâts au boss. Si vous faites tous les deux des erreurs, le boss gagne!
+                </p>
+              </div>
+            </PopoverContent>
+          </Popover>
+          <motion.button
+            whileTap={{ scale: 0.98 }}
+            onClick={() => navigate('/app/coop-boss')}
+            className="w-full bg-gradient-to-r from-purple-600 via-pink-600 to-red-600 rounded-2xl p-4 text-white text-left flex items-center gap-4"
+          >
+            <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
+              <Users className="w-6 h-6" />
+            </div>
+            <div className="flex-1">
+              <h3 className="font-bold text-lg">Boss Battle Coop</h3>
+              <p className="text-sm opacity-80">Combats un boss avec un ami en temps réel</p>
+            </div>
+            <Shield className="w-5 h-5" />
+          </motion.button>
+        </motion.div>
 
         {/* Dojo Friends Leaderboard Button */}
-        <motion.button
+        <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.4 }}
-          whileTap={{ scale: 0.98 }}
-          onClick={() => navigate('/app/dojo-friends-leaderboard')}
-          className="w-full bg-gradient-to-r from-indigo-500 to-purple-500 rounded-2xl p-4 text-white text-left mb-3 flex items-center gap-4"
+          className="relative mt-3"
         >
-          <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
-            <Users className="w-6 h-6" />
-          </div>
-          <div className="flex-1">
-            <h3 className="font-bold text-lg">Classement Amis</h3>
-            <p className="text-sm opacity-80">Points Dojo entre amis</p>
-          </div>
-          <Trophy className="w-5 h-5" />
-        </motion.button>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className="absolute top-2 right-2 z-10 bg-white/20 hover:bg-white/30 text-white h-7 w-7"
+              >
+                <HelpCircle className="w-4 h-4" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-64">
+              <div className="space-y-2">
+                <h4 className="font-semibold flex items-center gap-2">
+                  <Info className="w-4 h-4 text-indigo-500" />
+                  Classement Amis
+                </h4>
+                <p className="text-sm text-muted-foreground">
+                  Gagnez des points Dojo en faisant des exercices (10pts), défis (50pts) et cours d'amis (25pts). 
+                  Le top 3 de la semaine gagne des bonus!
+                </p>
+              </div>
+            </PopoverContent>
+          </Popover>
+          <motion.button
+            whileTap={{ scale: 0.98 }}
+            onClick={() => navigate('/app/dojo-friends-leaderboard')}
+            className="w-full bg-gradient-to-r from-indigo-500 to-purple-500 rounded-2xl p-4 text-white text-left flex items-center gap-4"
+          >
+            <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
+              <Users className="w-6 h-6" />
+            </div>
+            <div className="flex-1">
+              <h3 className="font-bold text-lg">Classement Amis</h3>
+              <p className="text-sm opacity-80">Points Dojo entre amis</p>
+            </div>
+            <Trophy className="w-5 h-5" />
+          </motion.button>
+        </motion.div>
 
         {/* Global Dojo Leaderboard Button */}
-        <motion.button
+        <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.42 }}
-          whileTap={{ scale: 0.98 }}
-          onClick={() => navigate('/app/dojo-leaderboard')}
-          className="w-full bg-gradient-to-r from-yellow-500 to-amber-500 rounded-2xl p-4 text-white text-left mb-3 flex items-center gap-4"
+          className="relative mt-3"
         >
-          <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
-            <Crown className="w-6 h-6" />
-          </div>
-          <div className="flex-1">
-            <h3 className="font-bold text-lg">Classement Global</h3>
-            <p className="text-sm opacity-80">Top combattants mondial</p>
-          </div>
-          <Trophy className="w-5 h-5" />
-        </motion.button>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className="absolute top-2 right-2 z-10 bg-white/20 hover:bg-white/30 text-white h-7 w-7"
+              >
+                <HelpCircle className="w-4 h-4" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-64">
+              <div className="space-y-2">
+                <h4 className="font-semibold flex items-center gap-2">
+                  <Info className="w-4 h-4 text-yellow-500" />
+                  Classement Global
+                </h4>
+                <p className="text-sm text-muted-foreground">
+                  Comparez-vous à tous les utilisateurs du Dojo! Le classement est basé sur vos performances 
+                  dans tous les modes de pratique.
+                </p>
+              </div>
+            </PopoverContent>
+          </Popover>
+          <motion.button
+            whileTap={{ scale: 0.98 }}
+            onClick={() => navigate('/app/dojo-leaderboard')}
+            className="w-full bg-gradient-to-r from-yellow-500 to-amber-500 rounded-2xl p-4 text-white text-left flex items-center gap-4"
+          >
+            <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
+              <Crown className="w-6 h-6" />
+            </div>
+            <div className="flex-1">
+              <h3 className="font-bold text-lg">Classement Global</h3>
+              <p className="text-sm opacity-80">Top combattants mondial</p>
+            </div>
+            <Trophy className="w-5 h-5" />
+          </motion.button>
+        </motion.div>
 
         {/* Courses with Friends Button */}
-        <motion.button
+        <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.45 }}
-          whileTap={{ scale: 0.98 }}
-          onClick={() => navigate('/app/friend-courses')}
-          className="w-full bg-gradient-to-r from-cyan-500 to-blue-500 rounded-2xl p-4 text-white text-left mb-6 flex items-center gap-4"
+          className="relative mt-3 mb-6"
         >
-          <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
-            <Users className="w-6 h-6" />
-          </div>
-          <div className="flex-1">
-            <h3 className="font-bold text-lg">Cours avec amis</h3>
-            <p className="text-sm opacity-80">Créer et voir la progression en temps réel</p>
-          </div>
-          <ChevronLeft className="w-5 h-5 rotate-180" />
-        </motion.button>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className="absolute top-2 right-2 z-10 bg-white/20 hover:bg-white/30 text-white h-7 w-7"
+              >
+                <HelpCircle className="w-4 h-4" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-64">
+              <div className="space-y-2">
+                <h4 className="font-semibold flex items-center gap-2">
+                  <Info className="w-4 h-4 text-cyan-500" />
+                  Cours avec amis
+                </h4>
+                <p className="text-sm text-muted-foreground">
+                  Créez des cours spécialement pour vos amis et suivez leur progression en temps réel! 
+                  Vous gagnez 25 points Dojo par cours d'ami complété.
+                </p>
+              </div>
+            </PopoverContent>
+          </Popover>
+          <motion.button
+            whileTap={{ scale: 0.98 }}
+            onClick={() => navigate('/app/friend-courses')}
+            className="w-full bg-gradient-to-r from-cyan-500 to-blue-500 rounded-2xl p-4 text-white text-left flex items-center gap-4"
+          >
+            <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
+              <Users className="w-6 h-6" />
+            </div>
+            <div className="flex-1">
+              <h3 className="font-bold text-lg">Cours avec amis</h3>
+              <p className="text-sm opacity-80">Créer et voir la progression en temps réel</p>
+            </div>
+            <ChevronLeft className="w-5 h-5 rotate-180" />
+          </motion.button>
+        </motion.div>
 
         {/* Recent Errors */}
         <motion.div
