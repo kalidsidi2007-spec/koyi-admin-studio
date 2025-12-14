@@ -23,7 +23,6 @@ export default function DashboardHome() {
           value={overview?.todayActiveUsers || 0}
           subtitle="Aujourd'hui"
           icon={Users}
-          trend={{ value: 12, positive: true }}
           iconClassName="bg-primary/10 text-primary"
         />
         <StatCard
@@ -31,7 +30,6 @@ export default function DashboardHome() {
           value={overview?.todayNewUsers || 0}
           subtitle="Aujourd'hui"
           icon={TrendingUp}
-          trend={{ value: 8, positive: true }}
           iconClassName="bg-accent/10 text-accent"
         />
         <StatCard

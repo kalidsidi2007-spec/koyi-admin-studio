@@ -45,28 +45,8 @@ const AI_SUGGESTIONS = [
 ];
 
 export default function SmartPush() {
-  const [campaigns, setCampaigns] = useState<Campaign[]>([
-    {
-      id: '1',
-      name: 'Rappel Inactivité',
-      trigger: 'inactivity_3d',
-      audience: 'inactive',
-      message: 'Tu nous manques ! Reviens apprendre avec Koyi 🌟',
-      isActive: true,
-      sentCount: 1250,
-      openRate: 45,
-    },
-    {
-      id: '2',
-      name: 'Nouveau Contenu',
-      trigger: 'new_course',
-      audience: 'all',
-      message: 'Nouveau cours disponible ! Découvre les bases du Tamashek 🇳🇪',
-      isActive: false,
-      sentCount: 3400,
-      openRate: 62,
-    },
-  ]);
+  // Les campagnes sont initialement vides - pas de données fictives
+  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
 
   const [newCampaign, setNewCampaign] = useState({
     name: '',
