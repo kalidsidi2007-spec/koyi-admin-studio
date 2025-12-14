@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Timer, Trophy, Target, Zap, Crown, X, Check, Clock, Medal, Award, BarChart3, RotateCw, Shuffle } from 'lucide-react';
+import { ArrowLeft, Timer, Trophy, Target, Zap, Crown, X, Check, Clock, Medal, Award, BarChart3, RotateCw, Shuffle, CheckCircle, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -11,6 +11,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import confetti from 'canvas-confetti';
+import { useNotificationSounds } from '@/hooks/useNotificationSounds';
 
 interface ChallengePair {
   id: string;
@@ -31,6 +32,7 @@ export default function ChallengePlayPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { playSound, vibrate } = useNotificationSounds();
   
   const [timeRemaining, setTimeRemaining] = useState(60);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -113,13 +115,11 @@ export default function ChallengePlayPage() {
   useEffect(() => {
     if (challenge && pairs.length > 0) {
       setTimeRemaining(challenge.duration_seconds || 60);
-      // Shuffle targets for matching
       const shuffled = [...pairs].sort(() => Math.random() - 0.5);
       setMatchingState(prev => ({
         ...prev,
         shuffledTargets: shuffled
       }));
-      // Generate options for QCM
       generateOptions(0);
     }
   }, [challenge, pairs]);
@@ -155,7 +155,7 @@ export default function ChallengePlayPage() {
     return () => clearInterval(timer);
   }, [isPlaying, timeRemaining]);
   
-  // Check if all exercises done (for non-matching types)
+  // Check if all exercises done
   useEffect(() => {
     if (isPlaying && challenge?.exercise_type !== 'matching_pairs') {
       if (currentIndex >= pairs.length && pairs.length > 0) {
@@ -189,7 +189,8 @@ export default function ChallengePlayPage() {
       selectedSource: null,
       selectedTarget: null
     }));
-  }, [pairs]);
+    playSound('challenge');
+  }, [pairs, playSound]);
   
   const finishGame = useCallback(async () => {
     if (!challenge || !user) return;
@@ -201,7 +202,6 @@ export default function ChallengePlayPage() {
     
     setShowResults(true);
     
-    // Update challenge with score
     const isChallenger = challenge.challenger_id === user.id;
     const updateData: any = {};
     
@@ -215,7 +215,6 @@ export default function ChallengePlayPage() {
       updateData.challenged_accuracy = accuracy;
     }
     
-    // Check if both players have played
     const opponentScoreField = isChallenger ? 'challenged_score' : 'challenger_score';
     if (challenge[opponentScoreField] !== null && challenge[opponentScoreField] !== undefined) {
       const myScore = finalScore;
@@ -235,18 +234,18 @@ export default function ChallengePlayPage() {
       .update(updateData)
       .eq('id', challengeId);
     
-    // Victory confetti
     if (correctAnswers > 0) {
       confetti({
         particleCount: 100,
         spread: 70,
         origin: { y: 0.6 }
       });
+      playSound('accept');
     }
     
     queryClient.invalidateQueries({ queryKey: ['completed-challenges'] });
     queryClient.invalidateQueries({ queryKey: ['active-challenges'] });
-  }, [challenge, user, startTime, score, correctAnswers, totalAttempts, matchingState.matched, challengeId, queryClient]);
+  }, [challenge, user, startTime, score, correctAnswers, totalAttempts, matchingState.matched, challengeId, queryClient, playSound]);
   
   const handleAnswer = (answer: string, isCorrect: boolean) => {
     setTotalAttempts(prev => prev + 1);
@@ -255,9 +254,13 @@ export default function ChallengePlayPage() {
       setCorrectAnswers(prev => prev + 1);
       setScore(prev => prev + Math.ceil(timeRemaining / 5));
       setShowFeedback('correct');
+      playSound('accept');
+      vibrate([100, 50, 100]);
     } else {
       setScore(prev => Math.max(0, prev - 5));
       setShowFeedback('wrong');
+      playSound('error');
+      vibrate([300, 100, 300]);
     }
     
     setTimeout(() => {
@@ -293,6 +296,8 @@ export default function ChallengePlayPage() {
           selectedSource: null,
           selectedTarget: null
         }));
+        playSound('accept');
+        vibrate([100, 50, 100]);
       } else {
         setScore(prev => Math.max(0, prev - 5));
         setMatchingState(prev => ({
@@ -300,6 +305,8 @@ export default function ChallengePlayPage() {
           selectedSource: null,
           selectedTarget: null
         }));
+        playSound('error');
+        vibrate([300, 100, 300]);
       }
     } else {
       setMatchingState(prev => ({
@@ -492,8 +499,8 @@ export default function ChallengePlayPage() {
     return (
       <div className="min-h-screen bg-gradient-to-b from-pink-900 to-background flex flex-col items-center justify-center p-4">
         <X className="w-16 h-16 text-red-500 mb-4" />
-        <h1 className="text-xl font-bold text-white mb-2">Aucune paire dans ce défi</h1>
-        <p className="text-white/60 mb-4">Le créateur doit ajouter des paires</p>
+        <h1 className="text-xl font-bold text-white mb-2">Aucun exercice dans ce défi</h1>
+        <p className="text-white/60 mb-4">Le créateur doit ajouter des exercices</p>
         <Button onClick={() => navigate('/app/friend-challenge')}>
           Retour aux défis
         </Button>
@@ -564,7 +571,7 @@ export default function ChallengePlayPage() {
   const currentPair = pairs[currentIndex % pairs.length];
   const exerciseType = challenge.exercise_type || 'matching_pairs';
   
-  // Game screen - Header with timer
+  // Game screen - Header
   const GameHeader = () => (
     <div className="sticky top-0 z-20 bg-gradient-to-b from-pink-900 to-transparent p-4">
       <div className="flex items-center justify-between mb-4">
@@ -674,6 +681,99 @@ export default function ChallengePlayPage() {
     );
   }
   
+  // True/False Game
+  if (exerciseType === 'true_false') {
+    const isCorrectAnswer = currentPair?.target_text === 'true';
+    
+    return (
+      <div className="min-h-screen bg-gradient-to-b from-pink-900 via-purple-900 to-background pb-24">
+        <GameHeader />
+        
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={currentIndex}
+            initial={{ x: 100, opacity: 0 }}
+            animate={{ x: 0, opacity: 1 }}
+            exit={{ x: -100, opacity: 0 }}
+            className="p-4 space-y-6"
+          >
+            <div className="bg-gradient-to-br from-white/10 to-white/5 backdrop-blur rounded-3xl p-8 text-center min-h-[200px] flex flex-col items-center justify-center">
+              <p className="text-white/60 text-sm mb-4">Cette affirmation est-elle vraie ou fausse?</p>
+              <h2 className="text-2xl font-bold text-white">{currentPair?.source_text}</h2>
+            </div>
+            
+            <div className="grid grid-cols-2 gap-4">
+              <motion.button
+                whileTap={{ scale: 0.95 }}
+                onClick={() => handleAnswer('true', isCorrectAnswer)}
+                disabled={showFeedback !== null}
+                className={`p-6 rounded-2xl flex flex-col items-center gap-3 transition-all ${
+                  showFeedback !== null && isCorrectAnswer
+                    ? 'bg-green-500 text-white'
+                    : showFeedback === 'wrong' && !isCorrectAnswer
+                      ? 'bg-white/5 text-white/50'
+                      : 'bg-gradient-to-br from-green-500/20 to-emerald-500/20 text-white hover:from-green-500/30 hover:to-emerald-500/30 border border-green-500/30'
+                }`}
+              >
+                <CheckCircle className="w-12 h-12" />
+                <span className="text-xl font-bold">VRAI</span>
+              </motion.button>
+              
+              <motion.button
+                whileTap={{ scale: 0.95 }}
+                onClick={() => handleAnswer('false', !isCorrectAnswer)}
+                disabled={showFeedback !== null}
+                className={`p-6 rounded-2xl flex flex-col items-center gap-3 transition-all ${
+                  showFeedback !== null && !isCorrectAnswer
+                    ? 'bg-green-500 text-white'
+                    : showFeedback === 'wrong' && isCorrectAnswer
+                      ? 'bg-white/5 text-white/50'
+                      : 'bg-gradient-to-br from-red-500/20 to-rose-500/20 text-white hover:from-red-500/30 hover:to-rose-500/30 border border-red-500/30'
+                }`}
+              >
+                <XCircle className="w-12 h-12" />
+                <span className="text-xl font-bold">FAUX</span>
+              </motion.button>
+            </div>
+          </motion.div>
+        </AnimatePresence>
+        
+        {/* Feedback Overlay */}
+        <AnimatePresence>
+          {showFeedback && (
+            <motion.div
+              initial={{ opacity: 0, y: 50 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 50 }}
+              className={`fixed bottom-0 left-0 right-0 p-6 ${
+                showFeedback === 'correct' ? 'bg-green-500' : 'bg-red-500'
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                {showFeedback === 'correct' ? (
+                  <>
+                    <Check className="w-8 h-8 text-white" />
+                    <span className="text-xl font-bold text-white">Excellent!</span>
+                  </>
+                ) : (
+                  <>
+                    <X className="w-8 h-8 text-white" />
+                    <div>
+                      <span className="text-xl font-bold text-white">Raté!</span>
+                      <p className="text-white/80 text-sm">
+                        Réponse correcte: {isCorrectAnswer ? 'Vrai' : 'Faux'}
+                      </p>
+                    </div>
+                  </>
+                )}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    );
+  }
+  
   // Multiple Choice Game
   if (exerciseType === 'multiple_choice') {
     return (
@@ -688,7 +788,7 @@ export default function ChallengePlayPage() {
             exit={{ x: -100, opacity: 0 }}
             className="p-4 space-y-6"
           >
-            <div className="bg-white/10 backdrop-blur rounded-3xl p-6 text-center">
+            <div className="bg-gradient-to-br from-blue-500/20 to-cyan-500/20 backdrop-blur rounded-3xl p-6 text-center border border-blue-500/30">
               <p className="text-white/60 text-sm mb-2">Traduire:</p>
               <h2 className="text-3xl font-black text-white">{currentPair?.source_text}</h2>
             </div>
@@ -708,7 +808,7 @@ export default function ChallengePlayPage() {
                         : 'bg-white/10 text-white hover:bg-white/20'
                   }`}
                 >
-                  <span className="text-white/60 mr-3">{String.fromCharCode(65 + idx)}.</span>
+                  <span className="text-white/60 mr-3 font-bold">{String.fromCharCode(65 + idx)}.</span>
                   {option}
                 </motion.button>
               ))}
@@ -720,9 +820,9 @@ export default function ChallengePlayPage() {
         <AnimatePresence>
           {showFeedback && (
             <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
+              initial={{ opacity: 0, y: 50 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 50 }}
               className={`fixed bottom-0 left-0 right-0 p-6 ${
                 showFeedback === 'correct' ? 'bg-green-500' : 'bg-red-500'
               }`}
@@ -766,9 +866,10 @@ export default function ChallengePlayPage() {
           >
             <motion.div
               onClick={() => setIsFlipped(!isFlipped)}
-              className="bg-white/10 backdrop-blur rounded-3xl p-8 min-h-[200px] flex items-center justify-center cursor-pointer"
+              className="bg-gradient-to-br from-amber-500/20 to-orange-500/20 backdrop-blur rounded-3xl p-8 min-h-[250px] flex items-center justify-center cursor-pointer border border-amber-500/30"
               animate={{ rotateY: isFlipped ? 180 : 0 }}
               transition={{ duration: 0.5 }}
+              style={{ perspective: 1000 }}
             >
               <div style={{ transform: isFlipped ? 'rotateY(180deg)' : 'none' }}>
                 <p className="text-white/60 text-sm mb-2 text-center">
@@ -824,7 +925,7 @@ export default function ChallengePlayPage() {
             exit={{ x: -100, opacity: 0 }}
             className="p-4 space-y-6"
           >
-            <div className="bg-white/10 backdrop-blur rounded-3xl p-6 text-center">
+            <div className="bg-gradient-to-br from-green-500/20 to-emerald-500/20 backdrop-blur rounded-3xl p-6 text-center border border-green-500/30">
               <p className="text-white/60 text-sm mb-2">Complète la traduction:</p>
               <h2 className="text-2xl font-bold text-white mb-4">{currentPair?.source_text}</h2>
               <p className="text-white/60">= ?</p>
@@ -835,7 +936,7 @@ export default function ChallengePlayPage() {
                 value={userAnswer}
                 onChange={(e) => setUserAnswer(e.target.value)}
                 placeholder="Écris ta réponse..."
-                className="w-full bg-white/10 border-white/20 text-white text-lg p-6 rounded-2xl"
+                className="w-full bg-white/10 border-white/20 text-white text-lg p-6 rounded-2xl placeholder:text-white/40"
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && userAnswer.trim()) {
                     const isCorrect = userAnswer.trim().toLowerCase() === currentPair?.target_text.toLowerCase();
@@ -853,7 +954,7 @@ export default function ChallengePlayPage() {
                 }
               }}
               disabled={!userAnswer.trim()}
-              className="w-full bg-gradient-to-r from-pink-500 to-rose-500"
+              className="w-full bg-gradient-to-r from-green-500 to-emerald-500"
               size="lg"
             >
               Valider
@@ -865,9 +966,9 @@ export default function ChallengePlayPage() {
         <AnimatePresence>
           {showFeedback && (
             <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
+              initial={{ opacity: 0, y: 50 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 50 }}
               className={`fixed bottom-0 left-0 right-0 p-6 ${
                 showFeedback === 'correct' ? 'bg-green-500' : 'bg-red-500'
               }`}
@@ -895,87 +996,10 @@ export default function ChallengePlayPage() {
     );
   }
   
-  // True/False Game (default)
+  // Default fallback
   return (
-    <div className="min-h-screen bg-gradient-to-b from-pink-900 via-purple-900 to-background pb-24">
-      <GameHeader />
-      
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={currentIndex}
-          initial={{ x: 100, opacity: 0 }}
-          animate={{ x: 0, opacity: 1 }}
-          exit={{ x: -100, opacity: 0 }}
-          className="p-4 space-y-6"
-        >
-          <div className="bg-white/10 backdrop-blur rounded-3xl p-6 text-center">
-            <p className="text-white/60 text-sm mb-4">Cette traduction est-elle correcte?</p>
-            <h2 className="text-2xl font-bold text-white mb-2">{currentPair?.source_text}</h2>
-            <p className="text-xl text-pink-300">=</p>
-            <h2 className="text-2xl font-bold text-white mt-2">
-              {/* Show correct or wrong translation randomly */}
-              {Math.random() > 0.5 
-                ? currentPair?.target_text 
-                : pairs[(currentIndex + 1) % pairs.length]?.target_text || currentPair?.target_text}
-            </h2>
-          </div>
-          
-          <div className="flex gap-4">
-            <Button
-              onClick={() => {
-                // Check if displayed translation was the correct one
-                handleAnswer('faux', false);
-              }}
-              className="flex-1 bg-red-500/20 text-red-400 border border-red-500/50 hover:bg-red-500/30"
-              size="lg"
-            >
-              <X className="w-6 h-6 mr-2" />
-              FAUX
-            </Button>
-            <Button
-              onClick={() => {
-                handleAnswer('vrai', true);
-              }}
-              className="flex-1 bg-green-500/20 text-green-400 border border-green-500/50 hover:bg-green-500/30"
-              size="lg"
-            >
-              <Check className="w-6 h-6 mr-2" />
-              VRAI
-            </Button>
-          </div>
-        </motion.div>
-      </AnimatePresence>
-      
-      {/* Feedback Overlay */}
-      <AnimatePresence>
-        {showFeedback && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className={`fixed bottom-0 left-0 right-0 p-6 ${
-              showFeedback === 'correct' ? 'bg-green-500' : 'bg-red-500'
-            }`}
-          >
-            <div className="flex items-center gap-3">
-              {showFeedback === 'correct' ? (
-                <>
-                  <Check className="w-8 h-8 text-white" />
-                  <span className="text-xl font-bold text-white">Excellent!</span>
-                </>
-              ) : (
-                <>
-                  <X className="w-8 h-8 text-white" />
-                  <div>
-                    <span className="text-xl font-bold text-white">Raté!</span>
-                    <p className="text-white/80 text-sm">Bonne réponse: {currentPair?.target_text}</p>
-                  </div>
-                </>
-              )}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+    <div className="min-h-screen bg-gradient-to-b from-pink-900 to-background flex items-center justify-center">
+      <p className="text-white">Type d'exercice non supporté</p>
     </div>
   );
 }
