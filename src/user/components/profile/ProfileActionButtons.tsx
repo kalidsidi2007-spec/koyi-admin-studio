@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 interface ProfileActionButtonsProps {
   invitationsCount: number;
   friendsCount: number;
+  currentLanguageName: string;
   onSearchFriend: () => void;
   onShowInvitations: () => void;
   onShowFriendsList: () => void;
@@ -17,6 +18,7 @@ interface ProfileActionButtonsProps {
 export function ProfileActionButtons({
   invitationsCount,
   friendsCount,
+  currentLanguageName,
   onSearchFriend,
   onShowInvitations,
   onShowFriendsList,
@@ -118,7 +120,7 @@ export function ProfileActionButtons({
         >
           <div className="flex items-center gap-3">
             <RotateCcw className="w-5 h-5" />
-            Réinitialiser ma progression
+            Réinitialiser {currentLanguageName}
           </div>
           <ChevronRight className="w-5 h-5 text-muted-foreground" />
         </Button>
