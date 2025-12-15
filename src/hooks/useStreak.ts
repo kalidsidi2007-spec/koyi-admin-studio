@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 
@@ -19,36 +19,57 @@ export function useStreak() {
   });
   const [isLoading, setIsLoading] = useState(true);
 
+  // Only fetch current streak data on mount - don't auto-update
   useEffect(() => {
     if (!user) {
       setIsLoading(false);
       return;
     }
 
-    checkAndUpdateStreak();
+    fetchStreakData();
   }, [user]);
 
-  const checkAndUpdateStreak = async () => {
+  const fetchStreakData = async () => {
     if (!user) return;
 
     try {
-      // Fetch current profile
       const { data: profile, error } = await supabase
         .from('user_profiles')
         .select('current_streak, longest_streak, last_activity_at')
         .eq('user_id', user.id)
         .single();
 
-      if (error) {
-        console.error('Error fetching profile:', error);
+      if (error || !profile) {
         setIsLoading(false);
         return;
       }
 
-      if (!profile) {
-        setIsLoading(false);
-        return;
-      }
+      // Just display current streak without auto-updating
+      setStreakData({
+        currentStreak: profile.current_streak || 0,
+        longestStreak: profile.longest_streak || 0,
+        isNewRecord: false,
+        shouldShowModal: false,
+      });
+    } catch (err) {
+      console.error('Error fetching streak:', err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // This function should be called ONLY when a lesson is completed
+  const updateStreakOnLessonComplete = useCallback(async () => {
+    if (!user) return;
+
+    try {
+      const { data: profile, error } = await supabase
+        .from('user_profiles')
+        .select('current_streak, longest_streak, last_activity_at')
+        .eq('user_id', user.id)
+        .single();
+
+      if (error || !profile) return;
 
       const now = new Date();
       const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -57,51 +78,44 @@ export function useStreak() {
         ? new Date(lastActivity.getFullYear(), lastActivity.getMonth(), lastActivity.getDate())
         : null;
 
-      // Check if already logged in today
-      const sessionKey = `streak_shown_${user.id}_${today.toISOString().split('T')[0]}`;
-      const alreadyShownToday = localStorage.getItem(sessionKey);
+      // Check if already completed a lesson today
+      const sessionKey = `streak_updated_${user.id}_${today.toISOString().split('T')[0]}`;
+      const alreadyUpdatedToday = localStorage.getItem(sessionKey);
 
-      if (alreadyShownToday) {
-        setStreakData({
-          currentStreak: profile.current_streak || 0,
-          longestStreak: profile.longest_streak || 0,
-          isNewRecord: false,
-          shouldShowModal: false,
-        });
-        setIsLoading(false);
+      if (alreadyUpdatedToday) {
+        // Already updated today, just show modal if not shown yet
+        const modalKey = `streak_shown_${user.id}_${today.toISOString().split('T')[0]}`;
+        const alreadyShownModal = localStorage.getItem(modalKey);
+        
+        if (!alreadyShownModal) {
+          localStorage.setItem(modalKey, 'true');
+          setStreakData(prev => ({
+            ...prev,
+            shouldShowModal: true,
+          }));
+        }
         return;
       }
 
       let newStreak = profile.current_streak || 0;
       let isNewRecord = false;
-      let shouldShowModal = false;
 
       if (!lastActivityDate) {
-        // First time user
+        // First lesson ever
         newStreak = 1;
-        shouldShowModal = true;
       } else {
         const diffTime = today.getTime() - lastActivityDate.getTime();
         const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
 
         if (diffDays === 0) {
-          // Same day, don't update streak
-          setStreakData({
-            currentStreak: profile.current_streak || 0,
-            longestStreak: profile.longest_streak || 0,
-            isNewRecord: false,
-            shouldShowModal: false,
-          });
-          setIsLoading(false);
+          // Same day - streak already counted, just return
           return;
         } else if (diffDays === 1) {
           // Consecutive day - increase streak
           newStreak = (profile.current_streak || 0) + 1;
-          shouldShowModal = true;
         } else {
-          // Streak broken - reset to 1
+          // Streak broken (more than 1 day gap) - reset to 1
           newStreak = 1;
-          shouldShowModal = true;
         }
       }
 
@@ -109,7 +123,7 @@ export function useStreak() {
       const newLongestStreak = Math.max(newStreak, profile.longest_streak || 0);
       isNewRecord = newStreak > (profile.longest_streak || 0);
 
-      // Update profile
+      // Update profile with new streak
       await supabase
         .from('user_profiles')
         .update({
@@ -119,21 +133,23 @@ export function useStreak() {
         })
         .eq('user_id', user.id);
 
-      // Mark as shown today
+      // Mark as updated today
       localStorage.setItem(sessionKey, 'true');
+      
+      // Show modal
+      const modalKey = `streak_shown_${user.id}_${today.toISOString().split('T')[0]}`;
+      localStorage.setItem(modalKey, 'true');
 
       setStreakData({
         currentStreak: newStreak,
         longestStreak: newLongestStreak,
         isNewRecord,
-        shouldShowModal,
+        shouldShowModal: true,
       });
     } catch (err) {
       console.error('Error updating streak:', err);
-    } finally {
-      setIsLoading(false);
     }
-  };
+  }, [user]);
 
   const dismissModal = () => {
     setStreakData(prev => ({ ...prev, shouldShowModal: false }));
@@ -143,5 +159,6 @@ export function useStreak() {
     ...streakData,
     isLoading,
     dismissModal,
+    updateStreakOnLessonComplete,
   };
 }

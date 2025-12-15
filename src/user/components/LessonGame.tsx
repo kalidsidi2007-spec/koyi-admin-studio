@@ -1,13 +1,14 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, useParams } from 'react-router-dom';
-import { X, Volume2, Loader2, Heart } from 'lucide-react';
+import { X, Volume2, Loader2, Heart, AlertTriangle } from 'lucide-react';
 import { useGame } from '@/contexts/GameContext';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
 import { useUserExercises, useUserLessons } from '@/hooks/useUserCourses';
 import { useCompleteLesson, useSaveExerciseError } from '@/hooks/useLessonProgress';
+import { useStreak } from '@/hooks/useStreak';
 
 interface Exercise {
   id: string;
@@ -21,7 +22,8 @@ interface Exercise {
 export function LessonGame() {
   const { lessonId } = useParams();
   const navigate = useNavigate();
-  const { lives, loseLife, gainLife, addXP, completeLesson: completeLocalLesson, incrementStreak, maxLives } = useGame();
+  const { lives, loseLife, gainLife, addXP, completeLesson: completeLocalLesson, maxLives } = useGame();
+  const { updateStreakOnLessonComplete } = useStreak();
   const completeLessonMutation = useCompleteLesson();
   const saveErrorMutation = useSaveExerciseError();
 
@@ -39,6 +41,7 @@ export function LessonGame() {
   const [score, setScore] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
   const [showHeartGain, setShowHeartGain] = useState(false);
+  const [showErrorSaved, setShowErrorSaved] = useState(false);
 
   const exercise = exercises?.[currentIndex];
   const progress = exercises ? ((currentIndex + 1) / exercises.length) * 100 : 0;
@@ -81,6 +84,12 @@ export function LessonGame() {
         saveErrorMutation.mutate({
           exerciseId: exercise.id,
           lessonId,
+        }, {
+          onSuccess: () => {
+            // Show error saved notification for Dojo
+            setShowErrorSaved(true);
+            setTimeout(() => setShowErrorSaved(false), 2000);
+          }
         });
       }
     }
@@ -95,7 +104,9 @@ export function LessonGame() {
       // Lesson complete - save to database
       addXP(score);
       completeLocalLesson(lessonId || '');
-      incrementStreak();
+      
+      // Update streak ONLY when lesson is completed
+      updateStreakOnLessonComplete();
       
       // Save progress to Supabase
       if (lessonId && courseId) {
@@ -163,6 +174,23 @@ export function LessonGame() {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
+      {/* Error Saved Animation for Dojo */}
+      <AnimatePresence>
+        {showErrorSaved && (
+          <motion.div
+            initial={{ opacity: 0, x: 100 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: 100 }}
+            className="fixed top-20 right-4 z-[100] pointer-events-none"
+          >
+            <div className="flex items-center gap-2 bg-gradient-to-r from-orange-500 to-amber-500 text-white px-4 py-2 rounded-full shadow-lg">
+              <AlertTriangle className="w-4 h-4" />
+              <span className="text-sm font-medium">Erreur enregistrée pour le Dojo</span>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Heart Gain Animation */}
       <AnimatePresence>
         {showHeartGain && (
