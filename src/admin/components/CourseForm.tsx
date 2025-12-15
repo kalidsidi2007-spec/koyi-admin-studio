@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useCreateCourse } from '@/hooks/useCourses';
 import { useLanguages } from '@/hooks/useLanguages';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -24,13 +24,14 @@ export default function CourseForm({ onSuccess }: CourseFormProps) {
   const { data: languages, isLoading: languagesLoading } = useLanguages();
   const createCourse = useCreateCourse();
 
+  const activeLanguages = languages?.filter(l => l.is_active) || [];
+
   // Set default language when languages load
-  if (languages && languages.length > 0 && !languageCode) {
-    const activeLanguages = languages.filter(l => l.is_active);
-    if (activeLanguages.length > 0) {
+  useEffect(() => {
+    if (activeLanguages.length > 0 && !languageCode) {
       setLanguageCode(activeLanguages[0].code);
     }
-  }
+  }, [activeLanguages, languageCode]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -45,8 +46,6 @@ export default function CourseForm({ onSuccess }: CourseFormProps) {
 
     onSuccess();
   };
-
-  const activeLanguages = languages?.filter(l => l.is_active) || [];
 
   return (
     <Card className="max-w-xl mx-auto animate-fade-in">
