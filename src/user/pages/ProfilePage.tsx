@@ -8,6 +8,8 @@ import { useAuth } from '@/hooks/useAuth';
 import { useCompletedLessons } from '@/hooks/useLessonProgress';
 import { AvatarPicker } from '@/user/components/AvatarPicker';
 import { useProfileData } from '@/user/hooks/useProfileData';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
 
 // Profile components
 import { ProfileHeader } from '@/user/components/profile/ProfileHeader';
@@ -20,6 +22,7 @@ import { FriendsSearchModal } from '@/user/components/profile/FriendsSearchModal
 import { InvitationsModal } from '@/user/components/profile/InvitationsModal';
 import { SharedCoursesModal } from '@/user/components/profile/SharedCoursesModal';
 import { FriendsListModal } from '@/user/components/profile/FriendsListModal';
+import { ResetProgressModal } from '@/user/components/profile/ResetProgressModal';
 
 export default function ProfilePage() {
   const { xp, streak } = useGame();
@@ -34,6 +37,8 @@ export default function ProfilePage() {
   const [showSharedCourses, setShowSharedCourses] = useState(false);
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
   const [showFriendsList, setShowFriendsList] = useState(false);
+  const [showResetModal, setShowResetModal] = useState(false);
+  const [isResetting, setIsResetting] = useState(false);
 
   // Use custom hook for all profile data
   const {
@@ -66,6 +71,49 @@ export default function ProfilePage() {
     localStorage.removeItem('koyi_target_lang');
     localStorage.removeItem('koyi-game-state');
     navigate('/app');
+  };
+
+  const handleResetProgress = async () => {
+    if (!user) return;
+    setIsResetting(true);
+
+    try {
+      // 1. Delete all user_lesson_progress
+      await supabase
+        .from('user_lesson_progress')
+        .delete()
+        .eq('user_id', user.id);
+
+      // 2. Delete all user_exercise_errors
+      await supabase
+        .from('user_exercise_errors')
+        .delete()
+        .eq('user_id', user.id);
+
+      // 3. Reset user_profiles (XP, lessons_completed, streak)
+      await supabase
+        .from('user_profiles')
+        .update({
+          xp_total: 0,
+          lessons_completed: 0,
+          current_streak: 0,
+          longest_streak: 0,
+        })
+        .eq('user_id', user.id);
+
+      // Invalidate all relevant queries
+      queryClient.invalidateQueries({ queryKey: ['lesson-progress'] });
+      queryClient.invalidateQueries({ queryKey: ['user-profile'] });
+      queryClient.invalidateQueries({ queryKey: ['leaderboard'] });
+
+      toast.success('Progression réinitialisée avec succès !');
+      setShowResetModal(false);
+    } catch (error) {
+      console.error('Error resetting progress:', error);
+      toast.error('Erreur lors de la réinitialisation');
+    } finally {
+      setIsResetting(false);
+    }
   };
 
   const earnedBadgeIds = userBadges?.map(ub => ub.badge_id) || [];
@@ -117,6 +165,7 @@ export default function ProfilePage() {
           onShowInvitations={() => setShowInvitations(true)}
           onShowFriendsList={() => setShowFriendsList(true)}
           onChangeLanguage={() => navigate('/app/select-language', { state: { changeLanguage: true } })}
+          onResetProgress={() => setShowResetModal(true)}
           onSignOut={handleSignOut}
         />
       </div>
@@ -172,6 +221,15 @@ export default function ProfilePage() {
         isOpen={showAvatarPicker} 
         onClose={() => setShowAvatarPicker(false)} 
         currentAvatar={profile?.avatar_url}
+      />
+
+      <ResetProgressModal
+        isOpen={showResetModal}
+        onClose={() => setShowResetModal(false)}
+        onConfirm={handleResetProgress}
+        isResetting={isResetting}
+        xpToLose={profile?.xp_total || 0}
+        lessonsToLose={profile?.lessons_completed || 0}
       />
 
       <BottomTabBar />
