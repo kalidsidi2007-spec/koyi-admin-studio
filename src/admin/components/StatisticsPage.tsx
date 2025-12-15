@@ -3,8 +3,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { AreaChart, Area, BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
-import { TrendingUp, Users, BookOpen, Zap, Target, Globe, Award, Calendar, Activity, Flame, Crown, MessageSquare, Share2 } from 'lucide-react';
+import { AreaChart, Area, BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend, ComposedChart } from 'recharts';
+import { TrendingUp, Users, BookOpen, Zap, Target, Globe, Award, Calendar, Activity, Flame, Crown, MessageSquare, Share2, BarChart2 } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const COLORS = ['#10b981', '#f97316', '#8b5cf6', '#3b82f6', '#ef4444', '#eab308', '#06b6d4', '#ec4899'];
@@ -252,12 +252,76 @@ function useDailyTrends() {
   });
 }
 
+// Hook for weekly trends (4 weeks)
+function useWeeklyTrends() {
+  return useQuery({
+    queryKey: ['weekly-trends'],
+    queryFn: async () => {
+      const weeks: Array<{
+        week: string;
+        weekNumber: number;
+        newUsers: number;
+        activeUsers: number;
+        lessonsCompleted: number;
+        xpEarned: number;
+        challengesCompleted: number;
+      }> = [];
+      
+      const now = new Date();
+      
+      for (let i = 3; i >= 0; i--) {
+        const weekStart = new Date(now);
+        weekStart.setDate(weekStart.getDate() - (i * 7) - weekStart.getDay());
+        weekStart.setHours(0, 0, 0, 0);
+        
+        const weekEnd = new Date(weekStart);
+        weekEnd.setDate(weekEnd.getDate() + 7);
+        
+        const weekStartStr = weekStart.toISOString();
+        const weekEndStr = weekEnd.toISOString();
+
+        const [
+          { count: newUsers },
+          { count: activeUsers },
+          { count: lessonsCompleted },
+          { data: xpData },
+          { count: challengesCompleted }
+        ] = await Promise.all([
+          supabase.from('user_profiles').select('*', { count: 'exact', head: true })
+            .gte('created_at', weekStartStr).lt('created_at', weekEndStr),
+          supabase.from('user_profiles').select('*', { count: 'exact', head: true })
+            .gte('last_activity_at', weekStartStr).lt('last_activity_at', weekEndStr),
+          supabase.from('user_lesson_progress').select('*', { count: 'exact', head: true })
+            .eq('is_completed', true).gte('completed_at', weekStartStr).lt('completed_at', weekEndStr),
+          supabase.from('user_lesson_progress').select('xp_earned')
+            .gte('completed_at', weekStartStr).lt('completed_at', weekEndStr),
+          supabase.from('friend_challenges').select('*', { count: 'exact', head: true })
+            .eq('status', 'completed').gte('completed_at', weekStartStr).lt('completed_at', weekEndStr)
+        ]);
+
+        weeks.push({
+          week: `Sem ${4 - i}`,
+          weekNumber: 4 - i,
+          newUsers: newUsers || 0,
+          activeUsers: activeUsers || 0,
+          lessonsCompleted: lessonsCompleted || 0,
+          xpEarned: xpData?.reduce((sum, row) => sum + (row.xp_earned || 0), 0) || 0,
+          challengesCompleted: challengesCompleted || 0
+        });
+      }
+
+      return weeks;
+    }
+  });
+}
+
 export default function StatisticsPage() {
   const [selectedLanguage, setSelectedLanguage] = useState<string>('all');
   const { data: stats, isLoading: statsLoading } = useRealTimeStats();
   const { data: languageStats, isLoading: langLoading } = useLanguageStats();
   const { data: userActivity, isLoading: activityLoading } = useUserActivity();
   const { data: dailyTrends, isLoading: trendsLoading } = useDailyTrends();
+  const { data: weeklyTrends, isLoading: weeklyLoading } = useWeeklyTrends();
 
   const isLoading = statsLoading || langLoading;
 
@@ -773,6 +837,146 @@ export default function StatisticsPage() {
                 </div>
               </CardContent>
             </Card>
+          </div>
+
+          {/* Weekly Trends Section */}
+          <div className="mt-8">
+            <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+              <TrendingUp className="w-5 h-5 text-primary" />
+              Tendances Hebdomadaires (4 semaines)
+            </h3>
+            
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Weekly Comparison Chart */}
+              <Card className="shadow-soft">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    <BarChart2 className="w-5 h-5 text-primary" />
+                    Comparaison Hebdomadaire
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="h-64">
+                    {weeklyLoading ? (
+                      <div className="h-full flex items-center justify-center text-muted-foreground">
+                        Chargement...
+                      </div>
+                    ) : (
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={weeklyTrends || []}>
+                          <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                          <XAxis dataKey="week" tick={{ fontSize: 12 }} />
+                          <YAxis tick={{ fontSize: 12 }} />
+                          <Tooltip 
+                            contentStyle={{
+                              backgroundColor: 'white',
+                              border: 'none',
+                              borderRadius: '12px',
+                              boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)',
+                            }}
+                          />
+                          <Legend />
+                          <Bar dataKey="newUsers" name="Nouveaux" fill="#10b981" radius={[4, 4, 0, 0]} />
+                          <Bar dataKey="activeUsers" name="Actifs" fill="#f97316" radius={[4, 4, 0, 0]} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Weekly XP & Lessons Chart */}
+              <Card className="shadow-soft">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    <Zap className="w-5 h-5 text-purple-500" />
+                    XP & Leçons par Semaine
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="h-64">
+                    {weeklyLoading ? (
+                      <div className="h-full flex items-center justify-center text-muted-foreground">
+                        Chargement...
+                      </div>
+                    ) : (
+                      <ResponsiveContainer width="100%" height="100%">
+                        <ComposedChart data={weeklyTrends || []}>
+                          <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                          <XAxis dataKey="week" tick={{ fontSize: 12 }} />
+                          <YAxis yAxisId="left" tick={{ fontSize: 12 }} />
+                          <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 12 }} />
+                          <Tooltip 
+                            contentStyle={{
+                              backgroundColor: 'white',
+                              border: 'none',
+                              borderRadius: '12px',
+                              boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)',
+                            }}
+                          />
+                          <Legend />
+                          <Bar yAxisId="left" dataKey="lessonsCompleted" name="Leçons" fill="#3b82f6" radius={[4, 4, 0, 0]} />
+                          <Line yAxisId="right" type="monotone" dataKey="xpEarned" name="XP" stroke="#8b5cf6" strokeWidth={3} dot={{ fill: '#8b5cf6', r: 5 }} />
+                        </ComposedChart>
+                      </ResponsiveContainer>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Weekly Challenges Chart */}
+              <Card className="shadow-soft lg:col-span-2">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    <Award className="w-5 h-5 text-accent" />
+                    Évolution Globale (4 semaines)
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="h-72">
+                    {weeklyLoading ? (
+                      <div className="h-full flex items-center justify-center text-muted-foreground">
+                        Chargement...
+                      </div>
+                    ) : (
+                      <ResponsiveContainer width="100%" height="100%">
+                        <AreaChart data={weeklyTrends || []}>
+                          <defs>
+                            <linearGradient id="colorWeeklyUsers" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="5%" stopColor="#10b981" stopOpacity={0.3} />
+                              <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
+                            </linearGradient>
+                            <linearGradient id="colorWeeklyLessons" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3} />
+                              <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
+                            </linearGradient>
+                            <linearGradient id="colorWeeklyChallenges" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="5%" stopColor="#f97316" stopOpacity={0.3} />
+                              <stop offset="95%" stopColor="#f97316" stopOpacity={0} />
+                            </linearGradient>
+                          </defs>
+                          <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                          <XAxis dataKey="week" tick={{ fontSize: 12 }} />
+                          <YAxis tick={{ fontSize: 12 }} />
+                          <Tooltip 
+                            contentStyle={{
+                              backgroundColor: 'white',
+                              border: 'none',
+                              borderRadius: '12px',
+                              boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)',
+                            }}
+                          />
+                          <Legend />
+                          <Area type="monotone" dataKey="activeUsers" name="Actifs" stroke="#10b981" fillOpacity={1} fill="url(#colorWeeklyUsers)" />
+                          <Area type="monotone" dataKey="lessonsCompleted" name="Leçons" stroke="#3b82f6" fillOpacity={1} fill="url(#colorWeeklyLessons)" />
+                          <Area type="monotone" dataKey="challengesCompleted" name="Défis" stroke="#f97316" fillOpacity={1} fill="url(#colorWeeklyChallenges)" />
+                        </AreaChart>
+                      </ResponsiveContainer>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
           </div>
         </TabsContent>
 
