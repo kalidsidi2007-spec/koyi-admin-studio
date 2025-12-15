@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useGame } from '@/contexts/GameContext';
+import { useStreak } from '@/hooks/useStreak';
 import { getLevelFromXp } from '../LevelSystem';
 
 interface Level {
@@ -13,6 +14,7 @@ interface Level {
 
 export function useGameHeaderLogic(onBannerVisibilityChange?: (visible: boolean) => void) {
   const { lives, maxLives, gems, streak, xp } = useGame();
+  const { isStreakValidatedToday } = useStreak();
   const [xpGain, setXpGain] = useState<number | null>(null);
   const [showXpAnimation, setShowXpAnimation] = useState(false);
   const [showLevelUpModal, setShowLevelUpModal] = useState(false);
@@ -100,5 +102,6 @@ export function useGameHeaderLogic(onBannerVisibilityChange?: (visible: boolean)
     showLevelUpModal,
     newLevel,
     closeLevelUpModal,
+    isStreakValidatedToday,
   };
 }

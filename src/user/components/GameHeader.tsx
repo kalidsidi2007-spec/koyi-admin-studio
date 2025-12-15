@@ -26,6 +26,7 @@ export function GameHeader({ onBannerVisibilityChange }: GameHeaderProps) {
     showLevelUpModal,
     newLevel,
     closeLevelUpModal,
+    isStreakValidatedToday,
   } = useGameHeaderLogic(onBannerVisibilityChange);
 
   return (
@@ -48,6 +49,7 @@ export function GameHeader({ onBannerVisibilityChange }: GameHeaderProps) {
             gems={gems}
             lives={lives}
             maxLives={maxLives}
+            isStreakValidatedToday={isStreakValidatedToday}
           />
         </div>
       </header>
