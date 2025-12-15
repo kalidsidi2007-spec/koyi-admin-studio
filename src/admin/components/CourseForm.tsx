@@ -40,6 +40,7 @@ export default function CourseForm({ onSuccess }: CourseFormProps) {
     await createCourse.mutateAsync({
       title,
       language_code: languageCode,
+      source_language: 'fr',
       level,
       description: description || null,
     });

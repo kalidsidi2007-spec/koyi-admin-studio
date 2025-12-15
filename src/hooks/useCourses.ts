@@ -41,7 +41,7 @@ export function useCreateCourse() {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async (course: Omit<Course, 'id' | 'created_at' | 'updated_at' | 'user_id'>) => {
+    mutationFn: async (course: { title: string; language_code: string; source_language?: string; level: string; description?: string | null }) => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Non authentifié');
 

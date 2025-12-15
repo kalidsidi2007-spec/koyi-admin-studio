@@ -333,6 +333,7 @@ export type Database = {
           id: string
           language_code: string
           level: string
+          source_language: string | null
           title: string
           updated_at: string | null
           user_id: string
@@ -343,6 +344,7 @@ export type Database = {
           id?: string
           language_code: string
           level?: string
+          source_language?: string | null
           title: string
           updated_at?: string | null
           user_id: string
@@ -353,6 +355,7 @@ export type Database = {
           id?: string
           language_code?: string
           level?: string
+          source_language?: string | null
           title?: string
           updated_at?: string | null
           user_id?: string
@@ -954,6 +957,7 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          level: string | null
           source_language: string
           target_language: string
           updated_at: string
@@ -962,6 +966,7 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          level?: string | null
           source_language: string
           target_language: string
           updated_at?: string
@@ -970,6 +975,7 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          level?: string | null
           source_language?: string
           target_language?: string
           updated_at?: string

@@ -1,10 +1,8 @@
 import { useState } from 'react';
 import Sidebar, { ViewType } from '../components/layout/Sidebar';
 import DashboardHome from '../components/dashboard/DashboardHome';
-import CoursesList from '../components/CoursesList';
-import CourseForm from '../components/CourseForm';
+import CourseStudio from '../components/CourseStudio';
 import LessonEditor from '../components/LessonEditor';
-import AICoursGenerator from '../components/AICoursGenerator';
 import GamificationEngine from '../components/GamificationEngine';
 import EnhancedUsersManagement from '../components/EnhancedUsersManagement';
 import LanguagesManagement from '../components/LanguagesManagement';
@@ -24,11 +22,9 @@ import {
   BarChart3,
   Settings,
   Plus,
-  Wand2,
   Activity,
   Shield,
 } from 'lucide-react';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 const VIEW_TITLES: Record<ViewType, { title: string; icon: typeof LayoutDashboard }> = {
   dashboard: { title: 'Tableau de Bord', icon: LayoutDashboard },
@@ -50,7 +46,6 @@ export default function AdminDashboard() {
   const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);
   const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [courseTab, setCourseTab] = useState<'list' | 'users' | 'manual' | 'ai'>('list');
 
   const handleEditLesson = (courseId: string, lessonId: string) => {
     setSelectedCourseId(courseId);
@@ -70,50 +65,9 @@ export default function AdminDashboard() {
       case 'moderation':
         return <CoursesModeration />;
       case 'courses':
-        return (
-          <div className="space-y-6 animate-slide-in">
-            <Tabs value={courseTab} onValueChange={(v) => setCourseTab(v as any)}>
-              <div className="flex justify-between items-center">
-                <TabsList className="grid w-auto grid-cols-4">
-                  <TabsTrigger value="list" className="gap-2">
-                    <BookOpen className="w-4 h-4" />
-                    Mes Cours
-                  </TabsTrigger>
-                  <TabsTrigger value="users" className="gap-2">
-                    <Users className="w-4 h-4" />
-                    Cours Utilisateurs
-                  </TabsTrigger>
-                  <TabsTrigger value="manual" className="gap-2">
-                    <Plus className="w-4 h-4" />
-                    Manuel
-                  </TabsTrigger>
-                  <TabsTrigger value="ai" className="gap-2">
-                    <Wand2 className="w-4 h-4" />
-                    IA
-                  </TabsTrigger>
-                </TabsList>
-              </div>
-
-              <TabsContent value="list" className="mt-6">
-                <CoursesList onEditLesson={handleEditLesson} />
-              </TabsContent>
-
-              <TabsContent value="users" className="mt-6">
-                <CoursesModeration />
-              </TabsContent>
-
-              <TabsContent value="manual" className="mt-6">
-                <CourseForm onSuccess={() => setCourseTab('list')} />
-              </TabsContent>
-
-              <TabsContent value="ai" className="mt-6">
-                <AICoursGenerator onSuccess={() => setCourseTab('list')} />
-              </TabsContent>
-            </Tabs>
-          </div>
-        );
+        return <CourseStudio />;
       case 'new-course':
-        return <CourseForm onSuccess={() => setCurrentView('courses')} />;
+        return <CourseStudio />;
       case 'lesson-editor':
         return selectedCourseId && selectedLessonId ? (
           <LessonEditor

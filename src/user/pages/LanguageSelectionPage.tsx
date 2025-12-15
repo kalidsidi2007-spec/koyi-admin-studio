@@ -13,10 +13,17 @@ export default function LanguageSelectionPage() {
   const { user } = useAuth();
   const { data: dbLanguages, isLoading: languagesLoading } = useUserLanguages();
   
-  const [step, setStep] = useState<'source' | 'target'>('source');
+  const [step, setStep] = useState<'source' | 'target' | 'level'>('source');
   const [sourceLanguage, setSourceLanguage] = useState<string | null>(null);
   const [targetLanguage, setTargetLanguage] = useState<string | null>(null);
+  const [level, setLevel] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+
+  const LEVELS = [
+    { id: 'débutant', name: 'Débutant', icon: '🌱', desc: 'Je découvre cette langue' },
+    { id: 'intermédiaire', name: 'Intermédiaire', icon: '🌿', desc: 'Je connais les bases' },
+    { id: 'avancé', name: 'Avancé', icon: '🌳', desc: 'Je suis expérimenté' },
+  ];
 
   // Use database languages or fallback to defaults
   const LANGUAGES = dbLanguages?.map(lang => ({
@@ -56,13 +63,17 @@ export default function LanguageSelectionPage() {
     setStep('target');
   };
 
-  const handleTargetSelect = async (code: string) => {
+  const handleTargetSelect = (code: string) => {
     if (code === sourceLanguage) {
       toast.error('Veuillez choisir une langue différente');
       return;
     }
-    
     setTargetLanguage(code);
+    setStep('level');
+  };
+
+  const handleLevelSelect = async (selectedLevel: string) => {
+    setLevel(selectedLevel);
     setIsLoading(true);
 
     try {
@@ -79,7 +90,8 @@ export default function LanguageSelectionPage() {
             .from('user_language_preferences')
             .update({
               source_language: sourceLanguage!,
-              target_language: code,
+              target_language: targetLanguage!,
+              level: selectedLevel,
             })
             .eq('user_id', user.id);
         } else {
@@ -88,7 +100,8 @@ export default function LanguageSelectionPage() {
             .insert({
               user_id: user.id,
               source_language: sourceLanguage!,
-              target_language: code,
+              target_language: targetLanguage!,
+              level: selectedLevel,
             });
         }
 
@@ -111,9 +124,10 @@ export default function LanguageSelectionPage() {
 
       // Store in localStorage for quick access
       localStorage.setItem('koyi_source_lang', sourceLanguage!);
-      localStorage.setItem('koyi_target_lang', code);
+      localStorage.setItem('koyi_target_lang', targetLanguage!);
+      localStorage.setItem('koyi_level', selectedLevel);
       
-      toast.success('Langues sélectionnées !');
+      toast.success('Préférences enregistrées !');
       navigate('/app/home');
     } catch (error) {
       console.error('Error saving preferences:', error);
@@ -128,6 +142,7 @@ export default function LanguageSelectionPage() {
     : LANGUAGES;
 
   const sourceLang = LANGUAGES.find(l => l.code === sourceLanguage);
+  const targetLang = LANGUAGES.find(l => l.code === targetLanguage);
 
   if (languagesLoading) {
     return (
@@ -157,8 +172,9 @@ export default function LanguageSelectionPage() {
       {/* Progress indicator */}
       <div className="px-6 mb-6">
         <div className="flex items-center gap-2 justify-center">
-          <div className={`h-2 w-16 rounded-full transition-colors ${step === 'source' ? 'bg-primary' : 'bg-primary/30'}`} />
-          <div className={`h-2 w-16 rounded-full transition-colors ${step === 'target' ? 'bg-primary' : 'bg-muted'}`} />
+          <div className={`h-2 w-12 rounded-full transition-colors ${step === 'source' ? 'bg-primary' : 'bg-primary/30'}`} />
+          <div className={`h-2 w-12 rounded-full transition-colors ${step === 'target' ? 'bg-primary' : step === 'level' ? 'bg-primary/30' : 'bg-muted'}`} />
+          <div className={`h-2 w-12 rounded-full transition-colors ${step === 'level' ? 'bg-primary' : 'bg-muted'}`} />
         </div>
       </div>
 
@@ -178,7 +194,7 @@ export default function LanguageSelectionPage() {
               Choisissez votre langue maternelle
             </p>
           </>
-        ) : (
+        ) : step === 'target' ? (
           <>
             <h2 className="text-2xl font-bold text-foreground mb-2">
               Je veux apprendre...
@@ -188,39 +204,77 @@ export default function LanguageSelectionPage() {
               <span>à partir du {sourceLang?.name}</span>
             </p>
           </>
+        ) : (
+          <>
+            <h2 className="text-2xl font-bold text-foreground mb-2">
+              Mon niveau en {targetLang?.name}
+            </h2>
+            <p className="text-muted-foreground flex items-center gap-2">
+              <span className="bg-primary/10 text-primary px-2 py-0.5 rounded font-bold text-sm">{sourceLang?.icon}</span>
+              <span>→</span>
+              <span className="bg-accent/10 text-accent-foreground px-2 py-0.5 rounded font-bold text-sm">{targetLang?.icon}</span>
+            </p>
+          </>
         )}
       </motion.div>
 
-      {/* Language List */}
+      {/* Language List or Level Selection */}
       <div className="flex-1 px-6 overflow-y-auto pb-24">
-        <div className="space-y-3">
-          {filteredLanguages.map((lang, index) => (
-            <motion.button
-              key={lang.code}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: index * 0.05 }}
-              onClick={() => step === 'source' ? handleSourceSelect(lang.code) : handleTargetSelect(lang.code)}
-              disabled={isLoading}
-              className="w-full bg-card hover:bg-accent/50 border border-border rounded-2xl p-4 flex items-center justify-between transition-all hover:scale-[1.02] active:scale-95 disabled:opacity-50"
-            >
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-                  <span className="text-2xl">{lang.icon}</span>
+        {step === 'level' ? (
+          <div className="space-y-3">
+            {LEVELS.map((lvl, index) => (
+              <motion.button
+                key={lvl.id}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: index * 0.05 }}
+                onClick={() => handleLevelSelect(lvl.id)}
+                disabled={isLoading}
+                className="w-full bg-card hover:bg-accent/50 border border-border rounded-2xl p-4 flex items-center justify-between transition-all hover:scale-[1.02] active:scale-95 disabled:opacity-50"
+              >
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
+                    <span className="text-2xl">{lvl.icon}</span>
+                  </div>
+                  <div className="text-left">
+                    <p className="font-semibold text-foreground">{lvl.name}</p>
+                    <p className="text-sm text-muted-foreground">{lvl.desc}</p>
+                  </div>
                 </div>
-                <div className="text-left">
-                  <p className="font-semibold text-foreground">{lang.name}</p>
-                  <p className="text-sm text-muted-foreground">{lang.code.toUpperCase()}</p>
+                <ChevronRight className="h-5 w-5 text-muted-foreground" />
+              </motion.button>
+            ))}
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {filteredLanguages.map((lang, index) => (
+              <motion.button
+                key={lang.code}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: index * 0.05 }}
+                onClick={() => step === 'source' ? handleSourceSelect(lang.code) : handleTargetSelect(lang.code)}
+                disabled={isLoading}
+                className="w-full bg-card hover:bg-accent/50 border border-border rounded-2xl p-4 flex items-center justify-between transition-all hover:scale-[1.02] active:scale-95 disabled:opacity-50"
+              >
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
+                    <span className="text-2xl">{lang.icon}</span>
+                  </div>
+                  <div className="text-left">
+                    <p className="font-semibold text-foreground">{lang.name}</p>
+                    <p className="text-sm text-muted-foreground">{lang.code.toUpperCase()}</p>
+                  </div>
                 </div>
-              </div>
-              <ChevronRight className="h-5 w-5 text-muted-foreground" />
-            </motion.button>
-          ))}
-        </div>
+                <ChevronRight className="h-5 w-5 text-muted-foreground" />
+              </motion.button>
+            ))}
+          </div>
+        )}
       </div>
 
-      {/* Back button for step 2 */}
-      {step === 'target' && (
+      {/* Back button for step 2 and 3 */}
+      {(step === 'target' || step === 'level') && (
         <motion.div 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -228,7 +282,7 @@ export default function LanguageSelectionPage() {
         >
           <Button
             variant="outline"
-            onClick={() => setStep('source')}
+            onClick={() => setStep(step === 'level' ? 'target' : 'source')}
             className="w-full rounded-xl h-12"
           >
             ← Retour
