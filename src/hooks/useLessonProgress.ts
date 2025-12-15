@@ -148,3 +148,64 @@ export function useCompleteLesson() {
     },
   });
 }
+
+// Mutation to save exercise error for spaced repetition
+export function useSaveExerciseError() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ 
+      exerciseId, 
+      lessonId 
+    }: { 
+      exerciseId: string; 
+      lessonId: string;
+    }) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('User not authenticated');
+
+      // Check if error already exists for this exercise
+      const { data: existing } = await supabase
+        .from('user_exercise_errors')
+        .select('id, error_count')
+        .eq('user_id', user.id)
+        .eq('exercise_id', exerciseId)
+        .maybeSingle();
+
+      if (existing) {
+        // Update existing error - increment count and reset review
+        const { error } = await supabase
+          .from('user_exercise_errors')
+          .update({
+            error_count: (existing.error_count || 1) + 1,
+            last_error_at: new Date().toISOString(),
+            next_review_at: new Date().toISOString(), // Available for review immediately
+            review_interval: 1, // Reset interval
+            is_mastered: false,
+          })
+          .eq('id', existing.id);
+
+        if (error) throw error;
+      } else {
+        // Insert new error
+        const { error } = await supabase
+          .from('user_exercise_errors')
+          .insert({
+            user_id: user.id,
+            exercise_id: exerciseId,
+            lesson_id: lessonId,
+            error_count: 1,
+            last_error_at: new Date().toISOString(),
+            next_review_at: new Date().toISOString(),
+            review_interval: 1,
+            is_mastered: false,
+          });
+
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['user-exercise-errors'] });
+    },
+  });
+}
