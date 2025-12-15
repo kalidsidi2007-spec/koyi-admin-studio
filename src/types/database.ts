@@ -44,9 +44,33 @@ export const LEVELS = [
   'avancé',
 ] as const;
 
+// 7 exercise types synchronized with user app
 export const EXERCISE_TYPES = [
+  'flashcard',
   'multiple_choice',
-  'translation',
-  'listening',
+  'sentence_reconstruction',
+  'listen_write',
+  'matching_pairs',
   'fill_blank',
+  'true_false',
 ] as const;
+
+export const EXERCISE_TYPE_LABELS: Record<typeof EXERCISE_TYPES[number], string> = {
+  flashcard: 'Flashcard',
+  multiple_choice: 'QCM',
+  sentence_reconstruction: 'Reconstruction de phrase',
+  listen_write: 'Écouter & Écrire',
+  matching_pairs: 'Paires correspondantes',
+  fill_blank: 'Texte à trous',
+  true_false: 'Vrai / Faux',
+};
+
+export const EXERCISE_TYPE_ICONS: Record<typeof EXERCISE_TYPES[number], string> = {
+  flashcard: '🔄',
+  multiple_choice: '✅',
+  sentence_reconstruction: '🧩',
+  listen_write: '🎧',
+  matching_pairs: '🔗',
+  fill_blank: '📝',
+  true_false: '⚖️',
+};

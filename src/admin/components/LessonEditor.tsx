@@ -7,10 +7,10 @@ import { useAudioRecorder } from '@/hooks/useAudioRecorder';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { EXERCISE_TYPES } from '@/types/database';
+import { EXERCISE_TYPES, EXERCISE_TYPE_LABELS } from '@/types/database';
+import { Loader2, ArrowLeft, Sparkles, Mic, Square, Play, Upload, Trash2 } from 'lucide-react';
 
 type ExerciseType = typeof EXERCISE_TYPES[number];
-import { Loader2, ArrowLeft, Sparkles, Mic, Square, Play, Upload, Trash2 } from 'lucide-react';
 
 interface LessonEditorProps {
   courseId: string;
@@ -106,7 +106,7 @@ export default function LessonEditor({ courseId, lessonId, onBack }: LessonEdito
               className="h-11 rounded-2xl border-2 border-input bg-background px-4"
             >
               {EXERCISE_TYPES.map((t) => (
-                <option key={t} value={t}>{t.replace('_', ' ')}</option>
+                <option key={t} value={t}>{EXERCISE_TYPE_LABELS[t]}</option>
               ))}
             </select>
           </div>

@@ -50,7 +50,7 @@ export default function AdminDashboard() {
   const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);
   const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [courseTab, setCourseTab] = useState<'list' | 'manual' | 'ai'>('list');
+  const [courseTab, setCourseTab] = useState<'list' | 'users' | 'manual' | 'ai'>('list');
 
   const handleEditLesson = (courseId: string, lessonId: string) => {
     setSelectedCourseId(courseId);
@@ -74,10 +74,14 @@ export default function AdminDashboard() {
           <div className="space-y-6 animate-slide-in">
             <Tabs value={courseTab} onValueChange={(v) => setCourseTab(v as any)}>
               <div className="flex justify-between items-center">
-                <TabsList className="grid w-auto grid-cols-3">
+                <TabsList className="grid w-auto grid-cols-4">
                   <TabsTrigger value="list" className="gap-2">
                     <BookOpen className="w-4 h-4" />
-                    Cours
+                    Mes Cours
+                  </TabsTrigger>
+                  <TabsTrigger value="users" className="gap-2">
+                    <Users className="w-4 h-4" />
+                    Cours Utilisateurs
                   </TabsTrigger>
                   <TabsTrigger value="manual" className="gap-2">
                     <Plus className="w-4 h-4" />
@@ -92,6 +96,10 @@ export default function AdminDashboard() {
 
               <TabsContent value="list" className="mt-6">
                 <CoursesList onEditLesson={handleEditLesson} />
+              </TabsContent>
+
+              <TabsContent value="users" className="mt-6">
+                <CoursesModeration />
               </TabsContent>
 
               <TabsContent value="manual" className="mt-6">
