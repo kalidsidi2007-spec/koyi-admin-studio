@@ -5,7 +5,8 @@ import { useQueryClient } from '@tanstack/react-query';
 
 interface GenerateCourseParams {
   courseTitle: string;
-  languageCode: string;
+  sourceLanguage: string;
+  targetLanguage: string;
   level: string;
   contentText: string;
 }

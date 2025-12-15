@@ -15,7 +15,8 @@ interface AICoursGeneratorProps {
 
 export default function AICoursGenerator({ onSuccess }: AICoursGeneratorProps) {
   const [title, setTitle] = useState('');
-  const [languageCode, setLanguageCode] = useState<LanguageCode>('ha');
+  const [sourceLanguage, setSourceLanguage] = useState<LanguageCode>('fr');
+  const [targetLanguage, setTargetLanguage] = useState<LanguageCode>('ha');
   const [level, setLevel] = useState<LevelType>(LEVELS[0]);
   const [contentText, setContentText] = useState('');
 
@@ -26,7 +27,8 @@ export default function AICoursGenerator({ onSuccess }: AICoursGeneratorProps) {
 
     const success = await generateCourse({
       courseTitle: title,
-      languageCode,
+      sourceLanguage,
+      targetLanguage,
       level,
       contentText,
     });
@@ -46,7 +48,7 @@ export default function AICoursGenerator({ onSuccess }: AICoursGeneratorProps) {
           Génération IA de Cours Complet
         </CardTitle>
         <p className="text-sm text-muted-foreground">
-          Collez un texte et l'IA créera automatiquement les leçons et exercices
+          Collez un texte et l'IA créera automatiquement les leçons et exercices (7 types variés)
         </p>
       </CardHeader>
       <CardContent>
@@ -63,10 +65,10 @@ export default function AICoursGenerator({ onSuccess }: AICoursGeneratorProps) {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium mb-2">Langue</label>
+              <label className="block text-sm font-medium mb-2">Langue source (je parle)</label>
               <select
-                value={languageCode}
-                onChange={(e) => setLanguageCode(e.target.value as LanguageCode)}
+                value={sourceLanguage}
+                onChange={(e) => setSourceLanguage(e.target.value as LanguageCode)}
                 className="w-full h-11 rounded-2xl border-2 border-input bg-background px-4"
               >
                 {Object.entries(LANGUAGES).map(([code, name]) => (
@@ -76,17 +78,30 @@ export default function AICoursGenerator({ onSuccess }: AICoursGeneratorProps) {
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-2">Niveau</label>
+              <label className="block text-sm font-medium mb-2">Langue cible (j'apprends)</label>
               <select
-                value={level}
-                onChange={(e) => setLevel(e.target.value as LevelType)}
+                value={targetLanguage}
+                onChange={(e) => setTargetLanguage(e.target.value as LanguageCode)}
                 className="w-full h-11 rounded-2xl border-2 border-input bg-background px-4"
               >
-                {LEVELS.map((l) => (
-                  <option key={l} value={l}>{l.charAt(0).toUpperCase() + l.slice(1)}</option>
+                {Object.entries(LANGUAGES).map(([code, name]) => (
+                  <option key={code} value={code}>{name}</option>
                 ))}
               </select>
             </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium mb-2">Niveau</label>
+            <select
+              value={level}
+              onChange={(e) => setLevel(e.target.value as LevelType)}
+              className="w-full h-11 rounded-2xl border-2 border-input bg-background px-4"
+            >
+              {LEVELS.map((l) => (
+                <option key={l} value={l}>{l.charAt(0).toUpperCase() + l.slice(1)}</option>
+              ))}
+            </select>
           </div>
 
           <div>
@@ -109,7 +124,7 @@ Lafiya lau = Je vais bien"
               className="resize-none"
             />
             <p className="text-xs text-muted-foreground mt-1">
-              L'IA analysera ce contenu et créera 3-5 leçons avec 3-5 exercices chacune
+              L'IA créera 3-5 leçons avec des exercices variés : Flashcards, QCM, Vrai/Faux, Reconstruction, Écoute, Paires, Texte à trous
             </p>
           </div>
 
@@ -117,7 +132,7 @@ Lafiya lau = Je vais bien"
             onClick={handleGenerate} 
             className="w-full" 
             variant="gradient" 
-            disabled={isGenerating || !title.trim() || !contentText.trim()}
+            disabled={isGenerating || !title.trim() || !contentText.trim() || sourceLanguage === targetLanguage}
           >
             {isGenerating ? (
               <>
@@ -131,6 +146,12 @@ Lafiya lau = Je vais bien"
               </>
             )}
           </Button>
+          
+          {sourceLanguage === targetLanguage && (
+            <p className="text-xs text-destructive text-center">
+              La langue source et cible doivent être différentes
+            </p>
+          )}
         </div>
       </CardContent>
     </Card>
