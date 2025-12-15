@@ -22,7 +22,7 @@ serve(async (req) => {
   }
 
   try {
-    const { courseTitle, sourceLanguage, targetLanguage, level, contentText, userId } = await req.json();
+    const { courseTitle, sourceLanguage, targetLanguage, level, contentText, userId, previewOnly } = await req.json();
     
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
     const SUPABASE_URL = Deno.env.get('SUPABASE_URL');
@@ -32,11 +32,9 @@ serve(async (req) => {
       throw new Error('LOVABLE_API_KEY is not configured');
     }
     
-    if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+    if (!previewOnly && (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY)) {
       throw new Error('Supabase configuration is missing');
     }
-
-    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
     const languageNames: Record<string, string> = {
       'ha': 'Hausa',
@@ -115,7 +113,7 @@ Réponds UNIQUEMENT avec ce format JSON:
 }`;
 
     console.log('Calling Lovable AI Gateway to generate course structure');
-    console.log('Source language:', sourceLanguage, 'Target language:', targetLanguage);
+    console.log('Preview mode:', previewOnly);
 
     const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
@@ -192,6 +190,33 @@ Réponds UNIQUEMENT avec ce format JSON:
         }
       }
     }
+
+    // If preview only, return the generated content without saving
+    if (previewOnly) {
+      const exerciseTypeCounts: Record<string, number> = {};
+      let totalExercises = 0;
+      
+      for (const lesson of parsedContent.lessons) {
+        for (const exercise of lesson.exercises) {
+          exerciseTypeCounts[exercise.type] = (exerciseTypeCounts[exercise.type] || 0) + 1;
+          totalExercises++;
+        }
+      }
+
+      return new Response(JSON.stringify({
+        success: true,
+        preview: true,
+        content: parsedContent,
+        lessonsCount: parsedContent.lessons.length,
+        exercisesCount: totalExercises,
+        exerciseTypes: exerciseTypeCounts,
+      }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    // Save to database
+    const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!);
 
     // Create the course in the database
     const { data: course, error: courseError } = await supabase
