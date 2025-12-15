@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { UserPlus, Bell, Users, Sparkles, Settings, LogOut, ChevronRight } from 'lucide-react';
+import { UserPlus, Bell, Users, Sparkles, Settings, LogOut, ChevronRight, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
@@ -10,6 +10,7 @@ interface ProfileActionButtonsProps {
   onShowInvitations: () => void;
   onShowFriendsList: () => void;
   onChangeLanguage: () => void;
+  onResetProgress: () => void;
   onSignOut: () => void;
 }
 
@@ -20,6 +21,7 @@ export function ProfileActionButtons({
   onShowInvitations,
   onShowFriendsList,
   onChangeLanguage,
+  onResetProgress,
   onSignOut,
 }: ProfileActionButtonsProps) {
   return (
@@ -103,6 +105,20 @@ export function ProfileActionButtons({
           <div className="flex items-center gap-3">
             <Settings className="w-5 h-5" />
             Paramètres
+          </div>
+          <ChevronRight className="w-5 h-5 text-muted-foreground" />
+        </Button>
+      </motion.div>
+
+      <motion.div whileTap={{ scale: 0.98 }}>
+        <Button
+          variant="outline"
+          onClick={onResetProgress}
+          className="w-full justify-between gap-3 py-6 rounded-2xl text-orange-500 hover:text-orange-500"
+        >
+          <div className="flex items-center gap-3">
+            <RotateCcw className="w-5 h-5" />
+            Réinitialiser ma progression
           </div>
           <ChevronRight className="w-5 h-5 text-muted-foreground" />
         </Button>
