@@ -73,40 +73,112 @@ export default function ProfilePage() {
     navigate('/app');
   };
 
+  // Get current language info
+  const targetLang = localStorage.getItem('koyi_target_lang') || '';
+  const languageNames: Record<string, string> = {
+    fr: 'Français',
+    en: 'Anglais',
+    ar: 'Arabe',
+    es: 'Espagnol',
+    it: 'Italien',
+  };
+  const currentLanguageName = languageNames[targetLang] || targetLang;
+
+  // Calculate XP and lessons for current language only
+  const [languageStats, setLanguageStats] = useState({ xp: 0, lessons: 0 });
+
+  useEffect(() => {
+    const fetchLanguageStats = async () => {
+      if (!user) return;
+      const sourceLang = localStorage.getItem('koyi_source_lang') || '';
+      
+      // Get lesson progress for current language pair
+      const { data: progress } = await supabase
+        .from('user_lesson_progress')
+        .select(`
+          xp_earned,
+          lesson_id,
+          courses!inner(source_language, language_code)
+        `)
+        .eq('user_id', user.id)
+        .eq('courses.source_language', sourceLang)
+        .eq('courses.language_code', targetLang)
+        .eq('is_completed', true);
+
+      const xp = progress?.reduce((sum, p) => sum + (p.xp_earned || 0), 0) || 0;
+      const lessons = progress?.length || 0;
+      setLanguageStats({ xp, lessons });
+    };
+
+    if (showResetModal) {
+      fetchLanguageStats();
+    }
+  }, [user, showResetModal, targetLang]);
+
   const handleResetProgress = async () => {
     if (!user) return;
     setIsResetting(true);
 
+    const sourceLang = localStorage.getItem('koyi_source_lang') || '';
+
     try {
-      // 1. Delete all user_lesson_progress
-      await supabase
-        .from('user_lesson_progress')
-        .delete()
-        .eq('user_id', user.id);
+      // 1. Get course IDs for current language pair
+      const { data: courses } = await supabase
+        .from('courses')
+        .select('id')
+        .eq('source_language', sourceLang)
+        .eq('language_code', targetLang);
 
-      // 2. Delete all user_exercise_errors
-      await supabase
-        .from('user_exercise_errors')
-        .delete()
-        .eq('user_id', user.id);
+      const courseIds = courses?.map(c => c.id) || [];
 
-      // 3. Reset user_profiles (XP, lessons_completed, streak)
-      await supabase
-        .from('user_profiles')
-        .update({
-          xp_total: 0,
-          lessons_completed: 0,
-          current_streak: 0,
-          longest_streak: 0,
-        })
-        .eq('user_id', user.id);
+      if (courseIds.length > 0) {
+        // 2. Delete lesson progress for current language only
+        await supabase
+          .from('user_lesson_progress')
+          .delete()
+          .eq('user_id', user.id)
+          .in('course_id', courseIds);
+
+        // 3. Get lesson IDs for these courses
+        const { data: lessons } = await supabase
+          .from('lessons')
+          .select('id')
+          .in('course_id', courseIds);
+
+        const lessonIds = lessons?.map(l => l.id) || [];
+
+        if (lessonIds.length > 0) {
+          // 4. Delete exercise errors for current language
+          await supabase
+            .from('user_exercise_errors')
+            .delete()
+            .eq('user_id', user.id)
+            .in('lesson_id', lessonIds);
+        }
+      }
+
+      // 5. Update user_profiles: subtract the language-specific XP and lessons
+      if (profile) {
+        const newXp = Math.max(0, (profile.xp_total || 0) - languageStats.xp);
+        const newLessons = Math.max(0, (profile.lessons_completed || 0) - languageStats.lessons);
+
+        await supabase
+          .from('user_profiles')
+          .update({
+            xp_total: newXp,
+            lessons_completed: newLessons,
+          })
+          .eq('user_id', user.id);
+      }
 
       // Invalidate all relevant queries
       queryClient.invalidateQueries({ queryKey: ['lesson-progress'] });
       queryClient.invalidateQueries({ queryKey: ['user-profile'] });
       queryClient.invalidateQueries({ queryKey: ['leaderboard'] });
+      queryClient.invalidateQueries({ queryKey: ['user-courses'] });
+      queryClient.invalidateQueries({ queryKey: ['user-lessons'] });
 
-      toast.success('Progression réinitialisée avec succès !');
+      toast.success(`Progression en ${currentLanguageName} réinitialisée !`);
       setShowResetModal(false);
     } catch (error) {
       console.error('Error resetting progress:', error);
@@ -228,8 +300,9 @@ export default function ProfilePage() {
         onClose={() => setShowResetModal(false)}
         onConfirm={handleResetProgress}
         isResetting={isResetting}
-        xpToLose={profile?.xp_total || 0}
-        lessonsToLose={profile?.lessons_completed || 0}
+        xpToLose={languageStats.xp}
+        lessonsToLose={languageStats.lessons}
+        languageName={currentLanguageName}
       />
 
       <BottomTabBar />
