@@ -266,10 +266,10 @@ export default function StatisticsPage() {
   }
 
   const selectedLangStats = selectedLanguage === 'all' 
-    ? languageStats 
-    : languageStats?.filter(l => l.language_code === selectedLanguage);
+    ? (languageStats || []) 
+    : (languageStats || []).filter(l => l.language_code === selectedLanguage);
 
-  const totalByLanguage = selectedLangStats?.reduce((acc, lang) => ({
+  const totalByLanguage = selectedLangStats.reduce((acc, lang) => ({
     learners: acc.learners + lang.learners,
     courses: acc.courses + lang.courses_count,
     xp: acc.xp + lang.total_xp,
