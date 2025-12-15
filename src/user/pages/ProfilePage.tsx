@@ -17,6 +17,7 @@ import { ProfileStats } from '@/user/components/profile/ProfileStats';
 import { ProfileBadges } from '@/user/components/profile/ProfileBadges';
 import { ProfileQuickActions } from '@/user/components/profile/ProfileQuickActions';
 import { ProfileActionButtons } from '@/user/components/profile/ProfileActionButtons';
+import { LanguageStatsSection } from '@/user/components/profile/LanguageStatsSection';
 import { FavoritesModal } from '@/user/components/profile/FavoritesModal';
 import { FriendsSearchModal } from '@/user/components/profile/FriendsSearchModal';
 import { InvitationsModal } from '@/user/components/profile/InvitationsModal';
@@ -230,9 +231,12 @@ export default function ProfilePage() {
           earnedBadgeIds={earnedBadgeIds}
         />
 
+        <LanguageStatsSection userId={user?.id} />
+
         <ProfileActionButtons
           invitationsCount={invitations?.length || 0}
           friendsCount={friends?.length || 0}
+          currentLanguageName={currentLanguageName}
           onSearchFriend={() => setShowSearchFriend(true)}
           onShowInvitations={() => setShowInvitations(true)}
           onShowFriendsList={() => setShowFriendsList(true)}
