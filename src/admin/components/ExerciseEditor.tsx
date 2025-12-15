@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useExercises, useCreateExercise, useDeleteExercise } from '@/hooks/useExercises';
+import { useExercises, useCreateExercise, useDeleteExercise, useUpdateExercise } from '@/hooks/useExercises';
 import { useLessons, useCreateLesson } from '@/hooks/useLessons';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -17,7 +17,9 @@ import {
   ChevronUp,
   Save,
   X,
-  Sparkles
+  Sparkles,
+  Pencil,
+  Check
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -41,11 +43,13 @@ export default function ExerciseEditor({ courseId, courseTitle, onBack }: Exerci
   const createLesson = useCreateLesson();
   const createExercise = useCreateExercise();
   const deleteExercise = useDeleteExercise();
+  const updateExercise = useUpdateExercise();
   
   const [expandedLesson, setExpandedLesson] = useState<string | null>(null);
   const [isAddingLesson, setIsAddingLesson] = useState(false);
   const [newLessonTitle, setNewLessonTitle] = useState('');
   const [isAddingExercise, setIsAddingExercise] = useState<string | null>(null);
+  const [editingExercise, setEditingExercise] = useState<string | null>(null);
   const [exerciseForm, setExerciseForm] = useState<ExerciseFormData>({
     type: 'multiple_choice',
     prompt: '',
@@ -98,6 +102,40 @@ export default function ExerciseEditor({ courseId, courseTitle, onBack }: Exerci
 
   const needsDistractors = (type: ExerciseType) => {
     return ['multiple_choice', 'matching_pairs'].includes(type);
+  };
+
+  const handleUpdateExercise = async (exerciseId: string, lessonId: string) => {
+    if (!exerciseForm.prompt.trim() || !exerciseForm.correct_answer.trim()) {
+      toast.error('Remplissez tous les champs obligatoires');
+      return;
+    }
+
+    await updateExercise.mutateAsync({
+      id: exerciseId,
+      type: exerciseForm.type,
+      prompt: exerciseForm.prompt,
+      correct_answer: exerciseForm.correct_answer,
+      distractors: exerciseForm.distractors.filter(d => d.trim()),
+    });
+
+    setExerciseForm({
+      type: 'multiple_choice',
+      prompt: '',
+      correct_answer: '',
+      distractors: ['', '', ''],
+    });
+    setEditingExercise(null);
+  };
+
+  const startEditExercise = (exercise: any) => {
+    setExerciseForm({
+      type: exercise.type as ExerciseType,
+      prompt: exercise.prompt,
+      correct_answer: exercise.correct_answer,
+      distractors: exercise.distractors || ['', '', ''],
+    });
+    setEditingExercise(exercise.id);
+    setIsAddingExercise(null);
   };
 
   if (lessonsLoading) {
@@ -220,6 +258,19 @@ export default function ExerciseEditor({ courseId, courseTitle, onBack }: Exerci
                 needsDistractors={needsDistractors}
                 isCreatingExercise={createExercise.isPending}
                 onDeleteExercise={(id) => deleteExercise.mutate(id)}
+                editingExercise={editingExercise}
+                onStartEditExercise={startEditExercise}
+                onCancelEditExercise={() => {
+                  setEditingExercise(null);
+                  setExerciseForm({
+                    type: 'multiple_choice',
+                    prompt: '',
+                    correct_answer: '',
+                    distractors: ['', '', ''],
+                  });
+                }}
+                onUpdateExercise={(id) => handleUpdateExercise(id, lesson.id)}
+                isUpdatingExercise={updateExercise.isPending}
               />
             ))}
           </div>
@@ -244,6 +295,11 @@ interface LessonCardProps {
   needsDistractors: (type: ExerciseType) => boolean;
   isCreatingExercise: boolean;
   onDeleteExercise: (id: string) => void;
+  editingExercise: string | null;
+  onStartEditExercise: (exercise: any) => void;
+  onCancelEditExercise: () => void;
+  onUpdateExercise: (id: string) => void;
+  isUpdatingExercise: boolean;
 }
 
 function LessonCard({
@@ -261,6 +317,11 @@ function LessonCard({
   needsDistractors,
   isCreatingExercise,
   onDeleteExercise,
+  editingExercise,
+  onStartEditExercise,
+  onCancelEditExercise,
+  onUpdateExercise,
+  isUpdatingExercise,
 }: LessonCardProps) {
   const { data: exercises, isLoading: exercisesLoading } = useExercises(lesson.id);
 
@@ -304,34 +365,164 @@ function LessonCard({
               {/* Exercises List */}
               <div className="space-y-3 mb-4">
                 {exercises?.map((exercise, exIndex) => (
-                  <div 
-                    key={exercise.id}
-                    className="p-3 bg-muted/50 rounded-xl flex items-start justify-between gap-3"
-                  >
-                    <div className="flex items-start gap-3">
-                      <span className="text-lg">{EXERCISE_TYPE_ICONS[exercise.type as ExerciseType] || '📝'}</span>
+                  editingExercise === exercise.id ? (
+                    <div key={exercise.id} className="p-4 bg-amber-500/10 border border-amber-500/30 rounded-xl space-y-4">
+                      <h4 className="font-semibold flex items-center gap-2">
+                        <Pencil className="w-4 h-4" />
+                        Modifier l'exercice
+                      </h4>
+
+                      {/* Exercise Type */}
                       <div>
-                        <p className="text-xs text-muted-foreground mb-1">
-                          {EXERCISE_TYPE_LABELS[exercise.type as ExerciseType] || exercise.type}
-                        </p>
-                        <p className="font-medium text-sm">{exercise.prompt}</p>
-                        <p className="text-xs text-primary mt-1">
-                          Réponse: {exercise.correct_answer}
-                        </p>
+                        <label className="block text-sm font-medium mb-2">Type d'exercice</label>
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+                          {EXERCISE_TYPES.map((type) => (
+                            <button
+                              key={type}
+                              type="button"
+                              onClick={() => setExerciseForm({ ...exerciseForm, type })}
+                              className={`p-2 rounded-lg border-2 transition-all text-center ${
+                                exerciseForm.type === type
+                                  ? 'border-primary bg-primary/10'
+                                  : 'border-border hover:border-primary/50'
+                              }`}
+                            >
+                              <span className="text-lg block">{EXERCISE_TYPE_ICONS[type]}</span>
+                              <span className="text-xs">{EXERCISE_TYPE_LABELS[type]}</span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Prompt */}
+                      <div>
+                        <label className="block text-sm font-medium mb-2">Question / Prompt *</label>
+                        <Textarea
+                          value={exerciseForm.prompt}
+                          onChange={(e) => setExerciseForm({ ...exerciseForm, prompt: e.target.value })}
+                          placeholder="Ex: Comment dit-on 'Bonjour' en Hausa ?"
+                          className="min-h-[80px]"
+                        />
+                      </div>
+
+                      {/* Correct Answer - adapté pour Vrai/Faux */}
+                      {exerciseForm.type === 'true_false' ? (
+                        <div>
+                          <label className="block text-sm font-medium mb-2">Cette affirmation est:</label>
+                          <div className="grid grid-cols-2 gap-3">
+                            <Button
+                              type="button"
+                              variant={exerciseForm.correct_answer === 'true' ? 'default' : 'outline'}
+                              onClick={() => setExerciseForm({ ...exerciseForm, correct_answer: 'true' })}
+                              className={`h-14 text-lg ${exerciseForm.correct_answer === 'true' ? 'bg-green-500 hover:bg-green-600' : ''}`}
+                            >
+                              <Check className="w-5 h-5 mr-2" />
+                              VRAI
+                            </Button>
+                            <Button
+                              type="button"
+                              variant={exerciseForm.correct_answer === 'false' ? 'default' : 'outline'}
+                              onClick={() => setExerciseForm({ ...exerciseForm, correct_answer: 'false' })}
+                              className={`h-14 text-lg ${exerciseForm.correct_answer === 'false' ? 'bg-red-500 hover:bg-red-600' : ''}`}
+                            >
+                              <X className="w-5 h-5 mr-2" />
+                              FAUX
+                            </Button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div>
+                          <label className="block text-sm font-medium mb-2">Réponse correcte *</label>
+                          <Input
+                            value={exerciseForm.correct_answer}
+                            onChange={(e) => setExerciseForm({ ...exerciseForm, correct_answer: e.target.value })}
+                            placeholder="Ex: Sannu"
+                          />
+                        </div>
+                      )}
+
+                      {/* Distractors (for MCQ) */}
+                      {needsDistractors(exerciseForm.type) && (
+                        <div>
+                          <label className="block text-sm font-medium mb-2">
+                            Options incorrectes (distracteurs)
+                          </label>
+                          <div className="space-y-2">
+                            {exerciseForm.distractors.map((distractor, i) => (
+                              <Input
+                                key={i}
+                                value={distractor}
+                                onChange={(e) => updateDistractor(i, e.target.value)}
+                                placeholder={`Option ${i + 1}`}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Actions */}
+                      <div className="flex justify-end gap-2 pt-2">
+                        <Button variant="outline" onClick={onCancelEditExercise}>
+                          Annuler
+                        </Button>
+                        <Button 
+                          onClick={() => onUpdateExercise(exercise.id)}
+                          disabled={isUpdatingExercise}
+                          className="bg-amber-500 hover:bg-amber-600"
+                        >
+                          {isUpdatingExercise ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <>
+                              <Save className="w-4 h-4 mr-2" />
+                              Enregistrer
+                            </>
+                          )}
+                        </Button>
                       </div>
                     </div>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                      onClick={() => onDeleteExercise(exercise.id)}
+                  ) : (
+                    <div 
+                      key={exercise.id}
+                      className="p-3 bg-muted/50 rounded-xl flex items-start justify-between gap-3"
                     >
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
-                  </div>
+                      <div className="flex items-start gap-3">
+                        <span className="text-lg">{EXERCISE_TYPE_ICONS[exercise.type as ExerciseType] || '📝'}</span>
+                        <div>
+                          <p className="text-xs text-muted-foreground mb-1">
+                            {EXERCISE_TYPE_LABELS[exercise.type as ExerciseType] || exercise.type}
+                          </p>
+                          <p className="font-medium text-sm">{exercise.prompt}</p>
+                          <p className="text-xs text-primary mt-1">
+                            Réponse: {exercise.type === 'true_false' 
+                              ? (exercise.correct_answer === 'true' ? '✅ VRAI' : '❌ FAUX')
+                              : exercise.correct_answer}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex gap-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="text-amber-600 hover:text-amber-700 hover:bg-amber-100"
+                          onClick={() => onStartEditExercise(exercise)}
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                          onClick={() => onDeleteExercise(exercise.id)}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  )
                 ))}
 
-                {exercises?.length === 0 && !isAddingExercise && (
+                {exercises?.length === 0 && !isAddingExercise && !editingExercise && (
                   <p className="text-sm text-muted-foreground text-center py-4">
                     Aucun exercice. Cliquez sur "Ajouter un exercice" pour commencer.
                   </p>
@@ -379,15 +570,41 @@ function LessonCard({
                     />
                   </div>
 
-                  {/* Correct Answer */}
-                  <div>
-                    <label className="block text-sm font-medium mb-2">Réponse correcte *</label>
-                    <Input
-                      value={exerciseForm.correct_answer}
-                      onChange={(e) => setExerciseForm({ ...exerciseForm, correct_answer: e.target.value })}
-                      placeholder="Ex: Sannu"
-                    />
-                  </div>
+                  {/* Correct Answer - adapté pour Vrai/Faux */}
+                  {exerciseForm.type === 'true_false' ? (
+                    <div>
+                      <label className="block text-sm font-medium mb-2">Cette affirmation est:</label>
+                      <div className="grid grid-cols-2 gap-3">
+                        <Button
+                          type="button"
+                          variant={exerciseForm.correct_answer === 'true' ? 'default' : 'outline'}
+                          onClick={() => setExerciseForm({ ...exerciseForm, correct_answer: 'true' })}
+                          className={`h-14 text-lg ${exerciseForm.correct_answer === 'true' ? 'bg-green-500 hover:bg-green-600' : ''}`}
+                        >
+                          <Check className="w-5 h-5 mr-2" />
+                          VRAI
+                        </Button>
+                        <Button
+                          type="button"
+                          variant={exerciseForm.correct_answer === 'false' ? 'default' : 'outline'}
+                          onClick={() => setExerciseForm({ ...exerciseForm, correct_answer: 'false' })}
+                          className={`h-14 text-lg ${exerciseForm.correct_answer === 'false' ? 'bg-red-500 hover:bg-red-600' : ''}`}
+                        >
+                          <X className="w-5 h-5 mr-2" />
+                          FAUX
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div>
+                      <label className="block text-sm font-medium mb-2">Réponse correcte *</label>
+                      <Input
+                        value={exerciseForm.correct_answer}
+                        onChange={(e) => setExerciseForm({ ...exerciseForm, correct_answer: e.target.value })}
+                        placeholder="Ex: Sannu"
+                      />
+                    </div>
+                  )}
 
                   {/* Distractors (for MCQ) */}
                   {needsDistractors(exerciseForm.type) && (
