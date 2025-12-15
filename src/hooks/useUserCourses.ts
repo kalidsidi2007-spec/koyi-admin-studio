@@ -8,6 +8,7 @@ export interface UserCourse {
   title: string;
   description: string | null;
   language_code: string;
+  source_language: string | null;
   level: string;
 }
 
@@ -28,9 +29,13 @@ export interface UserExercise {
   audio_url: string | null;
 }
 
-// Fetch all active courses for users
+// Fetch courses filtered by user's language preferences
 export function useUserCourses() {
   const queryClient = useQueryClient();
+  
+  // Get user's language preferences from localStorage
+  const sourceLang = localStorage.getItem('koyi_source_lang');
+  const targetLang = localStorage.getItem('koyi_target_lang');
 
   // Subscribe to realtime updates
   useEffect(() => {
@@ -44,7 +49,7 @@ export function useUserCourses() {
           table: 'courses',
         },
         () => {
-          queryClient.invalidateQueries({ queryKey: ['user-courses'] });
+          queryClient.invalidateQueries({ queryKey: ['user-courses', sourceLang, targetLang] });
         }
       )
       .subscribe();
@@ -52,19 +57,26 @@ export function useUserCourses() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [queryClient]);
+  }, [queryClient, sourceLang, targetLang]);
 
   return useQuery({
-    queryKey: ['user-courses'],
+    queryKey: ['user-courses', sourceLang, targetLang],
     queryFn: async (): Promise<UserCourse[]> => {
+      if (!sourceLang || !targetLang) {
+        return [];
+      }
+      
       const { data, error } = await supabase
         .from('courses')
-        .select('id, title, description, language_code, level')
+        .select('id, title, description, language_code, level, source_language')
+        .eq('source_language', sourceLang)
+        .eq('language_code', targetLang)
         .order('created_at', { ascending: true });
 
       if (error) throw error;
       return data || [];
     },
+    enabled: !!sourceLang && !!targetLang,
   });
 }
 
