@@ -265,16 +265,17 @@ export default function StatisticsPage() {
     return <div className="text-center py-8 text-muted-foreground">Chargement des statistiques en temps réel...</div>;
   }
 
+  const langStatsArray = Array.isArray(languageStats) ? languageStats : [];
   const selectedLangStats = selectedLanguage === 'all' 
-    ? (languageStats || []) 
-    : (languageStats || []).filter(l => l.language_code === selectedLanguage);
+    ? langStatsArray 
+    : langStatsArray.filter(l => l.language_code === selectedLanguage);
 
   const totalByLanguage = selectedLangStats.reduce((acc, lang) => ({
     learners: acc.learners + lang.learners,
     courses: acc.courses + lang.courses_count,
     xp: acc.xp + lang.total_xp,
     lessons: acc.lessons + lang.lessons_completed
-  }), { learners: 0, courses: 0, xp: 0, lessons: 0 }) || { learners: 0, courses: 0, xp: 0, lessons: 0 };
+  }), { learners: 0, courses: 0, xp: 0, lessons: 0 });
 
   return (
     <div className="space-y-6 animate-slide-in">
