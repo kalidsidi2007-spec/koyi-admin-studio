@@ -7,6 +7,7 @@ interface StreakData {
   longestStreak: number;
   isNewRecord: boolean;
   shouldShowModal: boolean;
+  isStreakValidatedToday: boolean;
 }
 
 export function useStreak() {
@@ -16,6 +17,7 @@ export function useStreak() {
     longestStreak: 0,
     isNewRecord: false,
     shouldShowModal: false,
+    isStreakValidatedToday: false,
   });
   const [isLoading, setIsLoading] = useState(true);
 
@@ -44,12 +46,19 @@ export function useStreak() {
         return;
       }
 
+      // Check if streak was validated today
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const sessionKey = `streak_updated_${user.id}_${today.toISOString().split('T')[0]}`;
+      const isValidatedToday = localStorage.getItem(sessionKey) === 'true';
+
       // Just display current streak without auto-updating
       setStreakData({
         currentStreak: profile.current_streak || 0,
         longestStreak: profile.longest_streak || 0,
         isNewRecord: false,
         shouldShowModal: false,
+        isStreakValidatedToday: isValidatedToday,
       });
     } catch (err) {
       console.error('Error fetching streak:', err);
@@ -145,6 +154,7 @@ export function useStreak() {
         longestStreak: newLongestStreak,
         isNewRecord,
         shouldShowModal: true,
+        isStreakValidatedToday: true,
       });
     } catch (err) {
       console.error('Error updating streak:', err);

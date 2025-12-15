@@ -1,6 +1,7 @@
-import { Heart, Gem, Flame, Zap } from 'lucide-react';
+import { Heart, Gem, Flame, Zap, Check } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { NotificationBell } from '../NotificationBell';
+import { cn } from '@/lib/utils';
 
 interface HeaderStatsProps {
   xp: number;
@@ -10,6 +11,7 @@ interface HeaderStatsProps {
   gems: number;
   lives: number;
   maxLives: number;
+  isStreakValidatedToday: boolean;
 }
 
 export function HeaderStats({
@@ -20,6 +22,7 @@ export function HeaderStats({
   gems,
   lives,
   maxLives,
+  isStreakValidatedToday,
 }: HeaderStatsProps) {
   return (
     <div className="flex items-center gap-2">
@@ -55,13 +58,44 @@ export function HeaderStats({
         </AnimatePresence>
       </motion.div>
 
-      {/* Streak */}
+      {/* Streak with validation indicator */}
       <motion.div
         whileHover={{ scale: 1.05 }}
-        className="flex items-center gap-1 bg-accent/10 px-2 py-1.5 rounded-full"
+        className={cn(
+          "flex items-center gap-1 px-2 py-1.5 rounded-full relative",
+          isStreakValidatedToday 
+            ? "bg-accent/20 ring-2 ring-accent/50" 
+            : "bg-muted/50"
+        )}
       >
-        <Flame className="w-4 h-4 text-accent" fill="currentColor" />
-        <span className="font-bold text-accent text-sm">{streak}</span>
+        <Flame 
+          className={cn(
+            "w-4 h-4 transition-all",
+            isStreakValidatedToday 
+              ? "text-accent" 
+              : "text-muted-foreground"
+          )} 
+          fill={isStreakValidatedToday ? "currentColor" : "none"} 
+        />
+        <span className={cn(
+          "font-bold text-sm",
+          isStreakValidatedToday 
+            ? "text-accent" 
+            : "text-muted-foreground"
+        )}>
+          {streak}
+        </span>
+        
+        {/* Validation checkmark */}
+        {isStreakValidatedToday && (
+          <motion.div
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-primary rounded-full flex items-center justify-center"
+          >
+            <Check className="w-2.5 h-2.5 text-white" strokeWidth={3} />
+          </motion.div>
+        )}
       </motion.div>
 
       {/* Gems */}
