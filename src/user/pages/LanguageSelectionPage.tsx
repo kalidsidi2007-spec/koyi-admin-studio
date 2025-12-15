@@ -1,17 +1,23 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
-import { Globe, ChevronRight, Sparkles, Loader2 } from 'lucide-react';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { Globe, ChevronRight, Sparkles, Loader2, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useUserLanguages } from '@/hooks/useUserCourses';
 import { toast } from 'sonner';
+import { useQueryClient } from '@tanstack/react-query';
 
 export default function LanguageSelectionPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const queryClient = useQueryClient();
   const { user } = useAuth();
   const { data: dbLanguages, isLoading: languagesLoading } = useUserLanguages();
+  
+  // Check if we're changing language (from profile) or first time setup
+  const isChangingLanguage = location.state?.changeLanguage === true;
   
   const [step, setStep] = useState<'source' | 'target' | 'level'>('source');
   const [sourceLanguage, setSourceLanguage] = useState<string | null>(null);
@@ -38,8 +44,10 @@ export default function LanguageSelectionPage() {
     { code: 'ta', name: 'Tamashek', icon: '🏜️' },
   ];
 
-  // Check if user already has language preferences
+  // Check if user already has language preferences (only if NOT changing language)
   useEffect(() => {
+    if (isChangingLanguage) return; // Skip redirect if changing language
+    
     const checkExistingPrefs = async () => {
       if (user) {
         const { data } = await supabase
@@ -56,7 +64,7 @@ export default function LanguageSelectionPage() {
       }
     };
     checkExistingPrefs();
-  }, [user, navigate]);
+  }, [user, navigate, isChangingLanguage]);
 
   const handleSourceSelect = (code: string) => {
     setSourceLanguage(code);
@@ -127,7 +135,10 @@ export default function LanguageSelectionPage() {
       localStorage.setItem('koyi_target_lang', targetLanguage!);
       localStorage.setItem('koyi_level', selectedLevel);
       
-      toast.success('Préférences enregistrées !');
+      // Invalidate courses query to refresh with new language pair
+      queryClient.invalidateQueries({ queryKey: ['user-courses'] });
+      
+      toast.success(isChangingLanguage ? 'Langue changée avec succès !' : 'Préférences enregistrées !');
       navigate('/app/home');
     } catch (error) {
       console.error('Error saving preferences:', error);
@@ -158,15 +169,29 @@ export default function LanguageSelectionPage() {
       <motion.div 
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="p-6 text-center"
+        className="p-6 text-center relative"
       >
+        {/* Back button when changing language */}
+        {isChangingLanguage && step === 'source' && (
+          <motion.button
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            onClick={() => navigate(-1)}
+            className="absolute left-4 top-6 p-2 rounded-full hover:bg-muted transition-colors"
+          >
+            <ArrowLeft className="h-6 w-6 text-foreground" />
+          </motion.button>
+        )}
+        
         <div className="flex items-center justify-center gap-2 mb-2">
           <Globe className="h-8 w-8 text-primary" />
           <h1 className="text-3xl font-bold text-foreground">
             <span className="text-primary">K</span>oyi
           </h1>
         </div>
-        <p className="text-muted-foreground">Apprenez les langues du Niger</p>
+        <p className="text-muted-foreground">
+          {isChangingLanguage ? 'Changer ma paire de langues' : 'Apprenez les langues du Niger'}
+        </p>
       </motion.div>
 
       {/* Progress indicator */}
