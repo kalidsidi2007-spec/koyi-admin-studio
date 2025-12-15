@@ -14,3 +14,6 @@ verify_jwt = false
 
 [functions.collect-daily-stats]
 verify_jwt = false
+
+[functions.check-inactive-users]
+verify_jwt = false

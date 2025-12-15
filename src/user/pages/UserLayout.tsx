@@ -2,6 +2,7 @@ import { Outlet, useLocation, Navigate } from 'react-router-dom';
 import { GameProvider } from '@/contexts/GameContext';
 import { useAuth } from '@/hooks/useAuth';
 import { Loader2 } from 'lucide-react';
+import PushNotificationPrompt from '@/user/components/PushNotificationPrompt';
 
 export default function UserLayout() {
   const { user, loading } = useAuth();
@@ -37,6 +38,7 @@ export default function UserLayout() {
   return (
     <GameProvider>
       <Outlet />
+      <PushNotificationPrompt />
     </GameProvider>
   );
 }
