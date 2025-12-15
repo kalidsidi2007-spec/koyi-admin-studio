@@ -116,7 +116,7 @@ export default function ProfilePage() {
           onSearchFriend={() => setShowSearchFriend(true)}
           onShowInvitations={() => setShowInvitations(true)}
           onShowFriendsList={() => setShowFriendsList(true)}
-          onChangeLanguage={() => navigate('/app/select-language')}
+          onChangeLanguage={() => navigate('/app/select-language', { state: { changeLanguage: true } })}
           onSignOut={handleSignOut}
         />
       </div>
