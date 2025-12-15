@@ -2,6 +2,7 @@ export interface Course {
   id: string;
   title: string;
   language_code: string;
+  source_language: string;
   level: string;
   description: string | null;
   created_at: string;
