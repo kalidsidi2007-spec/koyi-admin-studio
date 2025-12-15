@@ -80,9 +80,12 @@ export function useUserCourses() {
   });
 }
 
-// Fetch all lessons for the user app with realtime
+// Fetch lessons for the selected language pair (source/target) with realtime
 export function useUserLessons() {
   const queryClient = useQueryClient();
+
+  const sourceLang = localStorage.getItem('koyi_source_lang');
+  const targetLang = localStorage.getItem('koyi_target_lang');
 
   // Subscribe to realtime updates
   useEffect(() => {
@@ -96,6 +99,7 @@ export function useUserLessons() {
           table: 'lessons',
         },
         () => {
+          // Invalidate all language-pair variants
           queryClient.invalidateQueries({ queryKey: ['user-lessons'] });
         }
       )
@@ -107,16 +111,29 @@ export function useUserLessons() {
   }, [queryClient]);
 
   return useQuery({
-    queryKey: ['user-lessons'],
+    queryKey: ['user-lessons', sourceLang, targetLang],
     queryFn: async (): Promise<UserLesson[]> => {
+      if (!sourceLang || !targetLang) return [];
+
       const { data, error } = await supabase
         .from('lessons')
-        .select('id, title, course_id, order_index')
+        .select('id, title, course_id, order_index, courses!inner(source_language, language_code)')
+        .eq('courses.source_language', sourceLang)
+        .eq('courses.language_code', targetLang)
         .order('order_index', { ascending: true });
 
       if (error) throw error;
-      return data || [];
+
+      return (
+        data?.map((row: any) => ({
+          id: row.id,
+          title: row.title,
+          course_id: row.course_id,
+          order_index: row.order_index,
+        })) || []
+      );
     },
+    enabled: !!sourceLang && !!targetLang,
   });
 }
 

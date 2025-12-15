@@ -135,8 +135,9 @@ export default function LanguageSelectionPage() {
       localStorage.setItem('koyi_target_lang', targetLanguage!);
       localStorage.setItem('koyi_level', selectedLevel);
       
-      // Invalidate courses query to refresh with new language pair
+      // Rafraîchir les listes basées sur la paire de langues
       queryClient.invalidateQueries({ queryKey: ['user-courses'] });
+      queryClient.invalidateQueries({ queryKey: ['user-lessons'] });
       
       toast.success(isChangingLanguage ? 'Langue changée avec succès !' : 'Préférences enregistrées !');
       navigate('/app/home');
