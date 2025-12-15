@@ -439,7 +439,7 @@ export default function StatisticsPage() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">🌍 Toutes les langues</SelectItem>
-                {languageStats?.map(lang => (
+                {langStatsArray.map(lang => (
                   <SelectItem key={lang.language_code} value={lang.language_code}>
                     {lang.flag_emoji} {lang.language_name}
                   </SelectItem>
@@ -518,13 +518,13 @@ export default function StatisticsPage() {
               </CardHeader>
               <CardContent>
                 <div className="h-64">
-                  {!languageStats?.length ? (
+                  {!langStatsArray.length ? (
                     <div className="h-full flex items-center justify-center text-muted-foreground">
                       Aucune donnée disponible
                     </div>
                   ) : (
                     <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={languageStats} layout="vertical">
+                      <BarChart data={langStatsArray} layout="vertical">
                         <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
                         <XAxis type="number" />
                         <YAxis 
@@ -559,7 +559,7 @@ export default function StatisticsPage() {
               </CardHeader>
               <CardContent>
                 <div className="h-64">
-                  {!languageStats?.length ? (
+                  {!langStatsArray.length ? (
                     <div className="h-full flex items-center justify-center text-muted-foreground">
                       Aucune donnée disponible
                     </div>
@@ -567,7 +567,7 @@ export default function StatisticsPage() {
                     <ResponsiveContainer width="100%" height="100%">
                       <PieChart>
                         <Pie
-                          data={languageStats.filter(l => l.total_xp > 0)}
+                          data={langStatsArray.filter(l => l.total_xp > 0)}
                           cx="50%"
                           cy="50%"
                           innerRadius={50}
@@ -577,7 +577,7 @@ export default function StatisticsPage() {
                           label={({ language_name, total_xp }) => `${language_name}: ${total_xp} XP`}
                           labelLine={true}
                         >
-                          {languageStats.map((_, index) => (
+                          {langStatsArray.map((_, index) => (
                             <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                           ))}
                         </Pie>
@@ -608,7 +608,7 @@ export default function StatisticsPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {languageStats?.map(lang => (
+                    {langStatsArray.map(lang => (
                       <tr key={lang.language_code} className="border-b hover:bg-muted/50">
                         <td className="py-3 px-4 font-medium">
                           {lang.flag_emoji} {lang.language_name}
