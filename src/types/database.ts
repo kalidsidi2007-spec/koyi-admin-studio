@@ -1,7 +1,7 @@
 export interface Course {
   id: string;
   title: string;
-  language_code: 'ha' | 'za' | 'ta';
+  language_code: string;
   level: string;
   description: string | null;
   created_at: string;
@@ -30,9 +30,11 @@ export interface Exercise {
   updated_at: string;
 }
 
-export type LanguageCode = 'ha' | 'za' | 'ta';
+// Legacy type - now languages are loaded dynamically from database
+export type LanguageCode = string;
 
-export const LANGUAGES: Record<LanguageCode, string> = {
+// Legacy constant - use useLanguages() hook instead for dynamic languages
+export const LANGUAGES: Record<string, string> = {
   ha: 'Hausa',
   za: 'Zarma',
   ta: 'Tamashek',
