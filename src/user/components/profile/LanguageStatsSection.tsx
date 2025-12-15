@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Zap, BookOpen, Languages } from 'lucide-react';
+import { Zap, BookOpen, Languages, ChevronDown } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 
 interface LanguageStat {
   code: string;
@@ -33,6 +34,7 @@ const LANGUAGE_FLAGS: Record<string, string> = {
 export function LanguageStatsSection({ userId }: LanguageStatsSectionProps) {
   const [languageStats, setLanguageStats] = useState<LanguageStat[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isOpen, setIsOpen] = useState(false);
 
   useEffect(() => {
     const fetchAllLanguageStats = async () => {
@@ -40,7 +42,6 @@ export function LanguageStatsSection({ userId }: LanguageStatsSectionProps) {
       setIsLoading(true);
 
       try {
-        // Get all lesson progress with course language info
         const { data: progress } = await supabase
           .from('user_lesson_progress')
           .select(`
@@ -50,7 +51,6 @@ export function LanguageStatsSection({ userId }: LanguageStatsSectionProps) {
           .eq('user_id', userId)
           .eq('is_completed', true);
 
-        // Aggregate stats by language
         const statsMap: Record<string, { xp: number; lessons: number }> = {};
 
         progress?.forEach((p: any) => {
@@ -64,7 +64,6 @@ export function LanguageStatsSection({ userId }: LanguageStatsSectionProps) {
           }
         });
 
-        // Convert to array and sort by XP
         const stats = Object.entries(statsMap)
           .map(([code, data]) => ({
             code,
@@ -85,82 +84,73 @@ export function LanguageStatsSection({ userId }: LanguageStatsSectionProps) {
     fetchAllLanguageStats();
   }, [userId]);
 
-  if (isLoading) {
-    return (
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        className="bg-card rounded-2xl p-4 mb-6"
-      >
-        <div className="flex items-center gap-2 mb-4">
-          <Languages className="w-5 h-5 text-primary" />
-          <h3 className="font-semibold text-foreground">Progression par langue</h3>
-        </div>
-        <div className="animate-pulse space-y-3">
-          <div className="h-16 bg-muted rounded-xl" />
-          <div className="h-16 bg-muted rounded-xl" />
-        </div>
-      </motion.div>
-    );
-  }
-
-  if (languageStats.length === 0) {
-    return (
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="bg-card rounded-2xl p-4 mb-6"
-      >
-        <div className="flex items-center gap-2 mb-4">
-          <Languages className="w-5 h-5 text-primary" />
-          <h3 className="font-semibold text-foreground">Progression par langue</h3>
-        </div>
-        <p className="text-muted-foreground text-sm text-center py-4">
-          Aucune progression enregistrée. Commencez à apprendre !
-        </p>
-      </motion.div>
-    );
-  }
+  const totalXP = languageStats.reduce((sum, s) => sum + s.xp, 0);
+  const totalLessons = languageStats.reduce((sum, s) => sum + s.lessons, 0);
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="bg-card rounded-2xl p-4 mb-6"
+      className="bg-card rounded-2xl mb-4 overflow-hidden"
     >
-      <div className="flex items-center gap-2 mb-4">
-        <Languages className="w-5 h-5 text-primary" />
-        <h3 className="font-semibold text-foreground">Progression par langue</h3>
-      </div>
-
-      <div className="space-y-3">
-        {languageStats.map((stat, index) => (
-          <motion.div
-            key={stat.code}
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: index * 0.1 }}
-            className="flex items-center justify-between p-3 bg-muted/50 rounded-xl"
-          >
-            <div className="flex items-center gap-3">
-              <span className="text-2xl">{LANGUAGE_FLAGS[stat.code] || '🏳️'}</span>
-              <span className="font-medium text-foreground">{stat.name}</span>
-            </div>
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-1 text-sm">
-                <Zap className="w-4 h-4 text-yellow-500" />
-                <span className="font-semibold text-foreground">{stat.xp}</span>
-                <span className="text-muted-foreground">XP</span>
+      <Collapsible open={isOpen} onOpenChange={setIsOpen}>
+        <CollapsibleTrigger className="w-full p-4 flex items-center justify-between hover:bg-muted/50 transition-colors">
+          <div className="flex items-center gap-2">
+            <Languages className="w-5 h-5 text-primary" />
+            <h3 className="font-semibold text-foreground">Progression par langue</h3>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="text-sm text-muted-foreground">
+              {languageStats.length} langue{languageStats.length > 1 ? 's' : ''} • {totalXP} XP
+            </span>
+            <ChevronDown className={`w-5 h-5 text-muted-foreground transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
+          </div>
+        </CollapsibleTrigger>
+        
+        <CollapsibleContent>
+          <div className="px-4 pb-4">
+            {isLoading ? (
+              <div className="animate-pulse space-y-3">
+                <div className="h-16 bg-muted rounded-xl" />
+                <div className="h-16 bg-muted rounded-xl" />
               </div>
-              <div className="flex items-center gap-1 text-sm">
-                <BookOpen className="w-4 h-4 text-primary" />
-                <span className="font-semibold text-foreground">{stat.lessons}</span>
-                <span className="text-muted-foreground">leçons</span>
+            ) : languageStats.length === 0 ? (
+              <p className="text-muted-foreground text-sm text-center py-4">
+                Aucune progression enregistrée. Commencez à apprendre !
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {languageStats.map((stat, index) => (
+                  <motion.div
+                    key={stat.code}
+                    initial={{ opacity: 0, x: -20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: index * 0.1 }}
+                    className="flex items-center justify-between p-3 bg-muted/50 rounded-xl"
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="text-2xl">{LANGUAGE_FLAGS[stat.code] || '🏳️'}</span>
+                      <span className="font-medium text-foreground">{stat.name}</span>
+                    </div>
+                    <div className="flex items-center gap-4">
+                      <div className="flex items-center gap-1 text-sm">
+                        <Zap className="w-4 h-4 text-yellow-500" />
+                        <span className="font-semibold text-foreground">{stat.xp}</span>
+                        <span className="text-muted-foreground">XP</span>
+                      </div>
+                      <div className="flex items-center gap-1 text-sm">
+                        <BookOpen className="w-4 h-4 text-primary" />
+                        <span className="font-semibold text-foreground">{stat.lessons}</span>
+                        <span className="text-muted-foreground">leçons</span>
+                      </div>
+                    </div>
+                  </motion.div>
+                ))}
               </div>
-            </div>
-          </motion.div>
-        ))}
-      </div>
+            )}
+          </div>
+        </CollapsibleContent>
+      </Collapsible>
     </motion.div>
   );
 }
