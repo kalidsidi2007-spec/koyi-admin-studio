@@ -9,6 +9,7 @@ interface ResetProgressModalProps {
   isResetting: boolean;
   xpToLose: number;
   lessonsToLose: number;
+  languageName: string;
 }
 
 export function ResetProgressModal({
@@ -18,6 +19,7 @@ export function ResetProgressModal({
   isResetting,
   xpToLose,
   lessonsToLose,
+  languageName,
 }: ResetProgressModalProps) {
   return (
     <AnimatePresence>
@@ -53,7 +55,7 @@ export function ResetProgressModal({
 
             <div className="space-y-4 mb-6">
               <p className="text-muted-foreground">
-                Tu es sur le point de réinitialiser toute ta progression. Cette action est <span className="font-bold text-destructive">irréversible</span>.
+                Tu es sur le point de réinitialiser ta progression en <span className="font-bold text-primary">{languageName}</span>. Cette action est <span className="font-bold text-destructive">irréversible</span>.
               </p>
 
               <div className="bg-destructive/10 border border-destructive/20 rounded-xl p-4 space-y-2">
@@ -61,7 +63,7 @@ export function ResetProgressModal({
                 <ul className="space-y-1 text-sm text-muted-foreground">
                   <li className="flex items-center gap-2">
                     <span className="w-2 h-2 rounded-full bg-destructive" />
-                    <span><strong>{xpToLose}</strong> XP accumulés</span>
+                    <span><strong>{xpToLose}</strong> XP en {languageName}</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <span className="w-2 h-2 rounded-full bg-destructive" />
@@ -69,13 +71,13 @@ export function ResetProgressModal({
                   </li>
                   <li className="flex items-center gap-2">
                     <span className="w-2 h-2 rounded-full bg-destructive" />
-                    <span>Tout ton historique d'erreurs</span>
+                    <span>Historique d'erreurs en {languageName}</span>
                   </li>
                 </ul>
               </div>
 
               <p className="text-sm text-muted-foreground">
-                Tout sera remis à zéro comme si tu démarrais un nouveau compte.
+                Les autres langues ne seront pas affectées.
               </p>
             </div>
 
