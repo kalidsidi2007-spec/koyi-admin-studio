@@ -51,6 +51,39 @@ export function useCreateExercise() {
     },
   });
 }
+export function useUpdateExercise() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: async ({ id, ...updates }: Partial<Exercise> & { id: string }) => {
+      const { data, error } = await supabase
+        .from('exercises')
+        .update(updates)
+        .eq('id', id)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data as Exercise;
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['exercises', data.lesson_id] });
+      queryClient.invalidateQueries({ queryKey: ['exercises'] });
+      toast({
+        title: 'Exercice modifié',
+        description: 'L\'exercice a été modifié avec succès.',
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: 'Erreur',
+        description: error.message,
+        variant: 'destructive',
+      });
+    },
+  });
+}
 
 export function useDeleteExercise() {
   const queryClient = useQueryClient();
