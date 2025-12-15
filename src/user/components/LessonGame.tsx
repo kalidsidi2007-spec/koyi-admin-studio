@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
 import { useUserExercises, useUserLessons } from '@/hooks/useUserCourses';
-import { useCompleteLesson } from '@/hooks/useLessonProgress';
+import { useCompleteLesson, useSaveExerciseError } from '@/hooks/useLessonProgress';
 
 interface Exercise {
   id: string;
@@ -23,6 +23,7 @@ export function LessonGame() {
   const navigate = useNavigate();
   const { lives, loseLife, gainLife, addXP, completeLesson: completeLocalLesson, incrementStreak, maxLives } = useGame();
   const completeLessonMutation = useCompleteLesson();
+  const saveErrorMutation = useSaveExerciseError();
 
   const { data: exercises, isLoading } = useUserExercises(lessonId || '');
   const { data: lessons } = useUserLessons();
@@ -74,6 +75,14 @@ export function LessonGame() {
       // Lose life only during lesson (not practice/dojo)
       loseLife();
       mistakesCount.current += 1;
+      
+      // Save the error to user_exercise_errors table for spaced repetition
+      if (lessonId && exercise.id) {
+        saveErrorMutation.mutate({
+          exerciseId: exercise.id,
+          lessonId,
+        });
+      }
     }
 
     setShowFeedback(true);
