@@ -15,6 +15,7 @@ import { getXPBoostBonus } from '@/user/pages/ShopPage';
 import { getRandomErrorPhrase, formatTrueFalseAnswer } from '@/user/utils/encouragementPhrases';
 import { useSoundEffects } from '@/user/hooks/useSoundEffects';
 import { MotivationToast } from './MotivationToast';
+import confetti from 'canvas-confetti';
 
 interface Exercise {
   id: string;
@@ -32,7 +33,7 @@ export function LessonGame() {
   const { updateStreakOnLessonComplete } = useStreak();
   const completeLessonMutation = useCompleteLesson();
   const saveErrorMutation = useSaveExerciseError();
-  const { playCorrectSound, playErrorSound } = useSoundEffects();
+  const { playCorrectSound, playErrorSound, playVraiSound, playFauxSound } = useSoundEffects();
   
   // Load gamification settings from admin
   const { data: gamificationSettings } = useGamificationSettings();
@@ -64,6 +65,9 @@ export function LessonGame() {
   const [showCombo, setShowCombo] = useState(false);
   const [lastXpGain, setLastXpGain] = useState(0);
   const [showXpGain, setShowXpGain] = useState(false);
+  
+  // Track consecutive True/False correct answers for confetti
+  const trueFalseStreak = useRef(0);
 
   // Get current exercise list (original or review exercises in review mode)
   const currentExerciseList = isReviewMode ? reviewExercises : (exercises || []);
@@ -174,8 +178,34 @@ export function LessonGame() {
     setIsCorrect(correct);
 
     if (correct) {
-      // Play success sound
-      playCorrectSound();
+      // For True/False exercises, play specific sounds and track streak
+      if (isTrueFalseExercise(exercise.type)) {
+        const normalizedCorrect = normalizeTrueFalseAnswer(exercise.correct_answer);
+        if (normalizedCorrect === 'true') {
+          playVraiSound();
+        } else {
+          playFauxSound();
+        }
+        
+        // Track consecutive T/F correct answers
+        trueFalseStreak.current += 1;
+        
+        // Trigger confetti at 4 consecutive T/F correct
+        if (trueFalseStreak.current === 4) {
+          confetti({
+            particleCount: 100,
+            spread: 70,
+            origin: { y: 0.6 },
+            colors: ['#10b981', '#f97316', '#3b82f6', '#fbbf24']
+          });
+          trueFalseStreak.current = 0; // Reset after celebration
+        }
+      } else {
+        // Play regular correct sound for other types
+        playCorrectSound();
+        // Reset T/F streak if doing other exercise types
+        trueFalseStreak.current = 0;
+      }
       
       const baseXp = getXpForExercise(exercise.type);
       const newCombo = comboCount + 1;
@@ -202,8 +232,9 @@ export function LessonGame() {
       // Play error sound
       playErrorSound();
       
-      // Reset combo on wrong answer
+      // Reset combos
       setComboCount(0);
+      trueFalseStreak.current = 0;
       
       // Set encouraging phrase and show toast
       const phrase = getRandomErrorPhrase();

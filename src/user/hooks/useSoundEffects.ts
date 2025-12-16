@@ -126,9 +126,76 @@ export function useSoundEffects() {
     });
   }, [getAudioContext]);
 
+  const playVraiSound = useCallback(() => {
+    // Vibrate on mobile - cheerful pattern
+    vibrateDevice([30, 20, 30, 20, 50]);
+    
+    const audioContext = getAudioContext();
+    if (!audioContext) return;
+
+    if (audioContext.state === 'suspended') {
+      audioContext.resume();
+    }
+
+    // Bright ascending "ding" for Vrai
+    const notes = [659.25, 880]; // E5 to A5 - uplifting
+    
+    notes.forEach((freq, i) => {
+      const oscillator = audioContext.createOscillator();
+      const gainNode = audioContext.createGain();
+
+      oscillator.connect(gainNode);
+      gainNode.connect(audioContext.destination);
+
+      oscillator.frequency.setValueAtTime(freq, audioContext.currentTime + i * 0.1);
+      oscillator.type = 'sine';
+
+      gainNode.gain.setValueAtTime(0, audioContext.currentTime + i * 0.1);
+      gainNode.gain.linearRampToValueAtTime(0.35, audioContext.currentTime + i * 0.1 + 0.03);
+      gainNode.gain.linearRampToValueAtTime(0, audioContext.currentTime + i * 0.1 + 0.25);
+
+      oscillator.start(audioContext.currentTime + i * 0.1);
+      oscillator.stop(audioContext.currentTime + i * 0.1 + 0.25);
+    });
+  }, [getAudioContext]);
+
+  const playFauxSound = useCallback(() => {
+    // Vibrate on mobile - soft double tap
+    vibrateDevice([40, 30, 40]);
+    
+    const audioContext = getAudioContext();
+    if (!audioContext) return;
+
+    if (audioContext.state === 'suspended') {
+      audioContext.resume();
+    }
+
+    // Soft descending "buzz" for Faux - not harsh
+    const oscillator = audioContext.createOscillator();
+    const gainNode = audioContext.createGain();
+
+    oscillator.connect(gainNode);
+    gainNode.connect(audioContext.destination);
+
+    // Soft low tone descending
+    oscillator.frequency.setValueAtTime(330, audioContext.currentTime); // E4
+    oscillator.frequency.linearRampToValueAtTime(220, audioContext.currentTime + 0.15); // A3
+    
+    oscillator.type = 'triangle'; // Softer than sawtooth
+
+    gainNode.gain.setValueAtTime(0, audioContext.currentTime);
+    gainNode.gain.linearRampToValueAtTime(0.2, audioContext.currentTime + 0.02);
+    gainNode.gain.linearRampToValueAtTime(0, audioContext.currentTime + 0.2);
+
+    oscillator.start(audioContext.currentTime);
+    oscillator.stop(audioContext.currentTime + 0.2);
+  }, [getAudioContext]);
+
   return {
     playCorrectSound,
     playErrorSound,
     playSuccessSound,
+    playVraiSound,
+    playFauxSound,
   };
 }
