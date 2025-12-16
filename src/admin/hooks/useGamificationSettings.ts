@@ -3,6 +3,24 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import type { Json } from '@/integrations/supabase/types';
 
+export interface DayBonus {
+  enabled: boolean;
+  bonusType: 'xp_flat' | 'xp_multiplier' | 'none';
+  bonusValue: number; // XP flat bonus or multiplier (2 or 3)
+  hasContest: boolean;
+  contestName?: string;
+}
+
+export interface WeeklySchedule {
+  monday: DayBonus;
+  tuesday: DayBonus;
+  wednesday: DayBonus;
+  thursday: DayBonus;
+  friday: DayBonus;
+  saturday: DayBonus;
+  sunday: DayBonus;
+}
+
 export interface GamificationSettings {
   xp: {
     lessonComplete: number;
@@ -53,7 +71,15 @@ export interface GamificationSettings {
     platinum: { minXp: number; maxXp: number };
     diamond: { minXp: number; maxXp: number };
   };
+  weeklySchedule: WeeklySchedule;
 }
+
+const DEFAULT_DAY_BONUS: DayBonus = {
+  enabled: false,
+  bonusType: 'none',
+  bonusValue: 0,
+  hasContest: false,
+};
 
 const DEFAULT_SETTINGS: GamificationSettings = {
   xp: {
@@ -76,7 +102,6 @@ const DEFAULT_SETTINGS: GamificationSettings = {
       { threshold: 3, bonusXp: 5, label: 'COMBO!' },
       { threshold: 5, bonusXp: 10, label: 'SUPER!' },
       { threshold: 7, bonusXp: 15, label: 'INCROYABLE!' },
-      { threshold: 10, bonusXp: 25, label: 'LÉGENDAIRE!' },
     ],
     errorCorrected: 8,
     errorMastered: 20,
@@ -102,6 +127,15 @@ const DEFAULT_SETTINGS: GamificationSettings = {
     gold: { minXp: 5000, maxXp: 14999 },
     platinum: { minXp: 15000, maxXp: 49999 },
     diamond: { minXp: 50000, maxXp: 999999 },
+  },
+  weeklySchedule: {
+    monday: { ...DEFAULT_DAY_BONUS },
+    tuesday: { ...DEFAULT_DAY_BONUS },
+    wednesday: { ...DEFAULT_DAY_BONUS },
+    thursday: { ...DEFAULT_DAY_BONUS },
+    friday: { ...DEFAULT_DAY_BONUS },
+    saturday: { ...DEFAULT_DAY_BONUS },
+    sunday: { ...DEFAULT_DAY_BONUS },
   },
 };
 
@@ -136,6 +170,10 @@ export function useGamificationSettings() {
         gems: { ...DEFAULT_SETTINGS.gems, ...storedSettings?.gems },
         lives: { ...DEFAULT_SETTINGS.lives, ...storedSettings?.lives },
         leagues: { ...DEFAULT_SETTINGS.leagues, ...storedSettings?.leagues },
+        weeklySchedule: {
+          ...DEFAULT_SETTINGS.weeklySchedule,
+          ...storedSettings?.weeklySchedule,
+        },
       };
     },
   });

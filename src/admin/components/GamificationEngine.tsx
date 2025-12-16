@@ -7,9 +7,10 @@ import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Switch } from '@/components/ui/switch';
 import { useBadges, useCreateBadge, useDeleteBadge } from '@/hooks/useBadges';
-import { useGamificationSettings, useSaveGamificationSettings, GamificationSettings } from '@/admin/hooks/useGamificationSettings';
-import { Zap, Flame, Target, Trophy, Plus, Trash2, Star, Heart, Gem, Crown, Shield, Save, Loader2 } from 'lucide-react';
+import { useGamificationSettings, useSaveGamificationSettings, GamificationSettings, DayBonus, WeeklySchedule } from '@/admin/hooks/useGamificationSettings';
+import { Zap, Flame, Target, Trophy, Plus, Trash2, Star, Heart, Gem, Crown, Shield, Save, Loader2, Calendar, Gift, Swords } from 'lucide-react';
 import { toast } from 'sonner';
 
 const EMOJI_OPTIONS = ['🏆', '⭐', '🔥', '💎', '🎯', '🚀', '👑', '💪', '🌟', '🎖️', '🥇', '🥈', '🥉'];
@@ -22,6 +23,16 @@ const CONDITION_TYPES = [
   { value: 'challenges_won', label: 'Défis gagnés' },
   { value: 'friends_count', label: 'Amis ajoutés' },
 ];
+
+const DAYS_OF_WEEK = [
+  { key: 'monday', label: 'Lundi', short: 'Lun' },
+  { key: 'tuesday', label: 'Mardi', short: 'Mar' },
+  { key: 'wednesday', label: 'Mercredi', short: 'Mer' },
+  { key: 'thursday', label: 'Jeudi', short: 'Jeu' },
+  { key: 'friday', label: 'Vendredi', short: 'Ven' },
+  { key: 'saturday', label: 'Samedi', short: 'Sam' },
+  { key: 'sunday', label: 'Dimanche', short: 'Dim' },
+] as const;
 
 export default function GamificationEngine() {
   const { data: badges, isLoading: badgesLoading } = useBadges();
@@ -147,6 +158,18 @@ export default function GamificationEngine() {
     setHasChanges(true);
   };
 
+  const updateDayBonus = (day: keyof WeeklySchedule, field: keyof DayBonus, value: any) => {
+    if (!localSettings) return;
+    setLocalSettings({
+      ...localSettings,
+      weeklySchedule: {
+        ...localSettings.weeklySchedule,
+        [day]: { ...localSettings.weeklySchedule[day], [field]: value },
+      },
+    });
+    setHasChanges(true);
+  };
+
   const handleSaveSettings = async () => {
     if (!localSettings) return;
     await saveSettings.mutateAsync(localSettings);
@@ -201,10 +224,14 @@ export default function GamificationEngine() {
       )}
 
       <Tabs defaultValue="xp" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-5">
+        <TabsList className="grid w-full grid-cols-6">
           <TabsTrigger value="xp" className="gap-2">
             <Zap className="w-4 h-4" />
             XP
+          </TabsTrigger>
+          <TabsTrigger value="schedule" className="gap-2">
+            <Calendar className="w-4 h-4" />
+            Planning
           </TabsTrigger>
           <TabsTrigger value="gems" className="gap-2">
             <Gem className="w-4 h-4" />
@@ -418,21 +445,49 @@ export default function GamificationEngine() {
                 Ajouter un niveau de combo
               </Button>
 
-              {/* Aperçu visuel */}
-              <div className="mt-4 p-4 bg-gradient-to-br from-accent/10 to-primary/10 rounded-2xl">
-                <p className="text-sm text-muted-foreground mb-3">Aperçu des combos</p>
-                <div className="flex flex-wrap gap-2">
-                  {localSettings.xp.comboLevels
-                    .sort((a, b) => a.threshold - b.threshold)
-                    .map((level, i) => (
-                    <Badge 
-                      key={i} 
-                      className="py-2 px-4 text-sm bg-gradient-to-r from-accent to-primary text-white"
-                    >
-                      {level.threshold}x → +{level.bonusXp} XP "{level.label}"
-                    </Badge>
-                  ))}
+              {/* Aperçu visuel professionnel */}
+              <div className="mt-6 p-6 bg-card border rounded-2xl">
+                <p className="text-sm font-medium text-muted-foreground mb-4">Aperçu du système de combo</p>
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead>
+                      <tr className="border-b">
+                        <th className="text-left py-2 px-4 text-sm font-semibold">Seuil</th>
+                        <th className="text-left py-2 px-4 text-sm font-semibold">Bonus XP</th>
+                        <th className="text-left py-2 px-4 text-sm font-semibold">Message</th>
+                        <th className="text-left py-2 px-4 text-sm font-semibold">Aperçu</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {localSettings.xp.comboLevels
+                        .sort((a, b) => a.threshold - b.threshold)
+                        .map((level, i) => (
+                        <tr key={i} className="border-b last:border-0 hover:bg-muted/50 transition-colors">
+                          <td className="py-3 px-4">
+                            <span className="font-mono font-bold text-lg">{level.threshold}x</span>
+                            <span className="text-muted-foreground text-xs ml-1">réponses</span>
+                          </td>
+                          <td className="py-3 px-4">
+                            <Badge variant="secondary" className="bg-primary/10 text-primary font-bold">
+                              +{level.bonusXp} XP
+                            </Badge>
+                          </td>
+                          <td className="py-3 px-4 font-semibold">{level.label}</td>
+                          <td className="py-3 px-4">
+                            <div className="flex items-center gap-2">
+                              <div className="px-3 py-1 rounded-full bg-gradient-to-r from-accent to-primary text-white text-sm font-bold animate-pulse">
+                                🔥 {level.label}
+                              </div>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
+                {localSettings.xp.comboLevels.length === 0 && (
+                  <p className="text-center text-muted-foreground py-4">Aucun niveau de combo configuré</p>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -873,6 +928,198 @@ export default function GamificationEngine() {
                   ))}
                 </div>
               )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Weekly Schedule Configuration */}
+        <TabsContent value="schedule" className="space-y-6">
+          <Card className="shadow-soft">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Calendar className="w-5 h-5 text-primary" />
+                Planning Hebdomadaire des Bonus
+              </CardTitle>
+              <CardDescription>
+                Configurez les bonus quotidiens et concours pour chaque jour de la semaine
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {DAYS_OF_WEEK.map((day) => {
+                  const daySettings = localSettings.weeklySchedule[day.key as keyof WeeklySchedule];
+                  return (
+                    <div 
+                      key={day.key} 
+                      className={`p-4 rounded-xl border-2 transition-all ${
+                        daySettings.enabled 
+                          ? 'border-primary/50 bg-primary/5' 
+                          : 'border-border bg-muted/30'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between mb-4">
+                        <div className="flex items-center gap-3">
+                          <div className={`w-12 h-12 rounded-xl flex items-center justify-center font-bold text-lg ${
+                            daySettings.enabled 
+                              ? 'bg-primary text-primary-foreground' 
+                              : 'bg-muted text-muted-foreground'
+                          }`}>
+                            {day.short}
+                          </div>
+                          <div>
+                            <p className="font-semibold">{day.label}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {daySettings.enabled ? 'Bonus activé' : 'Pas de bonus'}
+                            </p>
+                          </div>
+                        </div>
+                        <Switch
+                          checked={daySettings.enabled}
+                          onCheckedChange={(checked) => updateDayBonus(day.key as keyof WeeklySchedule, 'enabled', checked)}
+                        />
+                      </div>
+
+                      {daySettings.enabled && (
+                        <div className="space-y-4 pl-15">
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            {/* Bonus Type */}
+                            <div className="space-y-2">
+                              <Label className="flex items-center gap-2">
+                                <Gift className="w-4 h-4 text-accent" />
+                                Type de bonus
+                              </Label>
+                              <Select
+                                value={daySettings.bonusType}
+                                onValueChange={(value) => updateDayBonus(day.key as keyof WeeklySchedule, 'bonusType', value)}
+                              >
+                                <SelectTrigger>
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="none">Aucun bonus XP</SelectItem>
+                                  <SelectItem value="xp_flat">Bonus XP fixe (+)</SelectItem>
+                                  <SelectItem value="xp_multiplier">Multiplicateur (x2 ou x3)</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+
+                            {/* Bonus Value */}
+                            {daySettings.bonusType !== 'none' && (
+                              <div className="space-y-2">
+                                <Label>
+                                  {daySettings.bonusType === 'xp_flat' ? 'Bonus XP (+)' : 'Multiplicateur'}
+                                </Label>
+                                {daySettings.bonusType === 'xp_flat' ? (
+                                  <Input
+                                    type="number"
+                                    value={daySettings.bonusValue}
+                                    onChange={(e) => updateDayBonus(day.key as keyof WeeklySchedule, 'bonusValue', parseInt(e.target.value) || 0)}
+                                    className="font-bold"
+                                    placeholder="+5"
+                                  />
+                                ) : (
+                                  <Select
+                                    value={daySettings.bonusValue.toString()}
+                                    onValueChange={(value) => updateDayBonus(day.key as keyof WeeklySchedule, 'bonusValue', parseInt(value))}
+                                  >
+                                    <SelectTrigger>
+                                      <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      <SelectItem value="2">x2 (Double XP)</SelectItem>
+                                      <SelectItem value="3">x3 (Triple XP)</SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                )}
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Contest Toggle */}
+                          <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
+                            <div className="flex items-center gap-2">
+                              <Swords className="w-4 h-4 text-accent" />
+                              <div>
+                                <p className="text-sm font-medium">Jour de concours</p>
+                                <p className="text-xs text-muted-foreground">Activer un concours spécial</p>
+                              </div>
+                            </div>
+                            <Switch
+                              checked={daySettings.hasContest}
+                              onCheckedChange={(checked) => updateDayBonus(day.key as keyof WeeklySchedule, 'hasContest', checked)}
+                            />
+                          </div>
+
+                          {daySettings.hasContest && (
+                            <div className="space-y-2">
+                              <Label>Nom du concours</Label>
+                              <Input
+                                value={daySettings.contestName || ''}
+                                onChange={(e) => updateDayBonus(day.key as keyof WeeklySchedule, 'contestName', e.target.value)}
+                                placeholder="Ex: Marathon XP du Lundi"
+                              />
+                            </div>
+                          )}
+
+                          {/* Preview Badge */}
+                          <div className="flex items-center gap-2 mt-2">
+                            <span className="text-xs text-muted-foreground">Aperçu:</span>
+                            {daySettings.bonusType === 'xp_flat' && daySettings.bonusValue > 0 && (
+                              <Badge className="bg-primary/10 text-primary">+{daySettings.bonusValue} XP par exercice</Badge>
+                            )}
+                            {daySettings.bonusType === 'xp_multiplier' && (
+                              <Badge className="bg-accent/10 text-accent">x{daySettings.bonusValue} sur tous les XP</Badge>
+                            )}
+                            {daySettings.hasContest && (
+                              <Badge variant="outline" className="border-accent text-accent">🏆 {daySettings.contestName || 'Concours'}</Badge>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Weekly Preview Table */}
+              <div className="mt-6 p-4 bg-muted/30 rounded-xl">
+                <p className="text-sm font-medium mb-4">Résumé de la semaine</p>
+                <div className="grid grid-cols-7 gap-2">
+                  {DAYS_OF_WEEK.map((day) => {
+                    const daySettings = localSettings.weeklySchedule[day.key as keyof WeeklySchedule];
+                    return (
+                      <div 
+                        key={day.key}
+                        className={`p-3 rounded-lg text-center ${
+                          daySettings.enabled
+                            ? 'bg-primary/10 border border-primary/30'
+                            : 'bg-card border border-border'
+                        }`}
+                      >
+                        <p className="text-xs font-semibold mb-1">{day.short}</p>
+                        {daySettings.enabled ? (
+                          <div className="space-y-1">
+                            {daySettings.bonusType === 'xp_flat' && (
+                              <p className="text-xs text-primary font-bold">+{daySettings.bonusValue}</p>
+                            )}
+                            {daySettings.bonusType === 'xp_multiplier' && (
+                              <p className="text-xs text-accent font-bold">x{daySettings.bonusValue}</p>
+                            )}
+                            {daySettings.hasContest && (
+                              <span className="text-xs">🏆</span>
+                            )}
+                            {daySettings.bonusType === 'none' && !daySettings.hasContest && (
+                              <p className="text-xs text-muted-foreground">-</p>
+                            )}
+                          </div>
+                        ) : (
+                          <p className="text-xs text-muted-foreground">-</p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
