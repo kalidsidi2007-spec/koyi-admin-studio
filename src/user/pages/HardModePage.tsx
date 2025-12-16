@@ -12,6 +12,7 @@ import { useGamificationSettings } from '@/admin/hooks/useGamificationSettings';
 import { useGame } from '@/contexts/GameContext';
 import { getRandomErrorPhrase, formatTrueFalseAnswer, getRandomCompletionPhrase } from '@/user/utils/encouragementPhrases';
 import { useSoundEffects } from '@/user/hooks/useSoundEffects';
+import confetti from 'canvas-confetti';
 
 interface ErrorExercise {
   id: string;
@@ -37,7 +38,8 @@ export default function HardModePage() {
   const queryClient = useQueryClient();
   const { data: gamificationSettings } = useGamificationSettings();
   const { addXP, addGems } = useGame();
-  const { playCorrectSound, playErrorSound } = useSoundEffects();
+  const { playCorrectSound, playErrorSound, playVraiSound, playFauxSound } = useSoundEffects();
+  const trueFalseStreak = useRef(0);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [showFeedback, setShowFeedback] = useState(false);
@@ -228,10 +230,35 @@ export default function HardModePage() {
 
     if (correct) {
       setCurrentErrorPhrase('');
-      playCorrectSound();
+      
+      // Play specific sounds for T/F
+      if (isTrueFalseExercise(currentExercise.exercise.type)) {
+        const normalizedCorrect = normalizeTrueFalseAnswer(currentExercise.exercise.correct_answer);
+        if (normalizedCorrect === 'true') {
+          playVraiSound();
+        } else {
+          playFauxSound();
+        }
+        
+        trueFalseStreak.current += 1;
+        if (trueFalseStreak.current === 4) {
+          confetti({
+            particleCount: 100,
+            spread: 70,
+            origin: { y: 0.6 },
+            colors: ['#10b981', '#f97316', '#3b82f6', '#fbbf24']
+          });
+          trueFalseStreak.current = 0;
+        }
+      } else {
+        playCorrectSound();
+        trueFalseStreak.current = 0;
+      }
+      
       setScore((prev) => prev + xpPerCorrect);
     } else {
       playErrorSound();
+      trueFalseStreak.current = 0;
       setCurrentErrorPhrase(getRandomErrorPhrase());
     }
 
