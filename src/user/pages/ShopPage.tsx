@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Gem, Heart, Sparkles, Zap, Clock, Gift, Star, Trophy, Target, Flame, BookOpen, Users, Swords } from 'lucide-react';
+import { Gem, Heart, Sparkles, Zap, Clock, Gift, Star, Trophy, Target, Flame, BookOpen, Users, Swords, Lock, Check, Palette } from 'lucide-react';
 import { useGame } from '@/contexts/GameContext';
 import { GameHeader } from '@/user/components/GameHeader';
 import { BottomTabBar } from '@/user/components/BottomTabBar';
@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils';
 
 // XP Boost state stored in localStorage
 const XP_BOOST_KEY = 'koyi-xp-boost';
+const PURCHASED_AVATARS_KEY = 'koyi-purchased-avatars';
 
 interface XPBoostState {
   active: boolean;
@@ -23,7 +24,6 @@ const getXPBoostState = (): XPBoostState | null => {
     if (state.active && state.expiresAt > Date.now()) {
       return state;
     }
-    // Expired, clean up
     localStorage.removeItem(XP_BOOST_KEY);
   }
   return null;
@@ -31,17 +31,16 @@ const getXPBoostState = (): XPBoostState | null => {
 
 const activateXPBoost = (): boolean => {
   const current = getXPBoostState();
-  if (current) return false; // Already active
+  if (current) return false;
   
   const state: XPBoostState = {
     active: true,
-    expiresAt: Date.now() + 30 * 60 * 1000, // 30 minutes
+    expiresAt: Date.now() + 30 * 60 * 1000,
   };
   localStorage.setItem(XP_BOOST_KEY, JSON.stringify(state));
   return true;
 };
 
-// Export for use in LessonGame
 export const isXPBoostActive = (): boolean => {
   const state = getXPBoostState();
   return state?.active ?? false;
@@ -50,6 +49,44 @@ export const isXPBoostActive = (): boolean => {
 export const getXPBoostBonus = (): number => {
   return isXPBoostActive() ? 5 : 0;
 };
+
+// Purchased avatars management
+export const getPurchasedAvatars = (): string[] => {
+  const saved = localStorage.getItem(PURCHASED_AVATARS_KEY);
+  return saved ? JSON.parse(saved) : [];
+};
+
+export const purchaseAvatar = (avatarId: string): void => {
+  const purchased = getPurchasedAvatars();
+  if (!purchased.includes(avatarId)) {
+    purchased.push(avatarId);
+    localStorage.setItem(PURCHASED_AVATARS_KEY, JSON.stringify(purchased));
+  }
+};
+
+export const isAvatarPurchased = (avatarId: string): boolean => {
+  return getPurchasedAvatars().includes(avatarId);
+};
+
+// Premium cosmetic avatars
+export const PREMIUM_AVATARS = [
+  { id: 'premium-crown', emoji: '👑', label: 'Couronne', price: 50, category: 'royal' },
+  { id: 'premium-diamond', emoji: '💎', label: 'Diamant', price: 100, category: 'gems' },
+  { id: 'premium-rainbow', emoji: '🌈', label: 'Arc-en-ciel', price: 30, category: 'nature' },
+  { id: 'premium-phoenix', emoji: '🔥', label: 'Phénix', price: 75, category: 'mythical' },
+  { id: 'premium-dragon-gold', emoji: '🐲', label: 'Dragon d\'or', price: 150, category: 'mythical' },
+  { id: 'premium-robot', emoji: '🤖', label: 'Robot', price: 40, category: 'tech' },
+  { id: 'premium-alien', emoji: '👽', label: 'Alien', price: 60, category: 'space' },
+  { id: 'premium-ghost', emoji: '👻', label: 'Fantôme', price: 35, category: 'fun' },
+  { id: 'premium-devil', emoji: '😈', label: 'Démon', price: 55, category: 'dark' },
+  { id: 'premium-angel', emoji: '😇', label: 'Ange', price: 55, category: 'light' },
+  { id: 'premium-samurai', emoji: '⚔️', label: 'Samouraï', price: 80, category: 'warrior' },
+  { id: 'premium-viking', emoji: '🪓', label: 'Viking', price: 70, category: 'warrior' },
+  { id: 'premium-crystal', emoji: '🔮', label: 'Crystal', price: 45, category: 'magic' },
+  { id: 'premium-moon', emoji: '🌙', label: 'Lune', price: 25, category: 'space' },
+  { id: 'premium-sun', emoji: '☀️', label: 'Soleil', price: 25, category: 'space' },
+  { id: 'premium-thunder', emoji: '⚡', label: 'Tonnerre', price: 65, category: 'power' },
+];
 
 const GEM_EARNING_METHODS = [
   { icon: BookOpen, text: 'Terminer une leçon', gems: '+5', color: 'text-emerald-500' },
@@ -65,8 +102,12 @@ export default function ShopPage() {
   const { gems, spendGems, refillLives, lives, maxLives } = useGame();
   const [xpBoostActive, setXpBoostActive] = useState(false);
   const [boostTimeRemaining, setBoostTimeRemaining] = useState<string | null>(null);
+  const [purchasedAvatars, setPurchasedAvatars] = useState<string[]>([]);
 
-  // Check XP boost status
+  useEffect(() => {
+    setPurchasedAvatars(getPurchasedAvatars());
+  }, []);
+
   useEffect(() => {
     const checkBoost = () => {
       const state = getXPBoostState();
@@ -94,9 +135,7 @@ export default function ShopPage() {
     }
     if (gems >= 10) {
       refillLives();
-      toast.success('Cœurs rechargés !', {
-        icon: '❤️',
-      });
+      toast.success('Cœurs rechargés !', { icon: '❤️' });
     } else {
       toast.error('Pas assez de gemmes !');
     }
@@ -111,9 +150,23 @@ export default function ShopPage() {
       if (spendGems(10)) {
         activateXPBoost();
         setXpBoostActive(true);
-        toast.success('Bonus +5 XP activé pour 30 minutes !', {
-          icon: '⚡',
-        });
+        toast.success('Bonus +5 XP activé pour 30 minutes !', { icon: '⚡' });
+      }
+    } else {
+      toast.error('Pas assez de gemmes !');
+    }
+  };
+
+  const handleBuyAvatar = (avatar: typeof PREMIUM_AVATARS[0]) => {
+    if (purchasedAvatars.includes(avatar.id)) {
+      toast.info('Vous possédez déjà cet avatar !');
+      return;
+    }
+    if (gems >= avatar.price) {
+      if (spendGems(avatar.price)) {
+        purchaseAvatar(avatar.id);
+        setPurchasedAvatars([...purchasedAvatars, avatar.id]);
+        toast.success(`Avatar "${avatar.label}" débloqué !`, { icon: avatar.emoji });
       }
     } else {
       toast.error('Pas assez de gemmes !');
@@ -248,11 +301,95 @@ export default function ShopPage() {
           </div>
         </motion.div>
 
+        {/* Cosmetics Section */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.3 }}
+          className="mb-8"
+        >
+          <h2 className="font-bold text-foreground mb-3 flex items-center gap-2">
+            <Palette className="w-5 h-5 text-purple-500" />
+            Avatars Premium
+            <span className="text-xs bg-purple-500/10 text-purple-600 px-2 py-0.5 rounded-full">
+              {purchasedAvatars.length}/{PREMIUM_AVATARS.length}
+            </span>
+          </h2>
+          <div className="grid grid-cols-4 gap-3">
+            {PREMIUM_AVATARS.map((avatar, index) => {
+              const isPurchased = purchasedAvatars.includes(avatar.id);
+              const canAfford = gems >= avatar.price;
+              
+              return (
+                <motion.button
+                  key={avatar.id}
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: 0.4 + index * 0.03 }}
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => handleBuyAvatar(avatar)}
+                  disabled={isPurchased}
+                  className={cn(
+                    "relative aspect-square rounded-2xl flex flex-col items-center justify-center p-2 border transition-all",
+                    isPurchased 
+                      ? "bg-gradient-to-br from-primary/20 to-emerald-500/20 border-primary/50"
+                      : canAfford
+                        ? "bg-card hover:bg-muted border-border hover:border-purple-400"
+                        : "bg-muted/50 border-border/50 opacity-60"
+                  )}
+                >
+                  {/* Avatar emoji */}
+                  <span className={cn(
+                    "text-2xl mb-1",
+                    !isPurchased && !canAfford && "grayscale"
+                  )}>
+                    {avatar.emoji}
+                  </span>
+                  
+                  {/* Price or owned badge */}
+                  {isPurchased ? (
+                    <motion.div 
+                      initial={{ scale: 0 }}
+                      animate={{ scale: 1 }}
+                      className="absolute -top-1 -right-1 w-5 h-5 bg-primary rounded-full flex items-center justify-center shadow-md"
+                    >
+                      <Check className="w-3 h-3 text-white" />
+                    </motion.div>
+                  ) : (
+                    <>
+                      {!canAfford && (
+                        <div className="absolute top-1 right-1">
+                          <Lock className="w-3 h-3 text-muted-foreground" />
+                        </div>
+                      )}
+                      <div className="flex items-center gap-0.5 text-xs">
+                        <Gem className="w-3 h-3 text-blue-500" />
+                        <span className={cn(
+                          "font-bold",
+                          canAfford ? "text-blue-600" : "text-muted-foreground"
+                        )}>
+                          {avatar.price}
+                        </span>
+                      </div>
+                    </>
+                  )}
+                  
+                  {/* Label on hover */}
+                  <span className="text-[10px] text-muted-foreground truncate w-full text-center mt-0.5">
+                    {avatar.label}
+                  </span>
+                </motion.button>
+              );
+            })}
+          </div>
+        </motion.div>
+
         {/* How to Earn Gems */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4 }}
+          transition={{ delay: 0.5 }}
           className="mb-8"
         >
           <h2 className="font-bold text-foreground mb-3 flex items-center gap-2">
@@ -265,7 +402,7 @@ export default function ShopPage() {
                 key={method.text}
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.5 + index * 0.05 }}
+                transition={{ delay: 0.6 + index * 0.05 }}
                 className={cn(
                   "flex items-center gap-3 p-3",
                   index !== GEM_EARNING_METHODS.length - 1 && "border-b border-border"
@@ -288,7 +425,7 @@ export default function ShopPage() {
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.8 }}
+          transition={{ delay: 0.9 }}
           className="bg-gradient-to-r from-primary/10 to-primary/5 rounded-2xl p-4 border border-primary/20"
         >
           <div className="flex items-start gap-3">
@@ -298,7 +435,7 @@ export default function ShopPage() {
             <div>
               <h3 className="font-semibold text-foreground mb-1">Astuce</h3>
               <p className="text-sm text-muted-foreground">
-                Les cœurs se régénèrent automatiquement toutes les 2 minutes. Utilisez vos gemmes pour les bonus XP !
+                Les avatars premium débloqués apparaissent dans le sélecteur d'avatar de votre profil !
               </p>
             </div>
           </div>
