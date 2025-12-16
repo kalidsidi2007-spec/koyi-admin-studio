@@ -10,7 +10,6 @@ import { DojoHeader } from '@/user/components/dojo/DojoHeader';
 import { DojoErrorStats } from '@/user/components/dojo/DojoErrorStats';
 import { DojoPracticeModes } from '@/user/components/dojo/DojoPracticeModes';
 import { DojoLeaderboardButtons } from '@/user/components/dojo/DojoLeaderboardButtons';
-import { DojoRecentErrors } from '@/user/components/dojo/DojoRecentErrors';
 import { DojoFriendsProgressModal } from '@/user/components/dojo/DojoFriendsProgressModal';
 
 export default function DojoPage() {
@@ -60,10 +59,6 @@ export default function DojoPage() {
           onFriendCourses={() => navigate('/app/friend-courses')}
         />
 
-        <DojoRecentErrors
-          errors={errors}
-          isLoading={isLoading}
-        />
       </div>
 
       <DojoFriendsProgressModal
