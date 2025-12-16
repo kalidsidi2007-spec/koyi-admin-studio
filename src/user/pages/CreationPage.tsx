@@ -281,33 +281,86 @@ const addLesson = () => {
 
   const startRecording = async (lessonId: string) => {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mediaRecorder = new MediaRecorder(stream);
+      // Check browser support first
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        toast.error('Votre navigateur ne supporte pas l\'enregistrement audio');
+        return;
+      }
+
+      // Check MediaRecorder support
+      if (!window.MediaRecorder) {
+        toast.error('MediaRecorder non supporté par ce navigateur');
+        return;
+      }
+
+      // Request microphone permission
+      const stream = await navigator.mediaDevices.getUserMedia({ 
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          sampleRate: 44100
+        } 
+      });
+
+      // Determine best supported mimeType
+      let mimeType = 'audio/webm;codecs=opus';
+      if (!MediaRecorder.isTypeSupported(mimeType)) {
+        mimeType = 'audio/webm';
+        if (!MediaRecorder.isTypeSupported(mimeType)) {
+          mimeType = 'audio/mp4';
+          if (!MediaRecorder.isTypeSupported(mimeType)) {
+            mimeType = ''; // Let browser choose
+          }
+        }
+      }
+
+      const options = mimeType ? { mimeType } : undefined;
+      const mediaRecorder = new MediaRecorder(stream, options);
       mediaRecorderRef.current = mediaRecorder;
       audioChunksRef.current = [];
 
       mediaRecorder.ondataavailable = (event) => {
-        audioChunksRef.current.push(event.data);
+        if (event.data && event.data.size > 0) {
+          audioChunksRef.current.push(event.data);
+        }
       };
 
       mediaRecorder.onstop = async () => {
-        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
-        await uploadAudio(lessonId, audioBlob);
+        const audioBlob = new Blob(audioChunksRef.current, { type: mimeType || 'audio/webm' });
         stream.getTracks().forEach(track => track.stop());
+        await uploadAudio(lessonId, audioBlob);
       };
 
-      mediaRecorder.start();
+      mediaRecorder.onerror = (event) => {
+        console.error('MediaRecorder error:', event);
+        toast.error('Erreur pendant l\'enregistrement');
+        stream.getTracks().forEach(track => track.stop());
+        setIsRecording(null);
+      };
+
+      // Start recording with timeslice for continuous data
+      mediaRecorder.start(1000);
       setIsRecording(lessonId);
-    } catch (error) {
+      toast.success('🎤 Enregistrement en cours...');
+    } catch (error: any) {
       console.error('Error starting recording:', error);
-      toast.error('Erreur lors de l\'enregistrement');
+      if (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError') {
+        toast.error('Permission microphone refusée. Veuillez autoriser l\'accès au microphone.');
+      } else if (error.name === 'NotFoundError') {
+        toast.error('Aucun microphone détecté.');
+      } else if (error.name === 'NotReadableError') {
+        toast.error('Microphone déjà utilisé par une autre application.');
+      } else {
+        toast.error('Erreur lors de l\'accès au microphone: ' + error.message);
+      }
     }
   };
 
   const stopRecording = () => {
-    if (mediaRecorderRef.current) {
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
       mediaRecorderRef.current.stop();
       setIsRecording(null);
+      toast.info('⏹️ Traitement de l\'audio...');
     }
   };
 
