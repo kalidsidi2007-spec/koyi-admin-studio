@@ -4,6 +4,7 @@ import { GameHeader } from '@/user/components/GameHeader';
 import { BottomTabBar } from '@/user/components/BottomTabBar';
 import { Stairway } from '@/user/components/Stairway';
 import { StreakModal } from '@/user/components/StreakModal';
+import { DailyBonusBanner } from '@/user/components/DailyBonusBanner';
 import { useAuth } from '@/hooks/useAuth';
 import { useStreak } from '@/hooks/useStreak';
 import { Loader2 } from 'lucide-react';
@@ -13,6 +14,7 @@ export default function HomePage() {
   const { user, loading } = useAuth();
   const [isReady, setIsReady] = useState(false);
   const [bannerVisible, setBannerVisible] = useState(true);
+  const [dailyBonusDismissed, setDailyBonusDismissed] = useState(false);
   const [scrollY, setScrollY] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
   
@@ -86,15 +88,22 @@ export default function HomePage() {
 
       <GameHeader onBannerVisibilityChange={setBannerVisible} />
       
+      {/* Daily Bonus Banner */}
+      {!dailyBonusDismissed && (
+        <div className="relative z-20" style={{ marginTop: headerHeight }}>
+          <DailyBonusBanner onDismiss={() => setDailyBonusDismissed(true)} />
+        </div>
+      )}
+      
       {/* Main content area with proper scroll */}
       <div 
         ref={scrollRef}
         onScroll={handleScroll}
         className="flex-1 overflow-y-auto relative z-10"
         style={{ 
-          marginTop: headerHeight,
+          marginTop: dailyBonusDismissed ? headerHeight : 0,
           marginBottom: 70,
-          height: `calc(100vh - ${headerHeight}px - 70px)`
+          height: `calc(100vh - ${headerHeight}px - 70px${!dailyBonusDismissed ? ' - 80px' : ''})`
         }}
       >
         <Stairway />
