@@ -81,12 +81,24 @@ export function LessonGame() {
     return xpByType[exerciseType] || 10;
   };
 
-  // Calculate combo bonus
+  // Calculate combo bonus (additive, not multiplicative)
+  // Default combo levels - could be loaded from gamification settings
+  const comboLevels = [
+    { threshold: 3, bonusXp: 5, label: 'COMBO!' },
+    { threshold: 5, bonusXp: 10, label: 'SUPER!' },
+    { threshold: 7, bonusXp: 15, label: 'INCROYABLE!' },
+    { threshold: 10, bonusXp: 25, label: 'LÉGENDAIRE!' },
+  ];
+  
   const getComboBonus = (combo: number): number => {
-    if (combo < 3) return 0;
-    const baseBonus = 5;
-    const multiplier = Math.min(Math.floor(combo / 3), 3); // Max x3 multiplier
-    return baseBonus * multiplier;
+    // Find the highest threshold that's been reached
+    let bonus = 0;
+    for (const level of comboLevels) {
+      if (combo >= level.threshold) {
+        bonus = level.bonusXp; // Use the bonus from this level
+      }
+    }
+    return bonus;
   };
 
   const handleAnswer = (answer: string) => {
