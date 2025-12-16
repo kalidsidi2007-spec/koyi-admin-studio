@@ -53,6 +53,10 @@ export function LessonGame() {
   const [isFlipped, setIsFlipped] = useState(false);
   const [showErrorSaved, setShowErrorSaved] = useState(false);
   
+  // Listen & Write input state
+  const [listenWriteInput, setListenWriteInput] = useState('');
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  
   // Track failed exercises to repeat at the end
   const [failedExercises, setFailedExercises] = useState<Exercise[]>([]);
   const [reviewExercises, setReviewExercises] = useState<Exercise[]>([]); // Current round of exercises to review
@@ -161,17 +165,24 @@ export function LessonGame() {
     return type === 'true_false' || type === 'Vrai ou Faux';
   };
 
+  const isListenWriteExercise = (type: string): boolean => {
+    return type === 'listen_write' || type === 'Écouter & Écrire';
+  };
+
   const handleAnswer = (answer: string) => {
     if (showFeedback || !exercise) return;
 
     setSelectedAnswer(answer);
     
-    // For true/false exercises, normalize both answers for comparison
+    // Determine if answer is correct based on exercise type
     let correct: boolean;
     if (isTrueFalseExercise(exercise.type)) {
       const normalizedAnswer = normalizeTrueFalseAnswer(answer);
       const normalizedCorrect = normalizeTrueFalseAnswer(exercise.correct_answer);
       correct = normalizedAnswer === normalizedCorrect;
+    } else if (isListenWriteExercise(exercise.type)) {
+      // Case-insensitive comparison for listen & write
+      correct = answer.toLowerCase().trim() === exercise.correct_answer.toLowerCase().trim();
     } else {
       correct = answer === exercise.correct_answer;
     }
@@ -283,6 +294,7 @@ export function LessonGame() {
         setSelectedAnswer(null);
         setShowFeedback(false);
         setIsFlipped(false);
+        setListenWriteInput('');
         return;
       }
       
@@ -295,6 +307,7 @@ export function LessonGame() {
         setSelectedAnswer(null);
         setShowFeedback(false);
         setIsFlipped(false);
+        setListenWriteInput('');
         return;
       }
       
@@ -330,6 +343,7 @@ export function LessonGame() {
       setSelectedAnswer(null);
       setShowFeedback(false);
       setIsFlipped(false);
+      setListenWriteInput(''); // Reset listen & write input for next exercise
     }
   };
 
@@ -609,6 +623,104 @@ export function LessonGame() {
                     </motion.button>
                   );
                 })}
+              </div>
+            )}
+
+            {/* Listen & Write Exercise */}
+            {(exercise.type === 'listen_write' || exercise.type === 'Écouter & Écrire') && (
+              <div className="space-y-6">
+                {/* Prominent Audio Player */}
+                <motion.div 
+                  initial={{ scale: 0.9, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  className="bg-gradient-to-br from-pink-500 to-rose-600 p-6 rounded-2xl shadow-lg"
+                >
+                  <div className="flex flex-col items-center gap-4">
+                    <div className="w-20 h-20 bg-white/20 rounded-full flex items-center justify-center">
+                      <Volume2 className="w-10 h-10 text-white" />
+                    </div>
+                    <p className="text-white/90 text-sm font-medium text-center">
+                      Écoutez et écrivez ce que vous entendez
+                    </p>
+                    
+                    {exercise.audio_url ? (
+                      <div className="w-full space-y-3">
+                        <audio 
+                          ref={audioRef}
+                          src={exercise.audio_url} 
+                          className="hidden"
+                        />
+                        <div className="flex gap-3 justify-center">
+                          <motion.button
+                            whileHover={{ scale: 1.05 }}
+                            whileTap={{ scale: 0.95 }}
+                            onClick={() => {
+                              if (audioRef.current) {
+                                audioRef.current.currentTime = 0;
+                                audioRef.current.play();
+                              }
+                            }}
+                            className="flex items-center gap-2 bg-white text-rose-600 px-6 py-3 rounded-xl font-bold shadow-md hover:shadow-lg transition-all"
+                          >
+                            <Volume2 className="w-5 h-5" />
+                            Écouter
+                          </motion.button>
+                        </div>
+                        {/* Fallback audio controls */}
+                        <audio 
+                          src={exercise.audio_url} 
+                          controls 
+                          className="w-full h-10 opacity-70"
+                        />
+                      </div>
+                    ) : (
+                      <div className="bg-white/20 px-4 py-2 rounded-lg">
+                        <p className="text-white text-sm">⚠️ Aucun audio disponible</p>
+                      </div>
+                    )}
+                  </div>
+                </motion.div>
+
+                {/* Text Input */}
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-muted-foreground">
+                    Écrivez ce que vous avez entendu :
+                  </label>
+                  <input
+                    type="text"
+                    value={listenWriteInput}
+                    onChange={(e) => setListenWriteInput(e.target.value)}
+                    disabled={showFeedback}
+                    placeholder="Tapez votre réponse ici..."
+                    className="w-full p-4 text-lg border-2 border-border rounded-xl bg-background focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
+                    autoFocus
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && listenWriteInput.trim()) {
+                        handleAnswer(listenWriteInput.trim());
+                      }
+                    }}
+                  />
+                </div>
+
+                {/* Submit Button */}
+                <motion.button
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={() => {
+                    if (listenWriteInput.trim()) {
+                      handleAnswer(listenWriteInput.trim());
+                    }
+                  }}
+                  disabled={showFeedback || !listenWriteInput.trim()}
+                  className={cn(
+                    'w-full py-4 rounded-xl font-bold text-lg transition-all',
+                    listenWriteInput.trim() 
+                      ? 'bg-gradient-to-r from-pink-500 to-rose-600 text-white shadow-lg hover:shadow-xl' 
+                      : 'bg-muted text-muted-foreground cursor-not-allowed'
+                  )}
+                >
+                  Valider ma réponse
+                </motion.button>
               </div>
             )}
           </motion.div>

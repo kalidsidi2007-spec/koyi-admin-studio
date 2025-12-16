@@ -9,47 +9,105 @@ export function useAudioRecorder() {
   const [isUploading, setIsUploading] = useState(false);
   
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const { toast } = useToast();
 
+  const getSupportedMimeType = () => {
+    const types = [
+      'audio/webm;codecs=opus',
+      'audio/webm',
+      'audio/mp4',
+      'audio/ogg;codecs=opus',
+      'audio/ogg',
+    ];
+    for (const type of types) {
+      if (MediaRecorder.isTypeSupported(type)) {
+        return type;
+      }
+    }
+    return 'audio/webm';
+  };
+
   const startRecording = useCallback(async () => {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mediaRecorder = new MediaRecorder(stream, {
-        mimeType: 'audio/webm;codecs=opus'
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        toast({
+          title: 'Erreur',
+          description: 'Votre navigateur ne supporte pas l\'enregistrement audio.',
+          variant: 'destructive',
+        });
+        return;
+      }
+
+      const stream = await navigator.mediaDevices.getUserMedia({ 
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        } 
       });
       
+      streamRef.current = stream;
+      const mimeType = getSupportedMimeType();
+      
+      const mediaRecorder = new MediaRecorder(stream, { mimeType });
       mediaRecorderRef.current = mediaRecorder;
       chunksRef.current = [];
 
       mediaRecorder.ondataavailable = (e) => {
-        if (e.data.size > 0) {
+        if (e.data && e.data.size > 0) {
           chunksRef.current.push(e.data);
         }
       };
 
       mediaRecorder.onstop = () => {
-        const blob = new Blob(chunksRef.current, { type: 'audio/webm' });
-        setAudioBlob(blob);
-        setAudioUrl(URL.createObjectURL(blob));
+        if (chunksRef.current.length > 0) {
+          const blob = new Blob(chunksRef.current, { type: mimeType });
+          setAudioBlob(blob);
+          const url = URL.createObjectURL(blob);
+          setAudioUrl(url);
+        }
         
         // Stop all tracks
-        stream.getTracks().forEach(track => track.stop());
+        if (streamRef.current) {
+          streamRef.current.getTracks().forEach(track => track.stop());
+          streamRef.current = null;
+        }
       };
 
+      mediaRecorder.onerror = (e) => {
+        console.error('MediaRecorder error:', e);
+        toast({
+          title: 'Erreur d\'enregistrement',
+          description: 'Une erreur est survenue pendant l\'enregistrement.',
+          variant: 'destructive',
+        });
+      };
+
+      // Start without timeslice for better compatibility
       mediaRecorder.start();
       setIsRecording(true);
       
       toast({
-        title: 'Enregistrement...',
+        title: '🎙️ Enregistrement...',
         description: 'Parlez maintenant.',
       });
-    } catch (error) {
-      toast({
-        title: 'Erreur',
-        description: 'Impossible d\'accéder au microphone.',
-        variant: 'destructive',
-      });
+    } catch (error: any) {
+      console.error('Recording error:', error);
+      if (error.name === 'NotAllowedError') {
+        toast({
+          title: 'Permission refusée',
+          description: 'Veuillez autoriser l\'accès au microphone.',
+          variant: 'destructive',
+        });
+      } else {
+        toast({
+          title: 'Erreur',
+          description: 'Impossible d\'accéder au microphone: ' + error.message,
+          variant: 'destructive',
+        });
+      }
     }
   }, [toast]);
 
@@ -59,7 +117,7 @@ export function useAudioRecorder() {
       setIsRecording(false);
       
       toast({
-        title: 'Enregistrement terminé',
+        title: '✅ Enregistrement terminé',
         description: 'Vous pouvez écouter ou uploader l\'audio.',
       });
     }
@@ -78,12 +136,13 @@ export function useAudioRecorder() {
     setIsUploading(true);
     
     try {
-      const finalFileName = fileName || `audio_${Date.now()}.webm`;
+      const extension = audioBlob.type.includes('mp4') ? 'mp4' : 'webm';
+      const finalFileName = fileName || `audio_${Date.now()}.${extension}`;
       
       const { data, error } = await supabase.storage
         .from('audio-files')
         .upload(finalFileName, audioBlob, {
-          contentType: 'audio/webm',
+          contentType: audioBlob.type,
           upsert: true,
         });
 
@@ -94,12 +153,13 @@ export function useAudioRecorder() {
         .getPublicUrl(data.path);
 
       toast({
-        title: 'Upload réussi',
+        title: '✅ Upload réussi',
         description: 'L\'audio a été enregistré.',
       });
 
       return publicUrl;
     } catch (error) {
+      console.error('Upload error:', error);
       toast({
         title: 'Erreur d\'upload',
         description: error instanceof Error ? error.message : 'Erreur inconnue',
@@ -117,6 +177,7 @@ export function useAudioRecorder() {
     }
     setAudioBlob(null);
     setAudioUrl(null);
+    chunksRef.current = [];
   }, [audioUrl]);
 
   return {
