@@ -396,6 +396,13 @@ export default function TimedModePage() {
   const isUrgent = timeLeft <= 10;
   const isCritical = timeLeft <= 5;
 
+  // Helper to display true/false in French
+  const formatAnswer = (answer: string) => {
+    if (answer.toLowerCase() === 'true') return 'Vrai';
+    if (answer.toLowerCase() === 'false') return 'Faux';
+    return answer;
+  };
+
   return (
     <motion.div 
       animate={shakeScreen ? { x: [-10, 10, -10, 10, 0] } : {}}
@@ -552,7 +559,7 @@ export default function TimedModePage() {
                 className={`w-full p-5 rounded-2xl border-2 text-left font-semibold text-lg transition-all ${buttonClass}`}
               >
                 <div className="flex items-center justify-between">
-                  <span>{answer}</span>
+                  <span>{formatAnswer(answer)}</span>
                   <AnimatePresence>
                     {selectedAnswer !== null && isCorrectAnswer && (
                       <motion.div

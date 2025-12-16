@@ -240,6 +240,14 @@ export default function BossBattlePage() {
   }
 
   const currentExercise = exercises[currentIndex];
+  
+  // Helper to display true/false in French
+  const formatAnswer = (answer: string) => {
+    if (answer.toLowerCase() === 'true') return 'Vrai';
+    if (answer.toLowerCase() === 'false') return 'Faux';
+    return answer;
+  };
+  
   const allAnswers = [currentExercise.correct_answer, ...(currentExercise.distractors || [])].sort(() => Math.random() - 0.5);
 
   return (
@@ -319,7 +327,7 @@ export default function BossBattlePage() {
               className={`w-full p-4 rounded-xl border-2 text-left font-medium transition-all ${bgClass}`}
             >
               <div className="flex items-center justify-between">
-                <span>{answer}</span>
+                <span>{formatAnswer(answer)}</span>
                 {selectedAnswer !== null && isCorrectAnswer && (
                   <CheckCircle2 className="w-5 h-5" />
                 )}
