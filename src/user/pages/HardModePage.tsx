@@ -45,6 +45,7 @@ export default function HardModePage() {
   const [score, setScore] = useState(0);
   const [completed, setCompleted] = useState(false);
   const [exercises, setExercises] = useState<(ErrorExercise & { exercise: Exercise })[]>([]);
+  const [feedbackExercise, setFeedbackExercise] = useState<(ErrorExercise & { exercise: Exercise }) | null>(null);
   const [currentErrorPhrase, setCurrentErrorPhrase] = useState('');
   const [completionPhrase] = useState(() => getRandomCompletionPhrase());
 
@@ -139,17 +140,22 @@ export default function HardModePage() {
       }
     },
     onSuccess: () => {
+      // Keep the current Hard Mode session stable (avoid mid-session list changes)
       queryClient.invalidateQueries({ queryKey: ['user-exercise-errors'] });
-      queryClient.invalidateQueries({ queryKey: ['hard-mode-errors'] });
     }
   });
 
-  const currentExercise = exercises[currentIndex];
-  const progress = exercises.length > 0 ? ((currentIndex + 1) / exercises.length) * 100 : 0;
+  const currentExercise = exercises[currentIndex] ?? feedbackExercise;
+  const progress = exercises.length > 0 ? ((Math.min(currentIndex, exercises.length - 1) + 1) / exercises.length) * 100 : 0;
 
   const getOptions = (exercise: Exercise): string[] => {
-    const options = [exercise.correct_answer, ...(exercise.distractors || [])];
-    return options.sort(() => Math.random() - 0.5);
+    const raw = [exercise.correct_answer, ...(exercise.distractors || [])]
+      .map((s) => (s ?? '').toString())
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    const unique = Array.from(new Set(raw));
+    return unique.sort(() => Math.random() - 0.5);
   };
 
   const isTrueFalseExercise = (type: string): boolean => {
@@ -166,24 +172,32 @@ export default function HardModePage() {
   const handleAnswer = (answer: string) => {
     if (showFeedback || !currentExercise) return;
 
+    // Snapshot the current exercise for the feedback sheet.
+    // This prevents "écran blanc" if the list refetches/changes while feedback is open.
+    setFeedbackExercise(currentExercise);
+
     setSelectedAnswer(answer);
-    
+
+    const normalizeText = (s: string) => s.toString().trim();
+
     let correct: boolean;
     if (isTrueFalseExercise(currentExercise.exercise.type)) {
       const normalizedAnswer = normalizeTrueFalseAnswer(answer);
       const normalizedCorrect = normalizeTrueFalseAnswer(currentExercise.exercise.correct_answer);
       correct = normalizedAnswer === normalizedCorrect;
     } else {
-      correct = answer === currentExercise.exercise.correct_answer;
+      correct = normalizeText(answer) === normalizeText(currentExercise.exercise.correct_answer);
     }
+
     setIsCorrect(correct);
 
     // Get XP from gamification settings
     const xpPerCorrect = gamificationSettings?.xp.errorCorrected || 8;
-    
+
     if (correct) {
+      setCurrentErrorPhrase('');
       playCorrectSound();
-      setScore(prev => prev + xpPerCorrect);
+      setScore((prev) => prev + xpPerCorrect);
     } else {
       playErrorSound();
       setCurrentErrorPhrase(getRandomErrorPhrase());
@@ -192,7 +206,7 @@ export default function HardModePage() {
     // Update error in database
     updateErrorMutation.mutate({
       errorId: currentExercise.id,
-      correct
+      correct,
     });
 
     setShowFeedback(true);
@@ -204,16 +218,19 @@ export default function HardModePage() {
       const completionBonus = gamificationSettings?.xp.hardModeComplete || 30;
       const totalXp = score + completionBonus;
       addXP(totalXp);
-      
+
       // Award gems for completing hard mode
       const gemsReward = gamificationSettings?.gems?.hardModeComplete || 10;
       addGems(gemsReward);
-      
+
       setCompleted(true);
     } else {
-      setCurrentIndex(prev => prev + 1);
+      setCurrentIndex((prev) => prev + 1);
       setSelectedAnswer(null);
       setShowFeedback(false);
+      setIsCorrect(false);
+      setCurrentErrorPhrase('');
+      setFeedbackExercise(null);
     }
   };
 
@@ -223,6 +240,9 @@ export default function HardModePage() {
     setCompleted(false);
     setSelectedAnswer(null);
     setShowFeedback(false);
+    setIsCorrect(false);
+    setCurrentErrorPhrase('');
+    setFeedbackExercise(null);
     queryClient.invalidateQueries({ queryKey: ['hard-mode-errors'] });
   };
 
@@ -493,29 +513,29 @@ export default function HardModePage() {
                   )}>
                     {isCorrect ? 'Excellent !' : 'Continue !'}
                   </h3>
-                  {!isCorrect && (
-                    <div className="space-y-1">
-                      <p className="text-muted-foreground">
-                        La bonne réponse était : <strong>
-                          {isTrueFalseExercise(exerciseType) 
-                            ? formatTrueFalseAnswer(currentExercise.exercise.correct_answer)
-                            : currentExercise.exercise.correct_answer}
-                        </strong>
+                    {!isCorrect && (
+                      <div className="space-y-1">
+                        <p className="text-muted-foreground">
+                          La bonne réponse était : <strong>
+                            {isTrueFalseExercise(exerciseType)
+                              ? formatTrueFalseAnswer((feedbackExercise ?? currentExercise).exercise.correct_answer)
+                              : (feedbackExercise ?? currentExercise).exercise.correct_answer}
+                          </strong>
+                        </p>
+                        <motion.p
+                          initial={{ opacity: 0, y: 10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          className="text-sm text-orange-600 font-medium"
+                        >
+                          {currentErrorPhrase}
+                        </motion.p>
+                      </div>
+                    )}
+                    {isCorrect && (
+                      <p className="text-muted-foreground text-sm">
+                        Prochaine révision dans {(feedbackExercise ?? currentExercise).review_interval * 2} jours
                       </p>
-                      <motion.p 
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        className="text-sm text-orange-600 font-medium"
-                      >
-                        {currentErrorPhrase}
-                      </motion.p>
-                    </div>
-                  )}
-                  {isCorrect && (
-                    <p className="text-muted-foreground text-sm">
-                      Prochaine révision dans {currentExercise.review_interval * 2} jours
-                    </p>
-                  )}
+                    )}
                 </div>
               </div>
 
