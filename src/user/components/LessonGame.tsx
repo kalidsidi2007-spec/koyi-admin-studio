@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, useParams } from 'react-router-dom';
-import { X, Volume2, Loader2, Heart, AlertTriangle, Zap } from 'lucide-react';
+import { X, Volume2, Loader2, AlertTriangle, Zap } from 'lucide-react';
 import { useGame } from '@/contexts/GameContext';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -11,6 +11,7 @@ import { useCompleteLesson, useSaveExerciseError } from '@/hooks/useLessonProgre
 import { useStreak } from '@/hooks/useStreak';
 import { ComboAnimation, ComboIndicator } from './ComboAnimation';
 import { useGamificationSettings } from '@/admin/hooks/useGamificationSettings';
+import { getXPBoostBonus } from '@/user/pages/ShopPage';
 
 interface Exercise {
   id: string;
@@ -24,7 +25,7 @@ interface Exercise {
 export function LessonGame() {
   const { lessonId } = useParams();
   const navigate = useNavigate();
-  const { lives, loseLife, gainLife, addXP, completeLesson: completeLocalLesson, maxLives } = useGame();
+  const { lives, loseLife, gainLife, addXP, addGems, completeLesson: completeLocalLesson, maxLives } = useGame();
   const { updateStreakOnLessonComplete } = useStreak();
   const completeLessonMutation = useCompleteLesson();
   const saveErrorMutation = useSaveExerciseError();
@@ -45,7 +46,6 @@ export function LessonGame() {
   const [isCorrect, setIsCorrect] = useState(false);
   const [score, setScore] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
-  const [showHeartGain, setShowHeartGain] = useState(false);
   const [showErrorSaved, setShowErrorSaved] = useState(false);
   
   // Combo system state
@@ -137,7 +137,8 @@ export function LessonGame() {
       setComboCount(newCombo);
       
       const comboBonus = getComboBonus(newCombo);
-      const totalXp = baseXp + comboBonus;
+      const xpBoostBonus = getXPBoostBonus(); // Get shop XP boost
+      const totalXp = baseXp + comboBonus + xpBoostBonus;
       
       setScore(prev => prev + totalXp);
       correctCount.current += 1;
@@ -151,13 +152,6 @@ export function LessonGame() {
       if (newCombo >= 3 && (newCombo === 3 || newCombo === 5 || newCombo === 7 || newCombo === 10)) {
         setShowCombo(true);
         setTimeout(() => setShowCombo(false), 2000);
-      }
-      
-      // Every 3 correct answers, gain a life if not at max
-      if (correctCount.current % 3 === 0 && lives < maxLives) {
-        gainLife();
-        setShowHeartGain(true);
-        setTimeout(() => setShowHeartGain(false), 1500);
       }
     } else {
       // Reset combo on wrong answer
@@ -193,6 +187,15 @@ export function LessonGame() {
       addXP(score);
       completeLocalLesson(lessonId || '');
       
+      // Award gems for completing a lesson
+      const gemsReward = gamificationSettings?.gems?.lessonComplete || 5;
+      addGems(gemsReward);
+      
+      // Gain a life when lesson is completed (not on each correct answer)
+      if (lives < maxLives) {
+        gainLife();
+      }
+      
       // Update streak ONLY when lesson is completed
       updateStreakOnLessonComplete();
       
@@ -206,7 +209,7 @@ export function LessonGame() {
         });
       }
       
-      navigate('/app/lesson-complete', { state: { score, xp: score } });
+      navigate('/app/lesson-complete', { state: { score, xp: score, gemsEarned: gemsReward, heartGained: lives < maxLives } });
     } else {
       setCurrentIndex(prev => prev + 1);
       setSelectedAnswer(null);
@@ -275,27 +278,6 @@ export function LessonGame() {
               <AlertTriangle className="w-4 h-4" />
               <span className="text-sm font-medium">Erreur enregistrée pour le Dojo</span>
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Heart Gain Animation */}
-      <AnimatePresence>
-        {showHeartGain && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.5, y: 50 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.5, y: -50 }}
-            className="fixed top-24 left-1/2 -translate-x-1/2 z-[100] pointer-events-none"
-          >
-            <motion.div
-              animate={{ scale: [1, 1.2, 1] }}
-              transition={{ duration: 0.5, repeat: 2 }}
-              className="flex items-center gap-2 bg-gradient-to-r from-red-500 to-pink-500 text-white px-5 py-3 rounded-full shadow-2xl"
-            >
-              <Heart className="w-6 h-6" fill="currentColor" />
-              <span className="font-bold text-lg">+1 Vie!</span>
-            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>

@@ -24,7 +24,7 @@ interface Exercise {
 export default function QuickReviewPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { addXP, loseLife, lives } = useGame();
+  const { addXP, addGems, loseLife, lives } = useGame();
   const { data: gamificationSettings } = useGamificationSettings();
   
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -110,6 +110,11 @@ export default function QuickReviewPage() {
       const completionBonus = gamificationSettings?.xp.quickReviewComplete || 15;
       const totalXp = score + completionBonus;
       addXP(totalXp);
+      
+      // Award gems for completing quick review
+      const gemsReward = gamificationSettings?.gems?.quickReviewComplete || 5;
+      addGems(gemsReward);
+      
       setCompleted(true);
     } else {
       setCurrentIndex(prev => prev + 1);
