@@ -95,7 +95,6 @@ const GEM_EARNING_METHODS = [
   { icon: Trophy, text: 'Gagner un défi contre un ami', gems: '+20', color: 'text-yellow-500' },
   { icon: Swords, text: 'Battre un boss', gems: '+25', color: 'text-red-500' },
   { icon: Star, text: 'Obtenir un badge', gems: '+10', color: 'text-purple-500' },
-  { icon: Users, text: 'Inviter un ami', gems: '+30', color: 'text-pink-500' },
 ];
 
 export default function ShopPage() {
