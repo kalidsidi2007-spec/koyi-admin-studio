@@ -1,5 +1,6 @@
-import { Heart, Gem, Flame, Zap, Check } from 'lucide-react';
+import { Heart, Gem, Flame, Zap, Check, ShoppingBag } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useNavigate } from 'react-router-dom';
 import { NotificationBell } from '../NotificationBell';
 import { cn } from '@/lib/utils';
 
@@ -24,6 +25,8 @@ export function HeaderStats({
   maxLives,
   isStreakValidatedToday,
 }: HeaderStatsProps) {
+  const navigate = useNavigate();
+
   return (
     <div className="flex items-center gap-2">
       <NotificationBell />
@@ -98,14 +101,17 @@ export function HeaderStats({
         )}
       </motion.div>
 
-      {/* Gems */}
-      <motion.div
+      {/* Gems with Shop button */}
+      <motion.button
+        onClick={() => navigate('/app/shop')}
         whileHover={{ scale: 1.05 }}
-        className="flex items-center gap-1 bg-blue-500/10 px-2 py-1.5 rounded-full"
+        whileTap={{ scale: 0.95 }}
+        className="flex items-center gap-1 bg-blue-500/10 px-2 py-1.5 rounded-full cursor-pointer"
       >
         <Gem className="w-4 h-4 text-blue-500" />
         <span className="font-bold text-blue-600 text-sm">{gems}</span>
-      </motion.div>
+        <ShoppingBag className="w-3.5 h-3.5 text-blue-500 ml-0.5" />
+      </motion.button>
 
       {/* Lives */}
       <motion.div
