@@ -1,16 +1,16 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Brain, Zap, Trophy, Star, Loader2, Volume2, RotateCcw, Check, X } from 'lucide-react';
+import { ArrowLeft, Brain, Zap, Trophy, Star, Loader2, Volume2, RotateCcw, Check, X, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { useGamificationSettings } from '@/admin/hooks/useGamificationSettings';
 import { useGame } from '@/contexts/GameContext';
+import { getRandomErrorPhrase, formatTrueFalseAnswer, getRandomCompletionPhrase } from '@/user/utils/encouragementPhrases';
 
 interface ErrorExercise {
   id: string;
@@ -44,6 +44,8 @@ export default function HardModePage() {
   const [score, setScore] = useState(0);
   const [completed, setCompleted] = useState(false);
   const [exercises, setExercises] = useState<(ErrorExercise & { exercise: Exercise })[]>([]);
+  const [currentErrorPhrase, setCurrentErrorPhrase] = useState('');
+  const [completionPhrase] = useState(() => getRandomCompletionPhrase());
 
   // Fetch errors to review
   const { data: errors, isLoading: loadingErrors } = useQuery({
@@ -149,11 +151,30 @@ export default function HardModePage() {
     return options.sort(() => Math.random() - 0.5);
   };
 
+  const isTrueFalseExercise = (type: string): boolean => {
+    return type === 'true_false' || type === 'Vrai ou Faux';
+  };
+
+  const normalizeTrueFalseAnswer = (answer: string): string => {
+    const lowerAnswer = answer.toLowerCase().trim();
+    if (lowerAnswer === 'vrai' || lowerAnswer === 'true') return 'true';
+    if (lowerAnswer === 'faux' || lowerAnswer === 'false') return 'false';
+    return answer;
+  };
+
   const handleAnswer = (answer: string) => {
     if (showFeedback || !currentExercise) return;
 
     setSelectedAnswer(answer);
-    const correct = answer === currentExercise.exercise.correct_answer;
+    
+    let correct: boolean;
+    if (isTrueFalseExercise(currentExercise.exercise.type)) {
+      const normalizedAnswer = normalizeTrueFalseAnswer(answer);
+      const normalizedCorrect = normalizeTrueFalseAnswer(currentExercise.exercise.correct_answer);
+      correct = normalizedAnswer === normalizedCorrect;
+    } else {
+      correct = answer === currentExercise.exercise.correct_answer;
+    }
     setIsCorrect(correct);
 
     // Get XP from gamification settings
@@ -161,6 +182,8 @@ export default function HardModePage() {
     
     if (correct) {
       setScore(prev => prev + xpPerCorrect);
+    } else {
+      setCurrentErrorPhrase(getRandomErrorPhrase());
     }
 
     // Update error in database
@@ -250,7 +273,13 @@ export default function HardModePage() {
             <Brain className="w-12 h-12 text-white" />
           </motion.div>
           
-          <h1 className="text-2xl font-bold text-foreground mb-2">Mode Difficile Terminé !</h1>
+          <motion.h1 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="text-2xl font-bold text-foreground mb-2"
+          >
+            {completionPhrase.split('!')[0]}!
+          </motion.h1>
           <p className="text-muted-foreground mb-6">Tu as révisé {exercises.length} exercices</p>
           
           <div className="flex items-center justify-center gap-1 mb-6">
@@ -303,6 +332,7 @@ export default function HardModePage() {
   }
 
   const options = getOptions(currentExercise.exercise);
+  const exerciseType = currentExercise.exercise.type;
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-purple-100 to-background flex flex-col">
@@ -350,7 +380,7 @@ export default function HardModePage() {
             {/* Prompt */}
             <div className="text-center mb-8">
               <p className="text-sm text-muted-foreground mb-2">
-                Choisissez la bonne réponse
+                {isTrueFalseExercise(exerciseType) ? 'Vrai ou Faux ?' : 'Choisissez la bonne réponse'}
               </p>
               <h2 className="text-2xl font-bold text-foreground">
                 {currentExercise.exercise.prompt}
@@ -371,26 +401,56 @@ export default function HardModePage() {
               )}
             </div>
 
-            {/* MCQ Options */}
-            <div className="grid grid-cols-2 gap-3">
-              {options.map((option, idx) => (
-                <motion.button
-                  key={`${option}-${idx}`}
-                  onClick={() => handleAnswer(option)}
-                  disabled={showFeedback}
-                  whileTap={{ scale: 0.95 }}
-                  className={cn(
-                    'p-4 rounded-2xl border-2 text-lg font-semibold transition-all',
-                    selectedAnswer === option && isCorrect && 'bg-primary border-primary text-primary-foreground',
-                    selectedAnswer === option && !isCorrect && 'bg-destructive border-destructive text-destructive-foreground animate-shake',
-                    showFeedback && option === currentExercise.exercise.correct_answer && selectedAnswer !== option && 'border-primary bg-primary/10',
-                    !showFeedback && 'bg-card border-purple-200 hover:border-purple-400 hover:bg-purple-50'
-                  )}
-                >
-                  {option}
-                </motion.button>
-              ))}
-            </div>
+            {/* True/False Options */}
+            {isTrueFalseExercise(exerciseType) ? (
+              <div className="space-y-4">
+                <div className="bg-card border-2 border-border rounded-2xl p-6 text-center">
+                  <p className="text-lg text-foreground">{currentExercise.exercise.prompt}</p>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  {['VRAI', 'FAUX'].map((option) => (
+                    <motion.button
+                      key={option}
+                      onClick={() => handleAnswer(option)}
+                      disabled={showFeedback}
+                      whileTap={{ scale: 0.95 }}
+                      className={cn(
+                        'p-6 rounded-2xl border-2 text-xl font-bold transition-all',
+                        option === 'VRAI' && 'hover:bg-green-500/10 hover:border-green-500',
+                        option === 'FAUX' && 'hover:bg-red-500/10 hover:border-red-500',
+                        selectedAnswer === option && isCorrect && 'bg-primary border-primary text-primary-foreground',
+                        selectedAnswer === option && !isCorrect && 'bg-destructive border-destructive text-destructive-foreground animate-shake',
+                        showFeedback && normalizeTrueFalseAnswer(option) === normalizeTrueFalseAnswer(currentExercise.exercise.correct_answer) && selectedAnswer !== option && 'border-primary bg-primary/10',
+                        !showFeedback && 'bg-card border-purple-200'
+                      )}
+                    >
+                      {option === 'VRAI' ? '✓ VRAI' : '✗ FAUX'}
+                    </motion.button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              /* MCQ Options */
+              <div className="grid grid-cols-2 gap-3">
+                {options.map((option, idx) => (
+                  <motion.button
+                    key={`${option}-${idx}`}
+                    onClick={() => handleAnswer(option)}
+                    disabled={showFeedback}
+                    whileTap={{ scale: 0.95 }}
+                    className={cn(
+                      'p-4 rounded-2xl border-2 text-lg font-semibold transition-all',
+                      selectedAnswer === option && isCorrect && 'bg-primary border-primary text-primary-foreground',
+                      selectedAnswer === option && !isCorrect && 'bg-destructive border-destructive text-destructive-foreground animate-shake',
+                      showFeedback && option === currentExercise.exercise.correct_answer && selectedAnswer !== option && 'border-primary bg-primary/10',
+                      !showFeedback && 'bg-card border-purple-200 hover:border-purple-400 hover:bg-purple-50'
+                    )}
+                  >
+                    {option}
+                  </motion.button>
+                ))}
+              </div>
+            )}
           </motion.div>
         </AnimatePresence>
       </div>
@@ -420,7 +480,7 @@ export default function HardModePage() {
                   {isCorrect ? (
                     <Check className="w-6 h-6 text-white" />
                   ) : (
-                    <X className="w-6 h-6 text-white" />
+                    <RefreshCw className="w-6 h-6 text-white" />
                   )}
                 </motion.div>
                 <div>
@@ -428,12 +488,25 @@ export default function HardModePage() {
                     'text-xl font-bold',
                     isCorrect ? 'text-primary' : 'text-destructive'
                   )}>
-                    {isCorrect ? 'Excellent !' : 'Pas tout à fait...'}
+                    {isCorrect ? 'Excellent !' : 'Continue !'}
                   </h3>
                   {!isCorrect && (
-                    <p className="text-muted-foreground">
-                      La bonne réponse était : <strong>{currentExercise.exercise.correct_answer}</strong>
-                    </p>
+                    <div className="space-y-1">
+                      <p className="text-muted-foreground">
+                        La bonne réponse était : <strong>
+                          {isTrueFalseExercise(exerciseType) 
+                            ? formatTrueFalseAnswer(currentExercise.exercise.correct_answer)
+                            : currentExercise.exercise.correct_answer}
+                        </strong>
+                      </p>
+                      <motion.p 
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="text-sm text-orange-600 font-medium"
+                      >
+                        {currentErrorPhrase}
+                      </motion.p>
+                    </div>
                   )}
                   {isCorrect && (
                     <p className="text-muted-foreground text-sm">
