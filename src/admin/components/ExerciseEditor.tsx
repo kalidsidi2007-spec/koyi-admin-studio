@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { MicrophoneTest } from '@/components/MicrophoneTest';
 
 type ExerciseType = typeof EXERCISE_TYPES[number];
 
@@ -69,6 +70,7 @@ export default function ExerciseEditor({ courseId, courseTitle, onBack }: Exerci
   const [isRecording, setIsRecording] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [localAudioUrl, setLocalAudioUrl] = useState<string | null>(null);
+  const [selectedMicDeviceId, setSelectedMicDeviceId] = useState<string>('');
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -112,8 +114,12 @@ export default function ExerciseEditor({ courseId, courseTitle, onBack }: Exerci
         return;
       }
 
-      // Use default audio constraints for maximum compatibility (some devices record silence with aggressive processing)
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // Use selected device if available, otherwise default
+      const audioConstraints: MediaStreamConstraints = selectedMicDeviceId
+        ? { audio: { deviceId: { exact: selectedMicDeviceId } } }
+        : { audio: true };
+      
+      const stream = await navigator.mediaDevices.getUserMedia(audioConstraints);
       stream.getAudioTracks().forEach(t => (t.enabled = true));
       
       streamRef.current = stream;
@@ -454,6 +460,8 @@ export default function ExerciseEditor({ courseId, courseTitle, onBack }: Exerci
                 isRecording={isRecording}
                 isUploading={isUploading}
                 localAudioUrl={localAudioUrl}
+                selectedMicDeviceId={selectedMicDeviceId}
+                onMicDeviceSelect={setSelectedMicDeviceId}
                 onStartRecording={startRecording}
                 onStopRecording={stopRecording}
                 onRemoveAudio={removeAudio}
@@ -490,6 +498,8 @@ interface LessonCardProps {
   isRecording: boolean;
   isUploading: boolean;
   localAudioUrl: string | null;
+  selectedMicDeviceId: string;
+  onMicDeviceSelect: (deviceId: string) => void;
   onStartRecording: () => void;
   onStopRecording: () => void;
   onRemoveAudio: () => void;
@@ -518,6 +528,8 @@ function LessonCard({
   isRecording,
   isUploading,
   localAudioUrl,
+  selectedMicDeviceId,
+  onMicDeviceSelect,
   onStartRecording,
   onStopRecording,
   onRemoveAudio,
@@ -706,17 +718,23 @@ function LessonCard({
                                   <span className="text-sm text-muted-foreground">Upload en cours...</span>
                                 </div>
                               ) : (
-                                <div className="space-y-3">
+                                <div className="space-y-4">
+                                  {/* Mic Test */}
+                                  <MicrophoneTest 
+                                    compact 
+                                    selectedDeviceId={selectedMicDeviceId}
+                                    onDeviceSelect={onMicDeviceSelect}
+                                  />
                                   <Button
                                     type="button"
                                     onClick={onStartRecording}
-                                    className="bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 text-white px-6 py-3 rounded-full"
+                                    className="bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 text-white px-6 py-3 rounded-full w-full"
                                   >
                                     <Mic className="w-5 h-5 mr-2" />
                                     🎤 Enregistrer l'audio
                                   </Button>
-                                  <p className="text-xs text-muted-foreground">
-                                    Cliquez pour enregistrer le mot/phrase à écouter
+                                  <p className="text-xs text-muted-foreground text-center">
+                                    Testez votre micro puis cliquez pour enregistrer
                                   </p>
                                 </div>
                               )}
@@ -954,17 +972,23 @@ function LessonCard({
                               <span className="text-sm text-muted-foreground">Upload en cours...</span>
                             </div>
                           ) : (
-                            <div className="space-y-3">
+                            <div className="space-y-4">
+                              {/* Mic Test */}
+                              <MicrophoneTest 
+                                compact 
+                                selectedDeviceId={selectedMicDeviceId}
+                                onDeviceSelect={onMicDeviceSelect}
+                              />
                               <Button
                                 type="button"
                                 onClick={onStartRecording}
-                                className="bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 text-white px-6 py-3 rounded-full"
+                                className="bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 text-white px-6 py-3 rounded-full w-full"
                               >
                                 <Mic className="w-5 h-5 mr-2" />
                                 🎤 Enregistrer l'audio
                               </Button>
-                              <p className="text-xs text-muted-foreground">
-                                Cliquez pour enregistrer le mot/phrase à écouter
+                              <p className="text-xs text-muted-foreground text-center">
+                                Testez votre micro puis cliquez pour enregistrer
                               </p>
                             </div>
                           )}
