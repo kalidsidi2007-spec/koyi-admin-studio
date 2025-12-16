@@ -57,6 +57,10 @@ export interface GamificationSettings {
     weeklyStreak: number;
     challengeWin: number;
     badgeEarned: number;
+    hardModeComplete: number;
+    quickReviewComplete: number;
+    bossDefeated: number;
+    friendInvite: number;
   };
   lives: {
     max: number;
@@ -114,6 +118,10 @@ const DEFAULT_SETTINGS: GamificationSettings = {
     weeklyStreak: 50,
     challengeWin: 25,
     badgeEarned: 15,
+    hardModeComplete: 10,
+    quickReviewComplete: 5,
+    bossDefeated: 25,
+    friendInvite: 30,
   },
   lives: {
     max: 5,

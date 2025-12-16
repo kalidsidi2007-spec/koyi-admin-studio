@@ -10,7 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Switch } from '@/components/ui/switch';
 import { useBadges, useCreateBadge, useDeleteBadge } from '@/hooks/useBadges';
 import { useGamificationSettings, useSaveGamificationSettings, GamificationSettings, DayBonus, WeeklySchedule } from '@/admin/hooks/useGamificationSettings';
-import { Zap, Flame, Target, Trophy, Plus, Trash2, Star, Heart, Gem, Crown, Shield, Save, Loader2, Calendar, Gift, Swords } from 'lucide-react';
+import { Zap, Flame, Target, Trophy, Plus, Trash2, Star, Heart, Gem, Crown, Shield, Save, Loader2, Calendar, Gift, Swords, Sparkles, Users } from 'lucide-react';
 import { toast } from 'sonner';
 
 const EMOJI_OPTIONS = ['🏆', '⭐', '🔥', '💎', '🎯', '🚀', '👑', '💪', '🌟', '🎖️', '🥇', '🥈', '🥉'];
@@ -621,6 +621,54 @@ export default function GamificationEngine() {
                     type="number"
                     value={localSettings.gems.badgeEarned}
                     onChange={(e) => updateGems('badgeEarned', parseInt(e.target.value) || 0)}
+                    className="text-lg font-semibold"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label className="flex items-center gap-2">
+                    <Zap className="w-4 h-4 text-orange-500" />
+                    Gems Hard Mode
+                  </Label>
+                  <Input
+                    type="number"
+                    value={localSettings.gems.hardModeComplete}
+                    onChange={(e) => updateGems('hardModeComplete', parseInt(e.target.value) || 0)}
+                    className="text-lg font-semibold"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label className="flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-cyan-500" />
+                    Gems Quick Review
+                  </Label>
+                  <Input
+                    type="number"
+                    value={localSettings.gems.quickReviewComplete}
+                    onChange={(e) => updateGems('quickReviewComplete', parseInt(e.target.value) || 0)}
+                    className="text-lg font-semibold"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label className="flex items-center gap-2">
+                    <Swords className="w-4 h-4 text-red-500" />
+                    Gems Boss vaincu
+                  </Label>
+                  <Input
+                    type="number"
+                    value={localSettings.gems.bossDefeated}
+                    onChange={(e) => updateGems('bossDefeated', parseInt(e.target.value) || 0)}
+                    className="text-lg font-semibold"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label className="flex items-center gap-2">
+                    <Users className="w-4 h-4 text-pink-500" />
+                    Gems ami invité
+                  </Label>
+                  <Input
+                    type="number"
+                    value={localSettings.gems.friendInvite}
+                    onChange={(e) => updateGems('friendInvite', parseInt(e.target.value) || 0)}
                     className="text-lg font-semibold"
                   />
                 </div>

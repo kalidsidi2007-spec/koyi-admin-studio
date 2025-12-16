@@ -35,7 +35,7 @@ export default function HardModePage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const { data: gamificationSettings } = useGamificationSettings();
-  const { addXP } = useGame();
+  const { addXP, addGems } = useGame();
   
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
@@ -178,6 +178,11 @@ export default function HardModePage() {
       const completionBonus = gamificationSettings?.xp.hardModeComplete || 30;
       const totalXp = score + completionBonus;
       addXP(totalXp);
+      
+      // Award gems for completing hard mode
+      const gemsReward = gamificationSettings?.gems?.hardModeComplete || 10;
+      addGems(gemsReward);
+      
       setCompleted(true);
     } else {
       setCurrentIndex(prev => prev + 1);
