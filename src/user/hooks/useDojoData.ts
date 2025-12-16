@@ -8,16 +8,46 @@ export function useDojoData(userId: string | undefined) {
   const navigate = useNavigate();
   const { data: friends = [] } = useFriends();
 
-  // Fetch user's exercise errors for spaced repetition
+  // Get selected language pair from localStorage
+  const sourceLang = localStorage.getItem('koyi_source_lang') || 'fr';
+  const targetLang = localStorage.getItem('koyi_target_lang') || 'en';
+
+  // Fetch user's exercise errors for spaced repetition (filtered by language pair)
   const { data: errors, isLoading, refetch } = useQuery({
-    queryKey: ['user-exercise-errors', userId],
+    queryKey: ['user-exercise-errors', userId, sourceLang, targetLang],
     queryFn: async () => {
       if (!userId) return [];
+      
+      // First get courses that match the user's language pair
+      const { data: matchingCourses, error: coursesError } = await supabase
+        .from('courses')
+        .select('id')
+        .eq('source_language', sourceLang)
+        .eq('language_code', targetLang);
+      
+      if (coursesError) throw coursesError;
+      if (!matchingCourses || matchingCourses.length === 0) return [];
+      
+      const courseIds = matchingCourses.map(c => c.id);
+      
+      // Get lessons from those courses
+      const { data: matchingLessons, error: lessonsError } = await supabase
+        .from('lessons')
+        .select('id')
+        .in('course_id', courseIds);
+      
+      if (lessonsError) throw lessonsError;
+      if (!matchingLessons || matchingLessons.length === 0) return [];
+      
+      const lessonIds = matchingLessons.map(l => l.id);
+      
+      // Get errors only for exercises from matching lessons
       const { data, error } = await supabase
         .from('user_exercise_errors')
         .select('*')
         .eq('user_id', userId)
         .eq('is_mastered', false)
+        .in('lesson_id', lessonIds)
         .order('next_review_at', { ascending: true });
       
       if (error) throw error;

@@ -49,16 +49,46 @@ export default function HardModePage() {
   const [currentErrorPhrase, setCurrentErrorPhrase] = useState('');
   const [completionPhrase] = useState(() => getRandomCompletionPhrase());
 
-  // Fetch errors to review
+  // Get selected language pair from localStorage
+  const sourceLang = localStorage.getItem('koyi_source_lang') || 'fr';
+  const targetLang = localStorage.getItem('koyi_target_lang') || 'en';
+
+  // Fetch errors to review filtered by user's selected language pair
   const { data: errors, isLoading: loadingErrors } = useQuery({
-    queryKey: ['hard-mode-errors', user?.id],
+    queryKey: ['hard-mode-errors', user?.id, sourceLang, targetLang],
     queryFn: async () => {
       if (!user) return [];
+      
+      // First get courses that match the user's language pair
+      const { data: matchingCourses, error: coursesError } = await supabase
+        .from('courses')
+        .select('id')
+        .eq('source_language', sourceLang)
+        .eq('language_code', targetLang);
+      
+      if (coursesError) throw coursesError;
+      if (!matchingCourses || matchingCourses.length === 0) return [];
+      
+      const courseIds = matchingCourses.map(c => c.id);
+      
+      // Get lessons from those courses
+      const { data: matchingLessons, error: lessonsError } = await supabase
+        .from('lessons')
+        .select('id')
+        .in('course_id', courseIds);
+      
+      if (lessonsError) throw lessonsError;
+      if (!matchingLessons || matchingLessons.length === 0) return [];
+      
+      const lessonIds = matchingLessons.map(l => l.id);
+      
+      // Get errors only for exercises from matching lessons
       const { data, error } = await supabase
         .from('user_exercise_errors')
         .select('*')
         .eq('user_id', user.id)
         .eq('is_mastered', false)
+        .in('lesson_id', lessonIds)
         .lte('next_review_at', new Date().toISOString())
         .order('error_count', { ascending: false })
         .limit(10);
