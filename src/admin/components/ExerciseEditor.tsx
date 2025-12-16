@@ -68,8 +68,27 @@ export default function ExerciseEditor({ courseId, courseTitle, onBack }: Exerci
   // Audio recording state
   const [isRecording, setIsRecording] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [localAudioUrl, setLocalAudioUrl] = useState<string | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
+  const audioBlobRef = useRef<Blob | null>(null);
+
+  const getSupportedMimeType = () => {
+    const types = [
+      'audio/webm;codecs=opus',
+      'audio/webm',
+      'audio/mp4',
+      'audio/ogg;codecs=opus',
+      'audio/ogg',
+    ];
+    for (const type of types) {
+      if (MediaRecorder.isTypeSupported(type)) {
+        return type;
+      }
+    }
+    return 'audio/webm';
+  };
 
   const startRecording = async () => {
     try {
@@ -78,33 +97,60 @@ export default function ExerciseEditor({ courseId, courseTitle, onBack }: Exerci
         return;
       }
 
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await navigator.mediaDevices.getUserMedia({ 
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        } 
+      });
       
-      let mimeType = 'audio/webm;codecs=opus';
-      if (!MediaRecorder.isTypeSupported(mimeType)) {
-        mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : 'audio/mp4';
-      }
+      streamRef.current = stream;
+      const mimeType = getSupportedMimeType();
 
       const mediaRecorder = new MediaRecorder(stream, { mimeType });
       mediaRecorderRef.current = mediaRecorder;
       chunksRef.current = [];
 
       mediaRecorder.ondataavailable = (e) => {
-        if (e.data.size > 0) chunksRef.current.push(e.data);
+        if (e.data && e.data.size > 0) {
+          chunksRef.current.push(e.data);
+        }
       };
 
       mediaRecorder.onstop = async () => {
-        const blob = new Blob(chunksRef.current, { type: mimeType });
-        stream.getTracks().forEach(track => track.stop());
-        await uploadAudio(blob);
+        if (chunksRef.current.length > 0) {
+          const blob = new Blob(chunksRef.current, { type: mimeType });
+          audioBlobRef.current = blob;
+          
+          // Create local URL for preview
+          const url = URL.createObjectURL(blob);
+          setLocalAudioUrl(url);
+          
+          // Upload to storage
+          await uploadAudio(blob, mimeType);
+        }
+        
+        // Stop all tracks
+        if (streamRef.current) {
+          streamRef.current.getTracks().forEach(track => track.stop());
+          streamRef.current = null;
+        }
       };
 
-      mediaRecorder.start(1000);
+      mediaRecorder.onerror = (e) => {
+        console.error('MediaRecorder error:', e);
+        toast.error('Erreur pendant l\'enregistrement');
+      };
+
+      // Start WITHOUT timeslice for better compatibility
+      mediaRecorder.start();
       setIsRecording(true);
-      toast.success('🎙️ Enregistrement démarré');
+      toast.success('🎙️ Enregistrement démarré - Parlez maintenant');
     } catch (error: any) {
+      console.error('Recording error:', error);
       if (error.name === 'NotAllowedError') {
-        toast.error('Permission microphone refusée');
+        toast.error('Permission microphone refusée. Veuillez autoriser l\'accès.');
       } else {
         toast.error('Erreur: ' + error.message);
       }
@@ -119,13 +165,14 @@ export default function ExerciseEditor({ courseId, courseTitle, onBack }: Exerci
     }
   };
 
-  const uploadAudio = async (blob: Blob) => {
+  const uploadAudio = async (blob: Blob, mimeType: string) => {
     setIsUploading(true);
     try {
-      const fileName = `admin_audio_${Date.now()}.webm`;
+      const extension = mimeType.includes('mp4') ? 'mp4' : 'webm';
+      const fileName = `admin_audio_${Date.now()}.${extension}`;
       const { data, error } = await supabase.storage
         .from('audio-files')
-        .upload(fileName, blob, { contentType: 'audio/webm', upsert: true });
+        .upload(fileName, blob, { contentType: mimeType, upsert: true });
 
       if (error) throw error;
 
@@ -134,8 +181,9 @@ export default function ExerciseEditor({ courseId, courseTitle, onBack }: Exerci
         .getPublicUrl(data.path);
 
       setExerciseForm(prev => ({ ...prev, audio_url: publicUrl }));
-      toast.success('✅ Audio enregistré avec succès');
+      toast.success('✅ Audio enregistré et uploadé avec succès');
     } catch (error: any) {
+      console.error('Upload error:', error);
       toast.error('Erreur upload: ' + error.message);
     } finally {
       setIsUploading(false);
