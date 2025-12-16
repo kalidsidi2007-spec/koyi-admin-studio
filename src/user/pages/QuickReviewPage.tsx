@@ -40,16 +40,46 @@ export default function QuickReviewPage() {
   const [currentErrorPhrase, setCurrentErrorPhrase] = useState('');
   const [completionPhrase] = useState(() => getRandomCompletionPhrase());
 
-  // Fetch completed lesson IDs
+  // Get selected language pair from localStorage
+  const sourceLang = localStorage.getItem('koyi_source_lang') || 'fr';
+  const targetLang = localStorage.getItem('koyi_target_lang') || 'en';
+
+  // Fetch completed lesson IDs filtered by user's selected language pair
   const { data: completedLessons, isLoading: loadingProgress } = useQuery({
-    queryKey: ['completed-lessons-review', user?.id],
+    queryKey: ['completed-lessons-review', user?.id, sourceLang, targetLang],
     queryFn: async () => {
       if (!user) return [];
+      
+      // First get courses that match the user's language pair
+      const { data: matchingCourses, error: coursesError } = await supabase
+        .from('courses')
+        .select('id')
+        .eq('source_language', sourceLang)
+        .eq('language_code', targetLang);
+      
+      if (coursesError) throw coursesError;
+      if (!matchingCourses || matchingCourses.length === 0) return [];
+      
+      const courseIds = matchingCourses.map(c => c.id);
+      
+      // Get lessons from those courses
+      const { data: matchingLessons, error: lessonsError } = await supabase
+        .from('lessons')
+        .select('id')
+        .in('course_id', courseIds);
+      
+      if (lessonsError) throw lessonsError;
+      if (!matchingLessons || matchingLessons.length === 0) return [];
+      
+      const lessonIds = matchingLessons.map(l => l.id);
+      
+      // Get completed lessons that match the language pair
       const { data, error } = await supabase
         .from('user_lesson_progress')
         .select('lesson_id')
         .eq('user_id', user.id)
-        .eq('is_completed', true);
+        .eq('is_completed', true)
+        .in('lesson_id', lessonIds);
       
       if (error) throw error;
       return data?.map(p => p.lesson_id) || [];
@@ -57,9 +87,9 @@ export default function QuickReviewPage() {
     enabled: !!user,
   });
 
-  // Fetch random exercises from completed lessons
+  // Fetch random exercises from completed lessons (already filtered by language)
   const { data: allExercises, isLoading: loadingExercises } = useQuery({
-    queryKey: ['quick-review-exercises', completedLessons],
+    queryKey: ['quick-review-exercises', completedLessons, sourceLang, targetLang],
     queryFn: async () => {
       if (!completedLessons || completedLessons.length === 0) return [];
       
