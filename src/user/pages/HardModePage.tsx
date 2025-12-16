@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Brain, Zap, Trophy, Star, Loader2, Volume2, RotateCcw, Check, X, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Brain, Zap, Trophy, Star, Loader2, Volume2, RotateCcw, Check, X, RefreshCw, ThumbsUp, ThumbsDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { supabase } from '@/integrations/supabase/client';
@@ -118,7 +118,9 @@ export default function HardModePage() {
       const combined = errors.map(err => ({
         ...err,
         exercise: exerciseData?.find(ex => ex.id === err.exercise_id) || null
-      })).filter(e => e.exercise !== null) as (ErrorExercise & { exercise: Exercise })[];
+      }))
+        .filter(e => e.exercise !== null)
+        .filter(e => e.exercise?.type !== 'flashcard') as (ErrorExercise & { exercise: Exercise })[]; // Exclude flashcards
       
       setExercises(combined);
     };
@@ -454,32 +456,49 @@ export default function HardModePage() {
               )}
             </div>
 
-            {/* True/False Options */}
+            {/* True/False Options - Enhanced UI */}
             {isTrueFalseExercise(exerciseType) ? (
-              <div className="space-y-4">
-                <div className="bg-card border-2 border-border rounded-2xl p-6 text-center">
-                  <p className="text-lg text-foreground">{currentExercise.exercise.prompt}</p>
-                </div>
+              <div className="space-y-6">
                 <div className="grid grid-cols-2 gap-4">
-                  {['VRAI', 'FAUX'].map((option) => (
-                    <motion.button
-                      key={option}
-                      onClick={() => handleAnswer(option)}
-                      disabled={showFeedback}
-                      whileTap={{ scale: 0.95 }}
-                      className={cn(
-                        'p-6 rounded-2xl border-2 text-xl font-bold transition-all',
-                        option === 'VRAI' && 'hover:bg-green-500/10 hover:border-green-500',
-                        option === 'FAUX' && 'hover:bg-red-500/10 hover:border-red-500',
-                        selectedAnswer === option && isCorrect && 'bg-primary border-primary text-primary-foreground',
-                        selectedAnswer === option && !isCorrect && 'bg-destructive border-destructive text-destructive-foreground animate-shake',
-                        showFeedback && normalizeTrueFalseAnswer(option) === normalizeTrueFalseAnswer(currentExercise.exercise.correct_answer) && selectedAnswer !== option && 'border-primary bg-primary/10',
-                        !showFeedback && 'bg-card border-purple-200'
-                      )}
-                    >
-                      {option === 'VRAI' ? '✓ VRAI' : '✗ FAUX'}
-                    </motion.button>
-                  ))}
+                  {[
+                    { key: 'VRAI', icon: ThumbsUp, gradient: 'from-green-500 to-emerald-600', hoverGradient: 'from-green-400 to-emerald-500' },
+                    { key: 'FAUX', icon: ThumbsDown, gradient: 'from-red-500 to-rose-600', hoverGradient: 'from-red-400 to-rose-500' }
+                  ].map(({ key, icon: Icon, gradient, hoverGradient }) => {
+                    const isSelected = selectedAnswer === key;
+                    const isCorrectOption = normalizeTrueFalseAnswer(key) === normalizeTrueFalseAnswer(currentExercise.exercise.correct_answer);
+                    
+                    return (
+                      <motion.button
+                        key={key}
+                        onClick={() => handleAnswer(key)}
+                        disabled={showFeedback}
+                        whileHover={!showFeedback ? { scale: 1.05 } : {}}
+                        whileTap={!showFeedback ? { scale: 0.95 } : {}}
+                        className={cn(
+                          'p-6 rounded-2xl border-2 text-xl font-bold transition-all shadow-lg relative overflow-hidden',
+                          !showFeedback && `bg-gradient-to-br ${gradient} border-transparent text-white hover:${hoverGradient}`,
+                          isSelected && isCorrect && 'ring-4 ring-green-400/50 bg-gradient-to-br from-green-400 to-emerald-500 border-green-300',
+                          isSelected && !isCorrect && 'opacity-50 bg-gradient-to-br from-gray-500 to-gray-600',
+                          showFeedback && isCorrectOption && !isSelected && 'ring-4 ring-green-400/50 bg-gradient-to-br from-green-400 to-emerald-500',
+                          showFeedback && !isCorrectOption && !isSelected && 'opacity-40'
+                        )}
+                      >
+                        <div className="flex flex-col items-center gap-2">
+                          <Icon className="w-10 h-10 text-white" />
+                          <span className="text-white">{key}</span>
+                        </div>
+                        {showFeedback && isCorrectOption && (
+                          <motion.div
+                            initial={{ scale: 0 }}
+                            animate={{ scale: 1 }}
+                            className="absolute -top-1 -right-1 bg-white rounded-full p-1 shadow-lg"
+                          >
+                            <Check className="w-5 h-5 text-green-500" />
+                          </motion.div>
+                        )}
+                      </motion.button>
+                    );
+                  })}
                 </div>
               </div>
             ) : (

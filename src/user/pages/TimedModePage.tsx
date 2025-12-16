@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { Timer, ArrowLeft, CheckCircle2, XCircle, Zap, Trophy, Sparkles, Flame, Star } from 'lucide-react';
+import { Timer, ArrowLeft, CheckCircle2, XCircle, Zap, Trophy, Sparkles, Flame, Star, ThumbsUp, ThumbsDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -75,11 +75,12 @@ export default function TimedModePage() {
       const { data: exercisesData, error } = await supabase
         .from('exercises')
         .select('*')
-        .in('lesson_id', completedLessonIds);
+        .in('lesson_id', completedLessonIds)
+        .neq('type', 'flashcard'); // Exclude flashcards - they're not real exercises
 
       if (error) throw error;
       
-      // Shuffle and return ALL exercises for the selected language pair
+      // Shuffle and return ALL exercises for the selected language pair (excluding flashcards)
       return (exercisesData || []).sort(() => Math.random() - 0.5);
     },
     enabled: !!user,
@@ -529,63 +530,113 @@ export default function TimedModePage() {
         </motion.div>
       </motion.div>
 
-      {/* Answer Options */}
-      <div className="space-y-3">
-        <AnimatePresence mode="wait">
-          {shuffledAnswers.map((answer, idx) => {
+      {/* Answer Options - Special layout for True/False */}
+      {currentExercise.type === 'true_false' ? (
+        <div className="grid grid-cols-2 gap-4">
+          {['true', 'false'].map((answer) => {
             const isSelected = selectedAnswer === answer;
-            const isCorrectAnswer = answer === currentExercise.correct_answer;
+            const isCorrectAnswer = answer === currentExercise.correct_answer.toLowerCase();
+            const isVrai = answer === 'true';
             
-            let buttonClass = 'bg-white/10 backdrop-blur-sm border-white/30 text-white hover:bg-white/20 hover:border-white/50';
+            let bgClass = isVrai 
+              ? 'bg-gradient-to-br from-green-500 to-emerald-600 border-green-400'
+              : 'bg-gradient-to-br from-red-500 to-rose-600 border-red-400';
+            
             if (selectedAnswer !== null) {
               if (isCorrectAnswer) {
-                buttonClass = 'bg-gradient-to-r from-green-400 to-emerald-500 border-green-300 text-white shadow-lg shadow-green-500/30';
+                bgClass = 'bg-gradient-to-br from-green-400 to-emerald-500 border-green-300 ring-4 ring-green-400/50';
               } else if (isSelected) {
-                buttonClass = 'bg-gradient-to-r from-red-400 to-red-600 border-red-300 text-white shadow-lg shadow-red-500/30';
+                bgClass = 'bg-gradient-to-br from-gray-600 to-gray-700 border-gray-500 opacity-50';
+              } else {
+                bgClass += ' opacity-50';
               }
             }
 
             return (
               <motion.button
-                key={`${currentIndex}-${idx}`}
-                initial={{ opacity: 0, y: 30, scale: 0.9 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -30, scale: 0.9 }}
-                transition={{ delay: idx * 0.08, type: 'spring', damping: 15 }}
-                whileHover={{ scale: selectedAnswer === null ? 1.02 : 1, x: selectedAnswer === null ? 5 : 0 }}
-                whileTap={{ scale: 0.95 }}
+                key={answer}
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                whileHover={selectedAnswer === null ? { scale: 1.05 } : {}}
+                whileTap={selectedAnswer === null ? { scale: 0.95 } : {}}
                 onClick={() => handleAnswer(answer)}
                 disabled={selectedAnswer !== null}
-                className={`w-full p-5 rounded-2xl border-2 text-left font-semibold text-lg transition-all ${buttonClass}`}
+                className={`p-8 rounded-2xl border-2 text-center font-bold transition-all shadow-lg ${bgClass}`}
               >
-                <div className="flex items-center justify-between">
-                  <span>{formatAnswer(answer)}</span>
-                  <AnimatePresence>
-                    {selectedAnswer !== null && isCorrectAnswer && (
-                      <motion.div
-                        initial={{ scale: 0, rotate: -180 }}
-                        animate={{ scale: 1, rotate: 0 }}
-                        transition={{ type: 'spring', damping: 10 }}
-                      >
-                        <CheckCircle2 className="w-6 h-6" />
-                      </motion.div>
-                    )}
-                    {selectedAnswer !== null && isSelected && !isCorrectAnswer && (
-                      <motion.div
-                        initial={{ scale: 0 }}
-                        animate={{ scale: 1, rotate: [0, 10, -10, 0] }}
-                        transition={{ duration: 0.3 }}
-                      >
-                        <XCircle className="w-6 h-6" />
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
+                <motion.div
+                  animate={selectedAnswer !== null && isCorrectAnswer ? { scale: [1, 1.2, 1] } : {}}
+                  transition={{ duration: 0.3 }}
+                  className="flex flex-col items-center gap-3"
+                >
+                  {isVrai ? (
+                    <ThumbsUp className="w-12 h-12 text-white" />
+                  ) : (
+                    <ThumbsDown className="w-12 h-12 text-white" />
+                  )}
+                  <span className="text-2xl text-white">{isVrai ? 'Vrai' : 'Faux'}</span>
+                </motion.div>
               </motion.button>
             );
           })}
-        </AnimatePresence>
-      </div>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          <AnimatePresence mode="wait">
+            {shuffledAnswers.map((answer, idx) => {
+              const isSelected = selectedAnswer === answer;
+              const isCorrectAnswer = answer === currentExercise.correct_answer;
+              
+              let buttonClass = 'bg-white/10 backdrop-blur-sm border-white/30 text-white hover:bg-white/20 hover:border-white/50';
+              if (selectedAnswer !== null) {
+                if (isCorrectAnswer) {
+                  buttonClass = 'bg-gradient-to-r from-green-400 to-emerald-500 border-green-300 text-white shadow-lg shadow-green-500/30';
+                } else if (isSelected) {
+                  buttonClass = 'bg-gradient-to-r from-red-400 to-red-600 border-red-300 text-white shadow-lg shadow-red-500/30';
+                }
+              }
+
+              return (
+                <motion.button
+                  key={`${currentIndex}-${idx}`}
+                  initial={{ opacity: 0, y: 30, scale: 0.9 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -30, scale: 0.9 }}
+                  transition={{ delay: idx * 0.08, type: 'spring', damping: 15 }}
+                  whileHover={{ scale: selectedAnswer === null ? 1.02 : 1, x: selectedAnswer === null ? 5 : 0 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => handleAnswer(answer)}
+                  disabled={selectedAnswer !== null}
+                  className={`w-full p-5 rounded-2xl border-2 text-left font-semibold text-lg transition-all ${buttonClass}`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span>{formatAnswer(answer)}</span>
+                    <AnimatePresence>
+                      {selectedAnswer !== null && isCorrectAnswer && (
+                        <motion.div
+                          initial={{ scale: 0, rotate: -180 }}
+                          animate={{ scale: 1, rotate: 0 }}
+                          transition={{ type: 'spring', damping: 10 }}
+                        >
+                          <CheckCircle2 className="w-6 h-6" />
+                        </motion.div>
+                      )}
+                      {selectedAnswer !== null && isSelected && !isCorrectAnswer && (
+                        <motion.div
+                          initial={{ scale: 0 }}
+                          animate={{ scale: 1, rotate: [0, 10, -10, 0] }}
+                          transition={{ duration: 0.3 }}
+                        >
+                          <XCircle className="w-6 h-6" />
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                </motion.button>
+              );
+            })}
+          </AnimatePresence>
+        </div>
+      )}
     </motion.div>
   );
 }

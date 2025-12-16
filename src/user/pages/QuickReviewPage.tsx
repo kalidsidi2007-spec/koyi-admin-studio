@@ -96,7 +96,8 @@ export default function QuickReviewPage() {
       const { data, error } = await supabase
         .from('exercises')
         .select('*')
-        .in('lesson_id', completedLessons);
+        .in('lesson_id', completedLessons)
+        .neq('type', 'flashcard'); // Exclude flashcards
       
       if (error) throw error;
       return data || [];

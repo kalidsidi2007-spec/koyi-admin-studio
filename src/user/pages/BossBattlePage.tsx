@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Skull, Heart, Zap, CheckCircle2, XCircle, Trophy, Swords } from 'lucide-react';
+import { ArrowLeft, Skull, Heart, Zap, CheckCircle2, XCircle, Trophy, Swords, ThumbsUp, ThumbsDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -74,9 +74,10 @@ export default function BossBattlePage() {
       const { data: exercisesData } = await supabase
         .from('exercises')
         .select('*')
-        .in('lesson_id', completedLessonIds);
+        .in('lesson_id', completedLessonIds)
+        .neq('type', 'flashcard'); // Exclude flashcards - they're not real exercises
 
-      // Return ALL exercises for the selected language pair
+      // Return ALL exercises for the selected language pair (excluding flashcards)
       return (exercisesData || []).sort(() => Math.random() - 0.5);
     },
     enabled: !!user,
@@ -303,42 +304,101 @@ export default function BossBattlePage() {
         <p className="text-lg text-white text-center">{currentExercise.prompt}</p>
       </motion.div>
 
-      {/* Answers */}
-      <div className="space-y-3">
-        {allAnswers.map((answer, idx) => {
-          const isSelected = selectedAnswer === answer;
-          const isCorrectAnswer = answer === currentExercise.correct_answer;
-          
-          let bgClass = 'bg-gray-800 border-gray-700 text-white hover:border-red-500';
-          if (selectedAnswer !== null) {
-            if (isCorrectAnswer) bgClass = 'bg-green-600 border-green-500 text-white';
-            else if (isSelected) bgClass = 'bg-red-600 border-red-500 text-white';
-          }
+      {/* Answers - Special layout for True/False */}
+      {currentExercise.type === 'true_false' ? (
+        <div className="grid grid-cols-2 gap-4">
+          {['true', 'false'].map((answer) => {
+            const isSelected = selectedAnswer === answer;
+            const isCorrectAnswer = answer === currentExercise.correct_answer.toLowerCase();
+            const isVrai = answer === 'true';
+            
+            let bgClass = isVrai 
+              ? 'bg-gradient-to-br from-green-600 to-emerald-700 border-green-500 hover:from-green-500 hover:to-emerald-600'
+              : 'bg-gradient-to-br from-red-600 to-rose-700 border-red-500 hover:from-red-500 hover:to-rose-600';
+            
+            if (selectedAnswer !== null) {
+              if (isCorrectAnswer) {
+                bgClass = 'bg-gradient-to-br from-green-400 to-emerald-500 border-green-300 ring-4 ring-green-400/50';
+              } else if (isSelected) {
+                bgClass = 'bg-gradient-to-br from-gray-600 to-gray-700 border-gray-500 opacity-50';
+              } else {
+                bgClass += ' opacity-50';
+              }
+            }
 
-          return (
-            <motion.button
-              key={idx}
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: idx * 0.05 }}
-              whileTap={{ scale: 0.98 }}
-              onClick={() => handleAnswer(answer)}
-              disabled={selectedAnswer !== null}
-              className={`w-full p-4 rounded-xl border-2 text-left font-medium transition-all ${bgClass}`}
-            >
-              <div className="flex items-center justify-between">
-                <span>{formatAnswer(answer)}</span>
-                {selectedAnswer !== null && isCorrectAnswer && (
-                  <CheckCircle2 className="w-5 h-5" />
-                )}
-                {selectedAnswer !== null && isSelected && !isCorrectAnswer && (
-                  <XCircle className="w-5 h-5" />
-                )}
-              </div>
-            </motion.button>
-          );
-        })}
-      </div>
+            return (
+              <motion.button
+                key={answer}
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                whileHover={selectedAnswer === null ? { scale: 1.05 } : {}}
+                whileTap={selectedAnswer === null ? { scale: 0.95 } : {}}
+                onClick={() => handleAnswer(answer)}
+                disabled={selectedAnswer !== null}
+                className={`p-8 rounded-2xl border-2 text-center font-bold transition-all shadow-lg ${bgClass}`}
+              >
+                <motion.div
+                  animate={selectedAnswer !== null && isCorrectAnswer ? { scale: [1, 1.2, 1] } : {}}
+                  transition={{ duration: 0.3 }}
+                  className="flex flex-col items-center gap-3"
+                >
+                  {isVrai ? (
+                    <ThumbsUp className="w-12 h-12 text-white" />
+                  ) : (
+                    <ThumbsDown className="w-12 h-12 text-white" />
+                  )}
+                  <span className="text-2xl text-white">{isVrai ? 'Vrai' : 'Faux'}</span>
+                  {selectedAnswer !== null && isCorrectAnswer && (
+                    <motion.div
+                      initial={{ scale: 0 }}
+                      animate={{ scale: 1 }}
+                      className="absolute -top-2 -right-2"
+                    >
+                      <CheckCircle2 className="w-8 h-8 text-white drop-shadow-lg" />
+                    </motion.div>
+                  )}
+                </motion.div>
+              </motion.button>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {allAnswers.map((answer, idx) => {
+            const isSelected = selectedAnswer === answer;
+            const isCorrectAnswer = answer === currentExercise.correct_answer;
+            
+            let bgClass = 'bg-gray-800 border-gray-700 text-white hover:border-red-500';
+            if (selectedAnswer !== null) {
+              if (isCorrectAnswer) bgClass = 'bg-green-600 border-green-500 text-white';
+              else if (isSelected) bgClass = 'bg-red-600 border-red-500 text-white';
+            }
+
+            return (
+              <motion.button
+                key={idx}
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: idx * 0.05 }}
+                whileTap={{ scale: 0.98 }}
+                onClick={() => handleAnswer(answer)}
+                disabled={selectedAnswer !== null}
+                className={`w-full p-4 rounded-xl border-2 text-left font-medium transition-all ${bgClass}`}
+              >
+                <div className="flex items-center justify-between">
+                  <span>{formatAnswer(answer)}</span>
+                  {selectedAnswer !== null && isCorrectAnswer && (
+                    <CheckCircle2 className="w-5 h-5" />
+                  )}
+                  {selectedAnswer !== null && isSelected && !isCorrectAnswer && (
+                    <XCircle className="w-5 h-5" />
+                  )}
+                </div>
+              </motion.button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
