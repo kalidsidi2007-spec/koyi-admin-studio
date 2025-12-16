@@ -9,6 +9,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
 import { cn } from '@/lib/utils';
 import { useGame } from '@/contexts/GameContext';
+import { useGamificationSettings } from '@/admin/hooks/useGamificationSettings';
 
 interface Exercise {
   id: string;
@@ -24,6 +25,7 @@ export default function QuickReviewPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { addXP, loseLife, lives } = useGame();
+  const { data: gamificationSettings } = useGamificationSettings();
   
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
@@ -90,8 +92,11 @@ export default function QuickReviewPage() {
     const correct = answer === currentExercise.correct_answer;
     setIsCorrect(correct);
 
+    // Get XP from gamification settings
+    const xpPerCorrect = gamificationSettings?.xp.exerciseCorrect || 10;
+
     if (correct) {
-      setScore(prev => prev + 10);
+      setScore(prev => prev + xpPerCorrect);
     } else {
       loseLife();
     }
@@ -101,7 +106,10 @@ export default function QuickReviewPage() {
 
   const handleContinue = () => {
     if (currentIndex + 1 >= exercises.length) {
-      addXP(score);
+      // Add completion bonus from gamification settings
+      const completionBonus = gamificationSettings?.xp.quickReviewComplete || 15;
+      const totalXp = score + completionBonus;
+      addXP(totalXp);
       setCompleted(true);
     } else {
       setCurrentIndex(prev => prev + 1);

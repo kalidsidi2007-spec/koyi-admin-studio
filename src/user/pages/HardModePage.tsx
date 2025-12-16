@@ -9,6 +9,8 @@ import { useAuth } from '@/hooks/useAuth';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { useGamificationSettings } from '@/admin/hooks/useGamificationSettings';
+import { useGame } from '@/contexts/GameContext';
 
 interface ErrorExercise {
   id: string;
@@ -32,6 +34,8 @@ export default function HardModePage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const { data: gamificationSettings } = useGamificationSettings();
+  const { addXP } = useGame();
   
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
@@ -152,8 +156,11 @@ export default function HardModePage() {
     const correct = answer === currentExercise.exercise.correct_answer;
     setIsCorrect(correct);
 
+    // Get XP from gamification settings
+    const xpPerCorrect = gamificationSettings?.xp.errorCorrected || 8;
+    
     if (correct) {
-      setScore(prev => prev + 10);
+      setScore(prev => prev + xpPerCorrect);
     }
 
     // Update error in database
@@ -167,6 +174,10 @@ export default function HardModePage() {
 
   const handleContinue = () => {
     if (currentIndex + 1 >= exercises.length) {
+      // Add completion bonus XP
+      const completionBonus = gamificationSettings?.xp.hardModeComplete || 30;
+      const totalXp = score + completionBonus;
+      addXP(totalXp);
       setCompleted(true);
     } else {
       setCurrentIndex(prev => prev + 1);
