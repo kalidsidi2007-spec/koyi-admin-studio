@@ -75,18 +75,33 @@ export default function ExerciseEditor({ courseId, courseTitle, onBack }: Exerci
   const audioBlobRef = useRef<Blob | null>(null);
 
   const getSupportedMimeType = () => {
-    const types = [
+    // Prefer a format that is BOTH recordable and playable on the device (important for iOS)
+    const audioEl = document.createElement('audio');
+    const candidates = [
+      'audio/mp4',
       'audio/webm;codecs=opus',
       'audio/webm',
-      'audio/mp4',
       'audio/ogg;codecs=opus',
       'audio/ogg',
     ];
-    for (const type of types) {
+
+    const canPlay = (type: string) => {
+      const result = audioEl.canPlayType(type);
+      return result === 'probably' || result === 'maybe';
+    };
+
+    for (const type of candidates) {
+      if (MediaRecorder.isTypeSupported(type) && canPlay(type)) {
+        return type;
+      }
+    }
+
+    for (const type of candidates) {
       if (MediaRecorder.isTypeSupported(type)) {
         return type;
       }
     }
+
     return 'audio/webm';
   };
 
@@ -159,6 +174,14 @@ export default function ExerciseEditor({ courseId, courseTitle, onBack }: Exerci
 
   const stopRecording = () => {
     if (mediaRecorderRef.current && isRecording) {
+      try {
+        if (mediaRecorderRef.current.state === 'recording') {
+          mediaRecorderRef.current.requestData();
+        }
+      } catch (e) {
+        // ignore
+      }
+
       mediaRecorderRef.current.stop();
       setIsRecording(false);
       toast.info('Traitement de l\'audio...');
@@ -168,7 +191,11 @@ export default function ExerciseEditor({ courseId, courseTitle, onBack }: Exerci
   const uploadAudio = async (blob: Blob, mimeType: string) => {
     setIsUploading(true);
     try {
-      const extension = mimeType.includes('mp4') ? 'mp4' : 'webm';
+      const extension = mimeType.includes('mp4')
+        ? 'mp4'
+        : mimeType.includes('ogg')
+          ? 'ogg'
+          : 'webm';
       const fileName = `admin_audio_${Date.now()}.${extension}`;
       const { data, error } = await supabase.storage
         .from('audio-files')
@@ -214,6 +241,11 @@ export default function ExerciseEditor({ courseId, courseTitle, onBack }: Exerci
       return;
     }
 
+    if (exerciseForm.type === 'listen_write' && !exerciseForm.audio_url) {
+      toast.error('Ajoutez un audio (🎙️) pour ce type d\'exercice.');
+      return;
+    }
+
     await createExercise.mutateAsync({
       lesson_id: lessonId,
       type: exerciseForm.type,
@@ -246,6 +278,11 @@ export default function ExerciseEditor({ courseId, courseTitle, onBack }: Exerci
   const handleUpdateExercise = async (exerciseId: string, lessonId: string) => {
     if (!exerciseForm.prompt.trim() || !exerciseForm.correct_answer.trim()) {
       toast.error('Remplissez tous les champs obligatoires');
+      return;
+    }
+
+    if (exerciseForm.type === 'listen_write' && !exerciseForm.audio_url) {
+      toast.error('Ajoutez un audio (🎙️) pour ce type d\'exercice.');
       return;
     }
 

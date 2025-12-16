@@ -14,18 +14,34 @@ export function useAudioRecorder() {
   const { toast } = useToast();
 
   const getSupportedMimeType = () => {
-    const types = [
+    // Prefer a format that is BOTH recordable (MediaRecorder) AND playable (HTMLAudioElement)
+    const audioEl = document.createElement('audio');
+    const candidates = [
+      'audio/mp4',
       'audio/webm;codecs=opus',
       'audio/webm',
-      'audio/mp4',
       'audio/ogg;codecs=opus',
       'audio/ogg',
     ];
-    for (const type of types) {
+
+    const canPlay = (type: string) => {
+      const result = audioEl.canPlayType(type);
+      return result === 'probably' || result === 'maybe';
+    };
+
+    for (const type of candidates) {
+      if (MediaRecorder.isTypeSupported(type) && canPlay(type)) {
+        return type;
+      }
+    }
+
+    // Fallback: at least record something
+    for (const type of candidates) {
       if (MediaRecorder.isTypeSupported(type)) {
         return type;
       }
     }
+
     return 'audio/webm';
   };
 
@@ -113,9 +129,18 @@ export function useAudioRecorder() {
 
   const stopRecording = useCallback(() => {
     if (mediaRecorderRef.current && isRecording) {
+      try {
+        // Some browsers need requestData() to flush the last chunk
+        if (mediaRecorderRef.current.state === 'recording') {
+          mediaRecorderRef.current.requestData();
+        }
+      } catch (e) {
+        // ignore
+      }
+
       mediaRecorderRef.current.stop();
       setIsRecording(false);
-      
+
       toast({
         title: '✅ Enregistrement terminé',
         description: 'Vous pouvez écouter ou uploader l\'audio.',
@@ -136,7 +161,11 @@ export function useAudioRecorder() {
     setIsUploading(true);
     
     try {
-      const extension = audioBlob.type.includes('mp4') ? 'mp4' : 'webm';
+      const extension = audioBlob.type.includes('mp4')
+        ? 'mp4'
+        : audioBlob.type.includes('ogg')
+          ? 'ogg'
+          : 'webm';
       const finalFileName = fileName || `audio_${Date.now()}.${extension}`;
       
       const { data, error } = await supabase.storage
