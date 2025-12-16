@@ -633,13 +633,13 @@ export function LessonGame() {
                 <motion.div 
                   initial={{ scale: 0.9, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
-                  className="bg-gradient-to-br from-pink-500 to-rose-600 p-6 rounded-2xl shadow-lg"
+                  className="bg-gradient-to-br from-primary to-accent p-6 rounded-2xl shadow-lg"
                 >
                   <div className="flex flex-col items-center gap-4">
-                    <div className="w-20 h-20 bg-white/20 rounded-full flex items-center justify-center">
-                      <Volume2 className="w-10 h-10 text-white" />
+                    <div className="w-20 h-20 bg-background/20 rounded-full flex items-center justify-center">
+                      <Volume2 className="w-10 h-10 text-primary-foreground" />
                     </div>
-                    <p className="text-white/90 text-sm font-medium text-center">
+                    <p className="text-primary-foreground/90 text-sm font-medium text-center">
                       Écoutez et écrivez ce que vous entendez
                     </p>
                     
@@ -660,7 +660,7 @@ export function LessonGame() {
                                 audioRef.current.play();
                               }
                             }}
-                            className="flex items-center gap-2 bg-white text-rose-600 px-6 py-3 rounded-xl font-bold shadow-md hover:shadow-lg transition-all"
+                            className="flex items-center gap-2 bg-background text-primary px-6 py-3 rounded-xl font-bold shadow-md hover:shadow-lg transition-all"
                           >
                             <Volume2 className="w-5 h-5" />
                             Écouter
@@ -670,12 +670,12 @@ export function LessonGame() {
                         <audio 
                           src={exercise.audio_url} 
                           controls 
-                          className="w-full h-10 opacity-70"
+                          className="w-full h-10 opacity-80"
                         />
                       </div>
                     ) : (
-                      <div className="bg-white/20 px-4 py-2 rounded-lg">
-                        <p className="text-white text-sm">⚠️ Aucun audio disponible</p>
+                      <div className="bg-background/20 px-4 py-2 rounded-lg">
+                        <p className="text-primary-foreground text-sm">Aucun audio disponible</p>
                       </div>
                     )}
                   </div>
@@ -715,7 +715,7 @@ export function LessonGame() {
                   className={cn(
                     'w-full py-4 rounded-xl font-bold text-lg transition-all',
                     listenWriteInput.trim() 
-                      ? 'bg-gradient-to-r from-pink-500 to-rose-600 text-white shadow-lg hover:shadow-xl' 
+                      ? 'bg-gradient-to-r from-primary to-accent text-primary-foreground shadow-lg hover:shadow-xl' 
                       : 'bg-muted text-muted-foreground cursor-not-allowed'
                   )}
                 >
