@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, useParams } from 'react-router-dom';
-import { X, Volume2, Loader2, AlertTriangle, Zap, RefreshCw, AlertCircle } from 'lucide-react';
+import { X, Volume2, Loader2, AlertTriangle, Zap, RefreshCw, AlertCircle, ThumbsUp, ThumbsDown, Check } from 'lucide-react';
 import { useGame } from '@/contexts/GameContext';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -536,33 +536,48 @@ export function LessonGame() {
               </div>
             )}
 
-            {/* True/False Options */}
+            {/* True/False Options - Enhanced UI */}
             {(exercise.type === 'true_false' || exercise.type === 'Vrai ou Faux') && (
-              <div className="space-y-4">
-                <div className="bg-card border-2 border-border rounded-2xl p-6 text-center">
-                  <p className="text-lg text-foreground">{exercise.prompt}</p>
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  {['VRAI', 'FAUX'].map((option) => (
+              <div className="grid grid-cols-2 gap-4">
+                {[
+                  { key: 'VRAI', icon: ThumbsUp, gradient: 'from-green-500 to-emerald-600', hoverGradient: 'hover:from-green-400 hover:to-emerald-500' },
+                  { key: 'FAUX', icon: ThumbsDown, gradient: 'from-red-500 to-rose-600', hoverGradient: 'hover:from-red-400 hover:to-rose-500' }
+                ].map(({ key, icon: Icon, gradient, hoverGradient }) => {
+                  const isSelected = selectedAnswer === key;
+                  const isCorrectOption = normalizeTrueFalseAnswer(key) === normalizeTrueFalseAnswer(exercise.correct_answer);
+                  
+                  return (
                     <motion.button
-                      key={option}
-                      onClick={() => handleAnswer(option)}
+                      key={key}
+                      onClick={() => handleAnswer(key)}
                       disabled={showFeedback}
-                      whileTap={{ scale: 0.95 }}
+                      whileHover={!showFeedback ? { scale: 1.05 } : {}}
+                      whileTap={!showFeedback ? { scale: 0.95 } : {}}
                       className={cn(
-                        'p-6 rounded-2xl border-2 text-xl font-bold transition-all',
-                        option === 'VRAI' && 'hover:bg-green-500/10 hover:border-green-500',
-                        option === 'FAUX' && 'hover:bg-red-500/10 hover:border-red-500',
-                        selectedAnswer === option && isCorrect && 'bg-primary border-primary text-primary-foreground',
-                        selectedAnswer === option && !isCorrect && 'bg-destructive border-destructive text-destructive-foreground animate-shake',
-                        showFeedback && option === exercise.correct_answer && selectedAnswer !== option && 'border-primary bg-primary/10',
-                        !showFeedback && 'bg-card border-border'
+                        'p-6 rounded-2xl border-2 text-xl font-bold transition-all shadow-lg relative overflow-hidden',
+                        !showFeedback && `bg-gradient-to-br ${gradient} border-transparent text-white ${hoverGradient}`,
+                        isSelected && isCorrect && 'ring-4 ring-green-400/50 bg-gradient-to-br from-green-400 to-emerald-500 border-green-300',
+                        isSelected && !isCorrect && 'opacity-50 bg-gradient-to-br from-gray-500 to-gray-600',
+                        showFeedback && isCorrectOption && !isSelected && 'ring-4 ring-green-400/50 bg-gradient-to-br from-green-400 to-emerald-500',
+                        showFeedback && !isCorrectOption && !isSelected && 'opacity-40'
                       )}
                     >
-                      {option === 'VRAI' ? '✓ VRAI' : '✗ FAUX'}
+                      <div className="flex flex-col items-center gap-2">
+                        <Icon className="w-10 h-10 text-white" />
+                        <span className="text-white">{key}</span>
+                      </div>
+                      {showFeedback && isCorrectOption && (
+                        <motion.div
+                          initial={{ scale: 0 }}
+                          animate={{ scale: 1 }}
+                          className="absolute -top-1 -right-1 bg-white rounded-full p-1 shadow-lg"
+                        >
+                          <Check className="w-5 h-5 text-green-500" />
+                        </motion.div>
+                      )}
                     </motion.button>
-                  ))}
-                </div>
+                  );
+                })}
               </div>
             )}
           </motion.div>
