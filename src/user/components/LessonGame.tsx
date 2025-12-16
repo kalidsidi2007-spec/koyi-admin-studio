@@ -14,6 +14,7 @@ import { useGamificationSettings } from '@/admin/hooks/useGamificationSettings';
 import { getXPBoostBonus } from '@/user/pages/ShopPage';
 import { getRandomErrorPhrase, formatTrueFalseAnswer } from '@/user/utils/encouragementPhrases';
 import { useSoundEffects } from '@/user/hooks/useSoundEffects';
+import { MotivationToast } from './MotivationToast';
 
 interface Exercise {
   id: string;
@@ -56,6 +57,7 @@ export function LessonGame() {
   const [reviewExercises, setReviewExercises] = useState<Exercise[]>([]); // Current round of exercises to review
   const [isReviewMode, setIsReviewMode] = useState(false);
   const [currentErrorPhrase, setCurrentErrorPhrase] = useState('');
+  const [showMotivationToast, setShowMotivationToast] = useState(false);
   
   // Combo system state
   const [comboCount, setComboCount] = useState(0);
@@ -203,8 +205,10 @@ export function LessonGame() {
       // Reset combo on wrong answer
       setComboCount(0);
       
-      // Set encouraging phrase
-      setCurrentErrorPhrase(getRandomErrorPhrase());
+      // Set encouraging phrase and show toast
+      const phrase = getRandomErrorPhrase();
+      setCurrentErrorPhrase(phrase);
+      setShowMotivationToast(true);
       
       // Add this exercise to failed exercises to repeat later
       setFailedExercises(prev => [...prev, exercise]);
@@ -232,6 +236,9 @@ export function LessonGame() {
   };
 
   const handleContinue = () => {
+    // Hide motivation toast when continuing
+    setShowMotivationToast(false);
+    
     const exerciseList = isReviewMode ? reviewExercises : (exercises || []);
     
     if (currentIndex + 1 >= exerciseList.length) {
@@ -386,6 +393,13 @@ export function LessonGame() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Motivation Toast */}
+      <MotivationToast 
+        message={currentErrorPhrase}
+        isVisible={showMotivationToast && !isCorrect}
+        type="error"
+      />
 
       {/* Header */}
       <header className="flex items-center gap-4 p-4 border-b">
@@ -578,22 +592,13 @@ export function LessonGame() {
                     {isCorrect ? 'Excellent !' : 'Continue !'}
                   </h3>
                   {!isCorrect && (
-                    <div className="space-y-1">
-                      <p className="text-muted-foreground">
-                        La bonne réponse était : <strong>
-                          {isTrueFalseExercise(exercise.type) 
-                            ? formatTrueFalseAnswer(exercise.correct_answer)
-                            : exercise.correct_answer}
-                        </strong>
-                      </p>
-                      <motion.p 
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        className="text-sm text-orange-600 font-medium"
-                      >
-                        {currentErrorPhrase}
-                      </motion.p>
-                    </div>
+                    <p className="text-muted-foreground">
+                      La bonne réponse était : <strong>
+                        {isTrueFalseExercise(exercise.type) 
+                          ? formatTrueFalseAnswer(exercise.correct_answer)
+                          : exercise.correct_answer}
+                      </strong>
+                    </p>
                   )}
                 </div>
               </div>
