@@ -238,7 +238,9 @@ export function LessonGame() {
             {/* Prompt */}
             <div className="text-center mb-8">
               <p className="text-sm text-muted-foreground mb-2">
-                {exercise.type === 'flashcard' ? 'Retournez la carte' : 'Choisissez la bonne réponse'}
+                {exercise.type === 'flashcard' ? 'Retournez la carte' : 
+                 (exercise.type === 'true_false' || exercise.type === 'Vrai ou Faux') ? 'Vrai ou Faux ?' : 
+                 'Choisissez la bonne réponse'}
               </p>
               <h2 className="text-2xl font-bold text-foreground">{exercise.prompt}</h2>
               
@@ -283,8 +285,8 @@ export function LessonGame() {
               </motion.div>
             )}
 
-            {/* MCQ Options */}
-            {(exercise.type === 'multiple_choice' || exercise.type === 'mcq') && (
+            {/* MCQ Options - Support multiple_choice, mcq, and QCM types */}
+            {(exercise.type === 'multiple_choice' || exercise.type === 'mcq' || exercise.type === 'QCM') && (
               <div className="grid grid-cols-2 gap-3">
                 {options.map((option, idx) => (
                   <motion.button
@@ -303,6 +305,36 @@ export function LessonGame() {
                     {option}
                   </motion.button>
                 ))}
+              </div>
+            )}
+
+            {/* True/False Options */}
+            {(exercise.type === 'true_false' || exercise.type === 'Vrai ou Faux') && (
+              <div className="space-y-4">
+                <div className="bg-card border-2 border-border rounded-2xl p-6 text-center">
+                  <p className="text-lg text-foreground">{exercise.prompt}</p>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  {['VRAI', 'FAUX'].map((option) => (
+                    <motion.button
+                      key={option}
+                      onClick={() => handleAnswer(option)}
+                      disabled={showFeedback}
+                      whileTap={{ scale: 0.95 }}
+                      className={cn(
+                        'p-6 rounded-2xl border-2 text-xl font-bold transition-all',
+                        option === 'VRAI' && 'hover:bg-green-500/10 hover:border-green-500',
+                        option === 'FAUX' && 'hover:bg-red-500/10 hover:border-red-500',
+                        selectedAnswer === option && isCorrect && 'bg-primary border-primary text-primary-foreground',
+                        selectedAnswer === option && !isCorrect && 'bg-destructive border-destructive text-destructive-foreground animate-shake',
+                        showFeedback && option === exercise.correct_answer && selectedAnswer !== option && 'border-primary bg-primary/10',
+                        !showFeedback && 'bg-card border-border'
+                      )}
+                    >
+                      {option === 'VRAI' ? '✓ VRAI' : '✗ FAUX'}
+                    </motion.button>
+                  ))}
+                </div>
               </div>
             )}
           </motion.div>
