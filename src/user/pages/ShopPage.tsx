@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Gem, Heart, Sparkles, Zap, Clock, Gift, Star, Trophy, Target, Flame, BookOpen, Users, Swords, Lock, Check, Palette } from 'lucide-react';
+import { Gem, Heart, Sparkles, Zap, Clock, Gift, Star, Trophy, Target, Flame, BookOpen, Swords, Lock, Check, Palette, ArrowLeft } from 'lucide-react';
 import { useGame } from '@/contexts/GameContext';
+import { useNavigate } from 'react-router-dom';
 import { GameHeader } from '@/user/components/GameHeader';
 import { BottomTabBar } from '@/user/components/BottomTabBar';
 import { Button } from '@/components/ui/button';
@@ -99,6 +100,7 @@ const GEM_EARNING_METHODS = [
 
 export default function ShopPage() {
   const { gems, spendGems, refillLives, lives, maxLives } = useGame();
+  const navigate = useNavigate();
   const [xpBoostActive, setXpBoostActive] = useState(false);
   const [boostTimeRemaining, setBoostTimeRemaining] = useState<string | null>(null);
   const [purchasedAvatars, setPurchasedAvatars] = useState<string[]>([]);
@@ -177,6 +179,19 @@ export default function ShopPage() {
       <GameHeader />
       
       <div className="pt-20 px-4 pb-28 overflow-y-auto" style={{ minHeight: 'calc(100vh - 70px)' }}>
+        {/* Back Button */}
+        <motion.button
+          initial={{ opacity: 0, x: -20 }}
+          animate={{ opacity: 1, x: 0 }}
+          whileHover={{ scale: 1.05 }}
+          whileTap={{ scale: 0.95 }}
+          onClick={() => navigate(-1)}
+          className="flex items-center gap-2 mb-4 text-muted-foreground hover:text-foreground transition-colors"
+        >
+          <ArrowLeft className="w-5 h-5" />
+          <span className="font-medium">Retour</span>
+        </motion.button>
+
         {/* Title */}
         <motion.div
           initial={{ opacity: 0, y: -20 }}
