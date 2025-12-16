@@ -349,6 +349,94 @@ export default function GamificationEngine() {
           </Card>
 
 
+          {/* Système de Combo */}
+          <Card className="shadow-soft border-2 border-accent/20">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Flame className="w-5 h-5 text-accent" />
+                Système de Combo
+              </CardTitle>
+              <CardDescription>
+                Bonus XP additifs pour les réponses consécutives correctes
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {/* Liste des niveaux de combo */}
+              <div className="space-y-3">
+                {localSettings.xp.comboLevels.map((level, index) => (
+                  <div 
+                    key={index} 
+                    className="flex items-center gap-3 p-3 rounded-xl bg-gradient-to-r from-accent/10 to-primary/10 border border-border"
+                  >
+                    <div className="flex-1 grid grid-cols-3 gap-3">
+                      <div className="space-y-1">
+                        <Label className="text-xs text-muted-foreground">Seuil (réponses)</Label>
+                        <Input
+                          type="number"
+                          value={level.threshold}
+                          onChange={(e) => updateComboLevel(index, 'threshold', parseInt(e.target.value) || 0)}
+                          className="text-center font-bold"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs text-muted-foreground">Bonus XP (+)</Label>
+                        <Input
+                          type="number"
+                          value={level.bonusXp}
+                          onChange={(e) => updateComboLevel(index, 'bonusXp', parseInt(e.target.value) || 0)}
+                          className="text-center font-bold"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs text-muted-foreground">Label affiché</Label>
+                        <Input
+                          value={level.label}
+                          onChange={(e) => updateComboLevel(index, 'label', e.target.value)}
+                          className="text-center font-bold"
+                        />
+                      </div>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => removeComboLevel(index)}
+                      className="text-destructive hover:bg-destructive/10"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+
+              {/* Bouton ajouter */}
+              <Button
+                variant="outline"
+                onClick={addComboLevel}
+                className="w-full gap-2 border-dashed"
+              >
+                <Plus className="w-4 h-4" />
+                Ajouter un niveau de combo
+              </Button>
+
+              {/* Aperçu visuel */}
+              <div className="mt-4 p-4 bg-gradient-to-br from-accent/10 to-primary/10 rounded-2xl">
+                <p className="text-sm text-muted-foreground mb-3">Aperçu des combos</p>
+                <div className="flex flex-wrap gap-2">
+                  {localSettings.xp.comboLevels
+                    .sort((a, b) => a.threshold - b.threshold)
+                    .map((level, i) => (
+                    <Badge 
+                      key={i} 
+                      className="py-2 px-4 text-sm bg-gradient-to-r from-accent to-primary text-white"
+                    >
+                      {level.threshold}x → +{level.bonusXp} XP "{level.label}"
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
           {/* XP Dojo */}
           <Card className="shadow-soft">
             <CardHeader>

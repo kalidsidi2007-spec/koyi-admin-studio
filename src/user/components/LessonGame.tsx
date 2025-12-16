@@ -10,6 +10,7 @@ import { useUserExercises, useUserLessons } from '@/hooks/useUserCourses';
 import { useCompleteLesson, useSaveExerciseError } from '@/hooks/useLessonProgress';
 import { useStreak } from '@/hooks/useStreak';
 import { ComboAnimation, ComboIndicator } from './ComboAnimation';
+import { useGamificationSettings } from '@/admin/hooks/useGamificationSettings';
 
 interface Exercise {
   id: string;
@@ -27,6 +28,9 @@ export function LessonGame() {
   const { updateStreakOnLessonComplete } = useStreak();
   const completeLessonMutation = useCompleteLesson();
   const saveErrorMutation = useSaveExerciseError();
+  
+  // Load gamification settings from admin
+  const { data: gamificationSettings } = useGamificationSettings();
 
   const { data: exercises, isLoading } = useUserExercises(lessonId || '');
   const { data: lessons } = useUserLessons();
@@ -64,41 +68,60 @@ export function LessonGame() {
     return options.sort(() => Math.random() - 0.5);
   };
 
-  // XP calculation based on exercise type (default values, could be fetched from gamification settings)
+  // XP calculation based on exercise type from gamification settings
   const getXpForExercise = (exerciseType: string): number => {
-    const xpByType: Record<string, number> = {
-      flashcard: 5,
-      true_false: 8,
-      'Vrai ou Faux': 8,
-      multiple_choice: 10,
-      mcq: 10,
-      QCM: 10,
-      fill_blank: 12,
-      listen_write: 15,
-      sentence_reconstruction: 15,
-      matching_pairs: 12,
+    if (!gamificationSettings) return 10; // Default fallback
+    
+    const typeMap: Record<string, keyof typeof gamificationSettings.xp.byExerciseType> = {
+      flashcard: 'flashcard',
+      true_false: 'true_false',
+      'Vrai ou Faux': 'true_false',
+      multiple_choice: 'multiple_choice',
+      mcq: 'multiple_choice',
+      QCM: 'multiple_choice',
+      fill_blank: 'fill_blank',
+      'Texte à trous': 'fill_blank',
+      listen_write: 'listen_write',
+      'Écouter & Écrire': 'listen_write',
+      sentence_reconstruction: 'sentence_reconstruction',
+      'Reconstruction de phrase': 'sentence_reconstruction',
+      matching_pairs: 'matching_pairs',
+      'Paires correspondantes': 'matching_pairs',
     };
-    return xpByType[exerciseType] || 10;
+    
+    const mappedType = typeMap[exerciseType];
+    if (mappedType && gamificationSettings.xp.byExerciseType[mappedType]) {
+      return gamificationSettings.xp.byExerciseType[mappedType];
+    }
+    
+    return gamificationSettings.xp.exerciseCorrect || 10;
   };
 
-  // Calculate combo bonus (additive, not multiplicative)
-  // Default combo levels - could be loaded from gamification settings
-  const comboLevels = [
-    { threshold: 3, bonusXp: 5, label: 'COMBO!' },
-    { threshold: 5, bonusXp: 10, label: 'SUPER!' },
-    { threshold: 7, bonusXp: 15, label: 'INCROYABLE!' },
-    { threshold: 10, bonusXp: 25, label: 'LÉGENDAIRE!' },
-  ];
-  
+  // Calculate combo bonus (additive) from gamification settings
   const getComboBonus = (combo: number): number => {
+    if (!gamificationSettings || !gamificationSettings.xp.comboLevels) return 0;
+    
     // Find the highest threshold that's been reached
     let bonus = 0;
-    for (const level of comboLevels) {
+    for (const level of gamificationSettings.xp.comboLevels) {
       if (combo >= level.threshold) {
         bonus = level.bonusXp; // Use the bonus from this level
       }
     }
     return bonus;
+  };
+
+  // Get combo label from settings
+  const getComboLabel = (combo: number): string | null => {
+    if (!gamificationSettings || !gamificationSettings.xp.comboLevels) return null;
+    
+    let label: string | null = null;
+    for (const level of gamificationSettings.xp.comboLevels) {
+      if (combo >= level.threshold) {
+        label = level.label;
+      }
+    }
+    return label;
   };
 
   const handleAnswer = (answer: string) => {
