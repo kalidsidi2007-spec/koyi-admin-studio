@@ -1167,10 +1167,16 @@ const addLesson = () => {
                       onCorrectAnswerChange={(value) => updateLesson(lesson.id, 'correct_answer', value)}
                       sourceLanguage={getLanguage(sourceLanguage)?.name}
                       targetLanguage={getLanguage(targetLanguage)?.name}
+                      // Audio props for listen_write
+                      audioUrl={lesson.audio_url}
+                      isRecording={isRecording === lesson.id}
+                      onStartRecording={() => startRecording(lesson.id)}
+                      onStopRecording={stopRecording}
+                      onRemoveAudio={() => removeAudio(lesson.id)}
                     />
 
-                    {/* Audio */}
-                    {lesson.audio_url && (
+                    {/* Audio for non-listen_write types */}
+                    {lesson.exercise_type !== 'listen_write' && lesson.audio_url && (
                       <div className="flex items-center gap-2 mt-3 p-3 bg-muted rounded-xl">
                         <audio src={lesson.audio_url} controls className="flex-1 h-8" />
                         <motion.button

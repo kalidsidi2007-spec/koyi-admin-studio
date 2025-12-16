@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { 
   Layers, ListChecks, Shuffle, Headphones, ArrowLeftRight, 
-  Type, ToggleLeft, Check, X, HelpCircle
+  Type, ToggleLeft, Check, X, HelpCircle, Mic, MicOff, RefreshCw, Play, Square
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -25,6 +25,12 @@ interface ExerciseInputProps {
   onBlankWordChange?: (value: string) => void;
   sourceLanguage?: string;
   targetLanguage?: string;
+  // Audio props for listen_write type
+  audioUrl?: string;
+  isRecording?: boolean;
+  onStartRecording?: () => void;
+  onStopRecording?: () => void;
+  onRemoveAudio?: () => void;
 }
 
 const EXERCISE_CONFIG = {
@@ -101,7 +107,12 @@ export default function ExerciseTypeInput({
   onSentenceChange,
   onBlankWordChange,
   sourceLanguage = 'Français',
-  targetLanguage = 'Haoussa'
+  targetLanguage = 'Haoussa',
+  audioUrl,
+  isRecording = false,
+  onStartRecording,
+  onStopRecording,
+  onRemoveAudio
 }: ExerciseInputProps) {
   const config = EXERCISE_CONFIG[exerciseType as keyof typeof EXERCISE_CONFIG] || EXERCISE_CONFIG.flashcard;
   const Icon = config.icon;
@@ -290,7 +301,84 @@ export default function ExerciseTypeInput({
 
   const renderListenWriteInput = () => (
     <div className="space-y-4">
-      <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="space-y-2">
+      {/* Audio Recording Section - Highlighted */}
+      <motion.div 
+        initial={{ opacity: 0, y: -10 }} 
+        animate={{ opacity: 1, y: 0 }}
+        className="p-4 rounded-xl bg-gradient-to-br from-pink-500/20 to-rose-500/20 border-2 border-pink-500/40"
+      >
+        <Label className="text-sm font-bold flex items-center gap-2 mb-3 text-pink-600">
+          <Mic className="w-5 h-5" />
+          🎙️ Enregistrement Audio (Obligatoire)
+        </Label>
+        
+        {audioUrl ? (
+          <div className="space-y-3">
+            <div className="flex items-center gap-2 p-3 bg-background/80 rounded-xl">
+              <Play className="w-4 h-4 text-pink-500" />
+              <audio src={audioUrl} controls className="flex-1 h-8" />
+            </div>
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={onRemoveAudio}
+                className="flex-1 border-red-500/30 text-red-500 hover:bg-red-500/10"
+              >
+                <X className="w-4 h-4 mr-2" />
+                Supprimer
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={onStartRecording}
+                className="flex-1 border-pink-500/30 text-pink-500 hover:bg-pink-500/10"
+              >
+                <RefreshCw className="w-4 h-4 mr-2" />
+                Remplacer
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div className="text-center py-4">
+            {isRecording ? (
+              <motion.div
+                initial={{ scale: 0.9 }}
+                animate={{ scale: [1, 1.1, 1] }}
+                transition={{ repeat: Infinity, duration: 1 }}
+              >
+                <Button
+                  type="button"
+                  onClick={onStopRecording}
+                  className="bg-red-500 hover:bg-red-600 text-white px-6 py-3 rounded-full"
+                >
+                  <Square className="w-5 h-5 mr-2 fill-current" />
+                  Arrêter l'enregistrement
+                </Button>
+                <p className="text-xs text-red-500 mt-2 animate-pulse">🔴 Enregistrement en cours...</p>
+              </motion.div>
+            ) : (
+              <div className="space-y-3">
+                <Button
+                  type="button"
+                  onClick={onStartRecording}
+                  className="bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 text-white px-6 py-3 rounded-full"
+                >
+                  <Mic className="w-5 h-5 mr-2" />
+                  Enregistrer l'audio
+                </Button>
+                <p className="text-xs text-muted-foreground">
+                  Cliquez pour enregistrer le mot/phrase à écouter
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+      </motion.div>
+
+      <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="space-y-2">
         <Label className="text-sm font-medium flex items-center gap-2">
           <Headphones className="w-4 h-4 text-pink-500" />
           Texte à écouter (sera lu en audio)
@@ -301,10 +389,9 @@ export default function ExerciseTypeInput({
           placeholder="Le texte que l'apprenant entendra"
           className="bg-pink-500/5 border-pink-500/20 focus:border-pink-500"
         />
-        <p className="text-xs text-muted-foreground">N'oubliez pas d'enregistrer l'audio!</p>
       </motion.div>
 
-      <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="space-y-2">
+      <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="space-y-2">
         <Label className="text-sm font-medium">Réponse attendue</Label>
         <Input
           value={targetText}
@@ -318,16 +405,30 @@ export default function ExerciseTypeInput({
       <motion.div 
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="mt-4 p-4 rounded-xl bg-gradient-to-br from-pink-500/20 to-rose-500/20 border border-pink-500/30"
+        className="mt-4 p-4 rounded-xl bg-gradient-to-br from-pink-500/10 to-rose-500/10 border border-pink-500/20"
       >
-        <p className="text-xs text-muted-foreground mb-3">Aperçu</p>
+        <p className="text-xs text-muted-foreground mb-3">Aperçu de l'exercice</p>
         <div className="text-center py-4">
-          <div className="w-16 h-16 mx-auto bg-pink-500/20 rounded-full flex items-center justify-center mb-3">
-            <Headphones className="w-8 h-8 text-pink-500" />
+          <div className={cn(
+            "w-16 h-16 mx-auto rounded-full flex items-center justify-center mb-3",
+            audioUrl ? "bg-green-500/20" : "bg-pink-500/20"
+          )}>
+            {audioUrl ? (
+              <Check className="w-8 h-8 text-green-500" />
+            ) : (
+              <Headphones className="w-8 h-8 text-pink-500" />
+            )}
           </div>
-          <p className="text-sm text-muted-foreground">🔊 Audio sera joué ici</p>
+          <p className="text-sm text-muted-foreground">
+            {audioUrl ? "✅ Audio enregistré" : "⚠️ Audio non enregistré"}
+          </p>
+          {sourceText && (
+            <p className="text-xs text-muted-foreground mt-2">
+              Texte: "{sourceText}"
+            </p>
+          )}
           <div className="mt-4 p-3 bg-muted rounded-lg">
-            <p className="text-sm text-muted-foreground">Écrivez: _____________</p>
+            <p className="text-sm text-muted-foreground">Réponse: {targetText || '_____________'}</p>
           </div>
         </div>
       </motion.div>
