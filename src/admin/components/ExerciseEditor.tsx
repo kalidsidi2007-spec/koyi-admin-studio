@@ -112,13 +112,9 @@ export default function ExerciseEditor({ courseId, courseTitle, onBack }: Exerci
         return;
       }
 
-      const stream = await navigator.mediaDevices.getUserMedia({ 
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
-        } 
-      });
+      // Use default audio constraints for maximum compatibility (some devices record silence with aggressive processing)
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream.getAudioTracks().forEach(t => (t.enabled = true));
       
       streamRef.current = stream;
       const mimeType = getSupportedMimeType();
@@ -218,6 +214,10 @@ export default function ExerciseEditor({ courseId, courseTitle, onBack }: Exerci
   };
 
   const removeAudio = () => {
+    if (localAudioUrl) {
+      URL.revokeObjectURL(localAudioUrl);
+      setLocalAudioUrl(null);
+    }
     setExerciseForm(prev => ({ ...prev, audio_url: null }));
     toast.info('Audio supprimé');
   };
@@ -453,6 +453,7 @@ export default function ExerciseEditor({ courseId, courseTitle, onBack }: Exerci
                 isUpdatingExercise={updateExercise.isPending}
                 isRecording={isRecording}
                 isUploading={isUploading}
+                localAudioUrl={localAudioUrl}
                 onStartRecording={startRecording}
                 onStopRecording={stopRecording}
                 onRemoveAudio={removeAudio}
@@ -488,6 +489,7 @@ interface LessonCardProps {
   // Audio props
   isRecording: boolean;
   isUploading: boolean;
+  localAudioUrl: string | null;
   onStartRecording: () => void;
   onStopRecording: () => void;
   onRemoveAudio: () => void;
@@ -515,6 +517,7 @@ function LessonCard({
   isUpdatingExercise,
   isRecording,
   isUploading,
+  localAudioUrl,
   onStartRecording,
   onStopRecording,
   onRemoveAudio,
@@ -653,16 +656,16 @@ function LessonCard({
                             <div className="space-y-3">
                               <div className="flex items-center gap-2 p-3 bg-background/80 rounded-xl">
                                 <Play className="w-4 h-4 text-pink-500" />
-                                <audio src={exerciseForm.audio_url} controls className="flex-1 h-8" />
+                                <audio src={localAudioUrl || exerciseForm.audio_url || ''} controls className="flex-1 h-8" />
                               </div>
                               <div className="flex gap-2">
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={onRemoveAudio}
-                                  className="flex-1 border-red-500/30 text-red-500 hover:bg-red-500/10"
-                                >
+                                   <Button
+                                     type="button"
+                                     variant="outline"
+                                     size="sm"
+                                     onClick={onRemoveAudio}
+                                     className="flex-1 border-red-500/30 text-red-500 hover:bg-red-500/10"
+                                   >
                                   <X className="w-4 h-4 mr-2" />
                                   Supprimer
                                 </Button>
@@ -901,7 +904,7 @@ function LessonCard({
                         <div className="space-y-3">
                           <div className="flex items-center gap-2 p-3 bg-background/80 rounded-xl">
                             <Play className="w-4 h-4 text-pink-500" />
-                            <audio src={exerciseForm.audio_url} controls className="flex-1 h-8" />
+                            <audio src={localAudioUrl || exerciseForm.audio_url || ''} controls className="flex-1 h-8" />
                           </div>
                           <div className="flex gap-2">
                             <Button

@@ -56,13 +56,9 @@ export function useAudioRecorder() {
         return;
       }
 
-      const stream = await navigator.mediaDevices.getUserMedia({ 
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
-        } 
-      });
+      // Use default audio constraints for maximum compatibility (some devices record silence with aggressive processing)
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream.getAudioTracks().forEach(t => (t.enabled = true));
       
       streamRef.current = stream;
       const mimeType = getSupportedMimeType();
