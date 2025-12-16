@@ -11,6 +11,27 @@ export interface GamificationSettings {
     perfectLesson: number;
     exerciseCorrect: number;
     challengeWin: number;
+    // XP par type d'exercice
+    byExerciseType: {
+      flashcard: number;
+      true_false: number;
+      multiple_choice: number;
+      fill_blank: number;
+      listen_write: number;
+      sentence_reconstruction: number;
+      matching_pairs: number;
+    };
+    // Système de combo
+    combo: {
+      threshold: number; // Nombre de bonnes réponses pour un combo
+      bonusXp: number; // XP bonus par combo
+      maxMultiplier: number; // Multiplicateur max (ex: x3)
+    };
+    // Dojo
+    errorCorrected: number;
+    errorMastered: number;
+    hardModeComplete: number;
+    quickReviewComplete: number;
   };
   gems: {
     lessonComplete: number;
@@ -42,6 +63,24 @@ const DEFAULT_SETTINGS: GamificationSettings = {
     perfectLesson: 25,
     exerciseCorrect: 10,
     challengeWin: 100,
+    byExerciseType: {
+      flashcard: 5,
+      true_false: 8,
+      multiple_choice: 10,
+      fill_blank: 12,
+      listen_write: 15,
+      sentence_reconstruction: 15,
+      matching_pairs: 12,
+    },
+    combo: {
+      threshold: 3,
+      bonusXp: 5,
+      maxMultiplier: 3,
+    },
+    errorCorrected: 8,
+    errorMastered: 20,
+    hardModeComplete: 30,
+    quickReviewComplete: 15,
   },
   gems: {
     lessonComplete: 5,
@@ -87,7 +126,12 @@ export function useGamificationSettings() {
       // Merge with defaults to ensure all fields exist
       const storedSettings = data.value as unknown as GamificationSettings;
       return {
-        xp: { ...DEFAULT_SETTINGS.xp, ...storedSettings?.xp },
+        xp: { 
+          ...DEFAULT_SETTINGS.xp, 
+          ...storedSettings?.xp,
+          byExerciseType: { ...DEFAULT_SETTINGS.xp.byExerciseType, ...storedSettings?.xp?.byExerciseType },
+          combo: { ...DEFAULT_SETTINGS.xp.combo, ...storedSettings?.xp?.combo },
+        },
         gems: { ...DEFAULT_SETTINGS.gems, ...storedSettings?.gems },
         lives: { ...DEFAULT_SETTINGS.lives, ...storedSettings?.lives },
         leagues: { ...DEFAULT_SETTINGS.leagues, ...storedSettings?.leagues },

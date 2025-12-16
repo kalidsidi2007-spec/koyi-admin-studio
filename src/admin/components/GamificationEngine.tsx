@@ -53,11 +53,35 @@ export default function GamificationEngine() {
     }
   }, [settings, localSettings]);
 
-  const updateXp = (key: keyof GamificationSettings['xp'], value: number) => {
+  const updateXp = (key: keyof Omit<GamificationSettings['xp'], 'byExerciseType' | 'combo'>, value: number) => {
     if (!localSettings) return;
     setLocalSettings({
       ...localSettings,
       xp: { ...localSettings.xp, [key]: value },
+    });
+    setHasChanges(true);
+  };
+
+  const updateXpByType = (key: keyof GamificationSettings['xp']['byExerciseType'], value: number) => {
+    if (!localSettings) return;
+    setLocalSettings({
+      ...localSettings,
+      xp: { 
+        ...localSettings.xp, 
+        byExerciseType: { ...localSettings.xp.byExerciseType, [key]: value } 
+      },
+    });
+    setHasChanges(true);
+  };
+
+  const updateCombo = (key: keyof GamificationSettings['xp']['combo'], value: number) => {
+    if (!localSettings) return;
+    setLocalSettings({
+      ...localSettings,
+      xp: { 
+        ...localSettings.xp, 
+        combo: { ...localSettings.xp.combo, [key]: value } 
+      },
     });
     setHasChanges(true);
   };
@@ -170,14 +194,15 @@ export default function GamificationEngine() {
         </TabsList>
 
         {/* XP Configuration */}
-        <TabsContent value="xp">
+        <TabsContent value="xp" className="space-y-6">
+          {/* XP de base */}
           <Card className="shadow-soft">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Zap className="w-5 h-5 text-accent" />
-                Configuration XP
+                XP de base
               </CardTitle>
-              <CardDescription>Définissez les récompenses en points d'expérience</CardDescription>
+              <CardDescription>Récompenses générales en points d'expérience</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -207,18 +232,6 @@ export default function GamificationEngine() {
                 </div>
                 <div className="space-y-2">
                   <Label className="flex items-center gap-2">
-                    <Target className="w-4 h-4 text-blue-500" />
-                    Objectif quotidien
-                  </Label>
-                  <Input
-                    type="number"
-                    value={localSettings.xp.dailyGoal}
-                    onChange={(e) => updateXp('dailyGoal', parseInt(e.target.value) || 0)}
-                    className="text-lg font-semibold"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label className="flex items-center gap-2">
                     <Shield className="w-4 h-4 text-purple-500" />
                     Bonus leçon parfaite
                   </Label>
@@ -226,18 +239,6 @@ export default function GamificationEngine() {
                     type="number"
                     value={localSettings.xp.perfectLesson}
                     onChange={(e) => updateXp('perfectLesson', parseInt(e.target.value) || 0)}
-                    className="text-lg font-semibold"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label className="flex items-center gap-2">
-                    <Zap className="w-4 h-4 text-green-500" />
-                    XP par exercice correct
-                  </Label>
-                  <Input
-                    type="number"
-                    value={localSettings.xp.exerciseCorrect}
-                    onChange={(e) => updateXp('exerciseCorrect', parseInt(e.target.value) || 0)}
                     className="text-lg font-semibold"
                   />
                 </div>
@@ -254,23 +255,203 @@ export default function GamificationEngine() {
                   />
                 </div>
               </div>
-              
-              {/* Preview Card */}
-              <div className="mt-6 p-4 bg-gradient-to-br from-primary/10 to-accent/10 rounded-2xl">
-                <p className="text-sm text-muted-foreground mb-2">Aperçu écran de fin de leçon</p>
-                <div className="bg-card rounded-xl p-6 shadow-md text-center max-w-xs mx-auto">
-                  <div className="text-5xl mb-3">🎉</div>
-                  <h3 className="font-bold text-lg mb-2">Leçon terminée !</h3>
-                  <div className="flex justify-center gap-4 text-sm">
-                    <div className="flex items-center gap-1">
-                      <Zap className="w-4 h-4 text-accent" />
-                      <span className="font-bold text-accent">+{localSettings.xp.lessonComplete} XP</span>
+            </CardContent>
+          </Card>
+
+          {/* XP par type d'exercice */}
+          <Card className="shadow-soft border-2 border-primary/20">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Target className="w-5 h-5 text-blue-500" />
+                XP par type d'exercice
+              </CardTitle>
+              <CardDescription>Définissez les XP gagnés selon le type d'exercice</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {[
+                  { key: 'flashcard', label: 'Flashcard', emoji: '🃏', desc: 'Mémorisation' },
+                  { key: 'true_false', label: 'Vrai/Faux', emoji: '✅', desc: 'Jugement' },
+                  { key: 'multiple_choice', label: 'QCM', emoji: '📝', desc: 'Choix multiple' },
+                  { key: 'fill_blank', label: 'Texte à trous', emoji: '✏️', desc: 'Compléter' },
+                  { key: 'listen_write', label: 'Écouter & Écrire', emoji: '🎧', desc: 'Audio' },
+                  { key: 'sentence_reconstruction', label: 'Reconstruction', emoji: '🧩', desc: 'Réordonner' },
+                  { key: 'matching_pairs', label: 'Paires', emoji: '🔗', desc: 'Association' },
+                ].map((type) => (
+                  <div 
+                    key={type.key}
+                    className="p-4 rounded-xl bg-gradient-to-br from-card to-muted/50 border border-border hover:border-primary/30 transition-all"
+                  >
+                    <div className="flex items-center gap-2 mb-3">
+                      <span className="text-2xl">{type.emoji}</span>
+                      <div>
+                        <p className="font-semibold text-sm">{type.label}</p>
+                        <p className="text-xs text-muted-foreground">{type.desc}</p>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-1">
-                      <Flame className="w-4 h-4 text-orange-500" />
-                      <span className="font-bold text-orange-500">+{localSettings.xp.streakBonus}</span>
+                    <div className="flex items-center gap-2">
+                      <Input
+                        type="number"
+                        value={localSettings.xp.byExerciseType[type.key as keyof GamificationSettings['xp']['byExerciseType']]}
+                        onChange={(e) => updateXpByType(type.key as keyof GamificationSettings['xp']['byExerciseType'], parseInt(e.target.value) || 0)}
+                        className="text-center font-bold"
+                      />
+                      <span className="text-sm text-muted-foreground">XP</span>
                     </div>
                   </div>
+                ))}
+              </div>
+
+              {/* Preview */}
+              <div className="mt-6 p-4 bg-gradient-to-br from-primary/10 to-accent/10 rounded-2xl">
+                <p className="text-sm text-muted-foreground mb-3">Aperçu - Gain XP par exercice</p>
+                <div className="flex flex-wrap gap-2">
+                  {Object.entries(localSettings.xp.byExerciseType).map(([key, value]) => (
+                    <Badge key={key} variant="secondary" className="text-sm py-1 px-3">
+                      <Zap className="w-3 h-3 mr-1 text-accent" />
+                      +{value} XP
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Système de Combo */}
+          <Card className="shadow-soft border-2 border-orange-500/20">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Flame className="w-5 h-5 text-orange-500" />
+                Système de Combo
+              </CardTitle>
+              <CardDescription>Récompensez les séries de bonnes réponses</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="space-y-2">
+                  <Label className="flex items-center gap-2">
+                    <Target className="w-4 h-4 text-orange-500" />
+                    Réponses pour combo
+                  </Label>
+                  <Input
+                    type="number"
+                    value={localSettings.xp.combo.threshold}
+                    onChange={(e) => updateCombo('threshold', parseInt(e.target.value) || 0)}
+                    className="text-lg font-semibold"
+                  />
+                  <p className="text-xs text-muted-foreground">Nombre de bonnes réponses d'affilée</p>
+                </div>
+                <div className="space-y-2">
+                  <Label className="flex items-center gap-2">
+                    <Zap className="w-4 h-4 text-yellow-500" />
+                    XP bonus par combo
+                  </Label>
+                  <Input
+                    type="number"
+                    value={localSettings.xp.combo.bonusXp}
+                    onChange={(e) => updateCombo('bonusXp', parseInt(e.target.value) || 0)}
+                    className="text-lg font-semibold"
+                  />
+                  <p className="text-xs text-muted-foreground">XP supplémentaires par palier</p>
+                </div>
+                <div className="space-y-2">
+                  <Label className="flex items-center gap-2">
+                    <Crown className="w-4 h-4 text-purple-500" />
+                    Multiplicateur max
+                  </Label>
+                  <Input
+                    type="number"
+                    value={localSettings.xp.combo.maxMultiplier}
+                    onChange={(e) => updateCombo('maxMultiplier', parseInt(e.target.value) || 0)}
+                    className="text-lg font-semibold"
+                  />
+                  <p className="text-xs text-muted-foreground">Ex: x3 = triple XP max</p>
+                </div>
+              </div>
+
+              {/* Combo Preview Animation */}
+              <div className="mt-6 p-6 bg-gradient-to-br from-orange-500/10 via-amber-500/10 to-yellow-500/10 rounded-2xl">
+                <p className="text-sm text-muted-foreground mb-4 text-center">Aperçu des niveaux de combo</p>
+                <div className="flex flex-wrap justify-center gap-3">
+                  {[
+                    { count: 3, text: 'COMBO!', emoji: '✨', color: 'from-primary to-emerald-400' },
+                    { count: 5, text: 'SUPER!', emoji: '🌟', color: 'from-yellow-500 to-orange-400' },
+                    { count: 7, text: 'INCROYABLE!', emoji: '⚡️', color: 'from-purple-500 to-pink-500' },
+                    { count: 10, text: 'LÉGENDAIRE!', emoji: '🔥', color: 'from-red-500 to-orange-500' },
+                  ].map((level) => (
+                    <div 
+                      key={level.count}
+                      className={`bg-gradient-to-r ${level.color} text-white px-4 py-2 rounded-xl shadow-lg flex items-center gap-2`}
+                    >
+                      <span className="text-xl">{level.emoji}</span>
+                      <div className="text-center">
+                        <div className="font-bold text-sm">{level.text}</div>
+                        <div className="text-xs opacity-80">x{level.count}+</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <p className="text-center text-sm mt-4 text-muted-foreground">
+                  À x{localSettings.xp.combo.threshold} bonnes réponses → +{localSettings.xp.combo.bonusXp} XP bonus
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* XP Dojo */}
+          <Card className="shadow-soft">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Shield className="w-5 h-5 text-purple-500" />
+                XP Dojo & Révisions
+              </CardTitle>
+              <CardDescription>XP pour la correction d'erreurs et le mode difficile</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="space-y-2 p-4 rounded-xl bg-muted/50">
+                  <Label className="flex items-center gap-2 text-sm">
+                    Erreur corrigée
+                  </Label>
+                  <Input
+                    type="number"
+                    value={localSettings.xp.errorCorrected}
+                    onChange={(e) => updateXp('errorCorrected', parseInt(e.target.value) || 0)}
+                    className="text-center font-bold"
+                  />
+                </div>
+                <div className="space-y-2 p-4 rounded-xl bg-muted/50">
+                  <Label className="flex items-center gap-2 text-sm">
+                    Erreur maîtrisée
+                  </Label>
+                  <Input
+                    type="number"
+                    value={localSettings.xp.errorMastered}
+                    onChange={(e) => updateXp('errorMastered', parseInt(e.target.value) || 0)}
+                    className="text-center font-bold"
+                  />
+                </div>
+                <div className="space-y-2 p-4 rounded-xl bg-muted/50">
+                  <Label className="flex items-center gap-2 text-sm">
+                    Mode difficile terminé
+                  </Label>
+                  <Input
+                    type="number"
+                    value={localSettings.xp.hardModeComplete}
+                    onChange={(e) => updateXp('hardModeComplete', parseInt(e.target.value) || 0)}
+                    className="text-center font-bold"
+                  />
+                </div>
+                <div className="space-y-2 p-4 rounded-xl bg-muted/50">
+                  <Label className="flex items-center gap-2 text-sm">
+                    Révision rapide terminée
+                  </Label>
+                  <Input
+                    type="number"
+                    value={localSettings.xp.quickReviewComplete}
+                    onChange={(e) => updateXp('quickReviewComplete', parseInt(e.target.value) || 0)}
+                    className="text-center font-bold"
+                  />
                 </div>
               </div>
             </CardContent>

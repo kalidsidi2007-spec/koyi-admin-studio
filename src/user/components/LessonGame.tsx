@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, useParams } from 'react-router-dom';
-import { X, Volume2, Loader2, Heart, AlertTriangle } from 'lucide-react';
+import { X, Volume2, Loader2, Heart, AlertTriangle, Zap } from 'lucide-react';
 import { useGame } from '@/contexts/GameContext';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import { useUserExercises, useUserLessons } from '@/hooks/useUserCourses';
 import { useCompleteLesson, useSaveExerciseError } from '@/hooks/useLessonProgress';
 import { useStreak } from '@/hooks/useStreak';
+import { ComboAnimation, ComboIndicator } from './ComboAnimation';
 
 interface Exercise {
   id: string;
@@ -30,7 +31,7 @@ export function LessonGame() {
   const { data: exercises, isLoading } = useUserExercises(lessonId || '');
   const { data: lessons } = useUserLessons();
   
-  // Track mistakes and correct answers in this lesson
+  // Track mistakes, correct answers and combos
   const mistakesCount = useRef(0);
   const correctCount = useRef(0);
 
@@ -42,6 +43,12 @@ export function LessonGame() {
   const [isFlipped, setIsFlipped] = useState(false);
   const [showHeartGain, setShowHeartGain] = useState(false);
   const [showErrorSaved, setShowErrorSaved] = useState(false);
+  
+  // Combo system state
+  const [comboCount, setComboCount] = useState(0);
+  const [showCombo, setShowCombo] = useState(false);
+  const [lastXpGain, setLastXpGain] = useState(0);
+  const [showXpGain, setShowXpGain] = useState(false);
 
   const exercise = exercises?.[currentIndex];
   const progress = exercises ? ((currentIndex + 1) / exercises.length) * 100 : 0;
@@ -57,6 +64,31 @@ export function LessonGame() {
     return options.sort(() => Math.random() - 0.5);
   };
 
+  // XP calculation based on exercise type (default values, could be fetched from gamification settings)
+  const getXpForExercise = (exerciseType: string): number => {
+    const xpByType: Record<string, number> = {
+      flashcard: 5,
+      true_false: 8,
+      'Vrai ou Faux': 8,
+      multiple_choice: 10,
+      mcq: 10,
+      QCM: 10,
+      fill_blank: 12,
+      listen_write: 15,
+      sentence_reconstruction: 15,
+      matching_pairs: 12,
+    };
+    return xpByType[exerciseType] || 10;
+  };
+
+  // Calculate combo bonus
+  const getComboBonus = (combo: number): number => {
+    if (combo < 3) return 0;
+    const baseBonus = 5;
+    const multiplier = Math.min(Math.floor(combo / 3), 3); // Max x3 multiplier
+    return baseBonus * multiplier;
+  };
+
   const handleAnswer = (answer: string) => {
     if (showFeedback || !exercise) return;
 
@@ -65,8 +97,26 @@ export function LessonGame() {
     setIsCorrect(correct);
 
     if (correct) {
-      setScore(prev => prev + 10);
+      const baseXp = getXpForExercise(exercise.type);
+      const newCombo = comboCount + 1;
+      setComboCount(newCombo);
+      
+      const comboBonus = getComboBonus(newCombo);
+      const totalXp = baseXp + comboBonus;
+      
+      setScore(prev => prev + totalXp);
       correctCount.current += 1;
+      
+      // Show XP gain animation
+      setLastXpGain(totalXp);
+      setShowXpGain(true);
+      setTimeout(() => setShowXpGain(false), 1500);
+      
+      // Show combo animation at thresholds (3, 5, 7, 10+)
+      if (newCombo >= 3 && (newCombo === 3 || newCombo === 5 || newCombo === 7 || newCombo === 10)) {
+        setShowCombo(true);
+        setTimeout(() => setShowCombo(false), 2000);
+      }
       
       // Every 3 correct answers, gain a life if not at max
       if (correctCount.current % 3 === 0 && lives < maxLives) {
@@ -75,6 +125,9 @@ export function LessonGame() {
         setTimeout(() => setShowHeartGain(false), 1500);
       }
     } else {
+      // Reset combo on wrong answer
+      setComboCount(0);
+      
       // Lose life only during lesson (not practice/dojo)
       loseLife();
       mistakesCount.current += 1;
@@ -212,6 +265,34 @@ export function LessonGame() {
         )}
       </AnimatePresence>
 
+      {/* Combo Animation */}
+      <ComboAnimation 
+        comboCount={comboCount} 
+        showCombo={showCombo} 
+        bonusXp={getComboBonus(comboCount)} 
+      />
+
+      {/* XP Gain Animation */}
+      <AnimatePresence>
+        {showXpGain && (
+          <motion.div
+            initial={{ opacity: 0, y: 20, scale: 0.8 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -20, scale: 0.5 }}
+            className="fixed top-16 right-4 z-[90] pointer-events-none"
+          >
+            <motion.div
+              animate={{ scale: [1, 1.1, 1] }}
+              transition={{ duration: 0.3 }}
+              className="flex items-center gap-1 bg-gradient-to-r from-primary to-emerald-400 text-white px-3 py-1.5 rounded-full shadow-lg"
+            >
+              <Zap className="w-4 h-4" fill="currentColor" />
+              <span className="font-bold">+{lastXpGain} XP</span>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Header */}
       <header className="flex items-center gap-4 p-4 border-b">
         <Button
@@ -223,6 +304,8 @@ export function LessonGame() {
           <X className="w-6 h-6" />
         </Button>
         <Progress value={progress} className="flex-1 h-3" />
+        {/* Combo Indicator in header */}
+        <ComboIndicator comboCount={comboCount} />
       </header>
 
       {/* Exercise Content */}
