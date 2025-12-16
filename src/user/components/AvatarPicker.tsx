@@ -3,11 +3,12 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { User, Globe, Smile, Check } from 'lucide-react';
+import { User, Globe, Smile, Check, Crown, Lock } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { getPurchasedAvatars, PREMIUM_AVATARS } from '@/user/pages/ShopPage';
 
 interface AvatarPickerProps {
   isOpen: boolean;
@@ -41,7 +42,6 @@ const peopleAvatars = [
 
 // Country flags (Africa focus + World)
 const countryFlags = [
-  // Africa
   { id: 'flag-ne', emoji: '🇳🇪', label: 'Niger' },
   { id: 'flag-ng', emoji: '🇳🇬', label: 'Nigeria' },
   { id: 'flag-ml', emoji: '🇲🇱', label: 'Mali' },
@@ -57,7 +57,6 @@ const countryFlags = [
   { id: 'flag-dz', emoji: '🇩🇿', label: 'Algérie' },
   { id: 'flag-et', emoji: '🇪🇹', label: 'Éthiopie' },
   { id: 'flag-ke', emoji: '🇰🇪', label: 'Kenya' },
-  // World
   { id: 'flag-fr', emoji: '🇫🇷', label: 'France' },
   { id: 'flag-us', emoji: '🇺🇸', label: 'États-Unis' },
   { id: 'flag-gb', emoji: '🇬🇧', label: 'Royaume-Uni' },
@@ -104,6 +103,10 @@ export function AvatarPicker({ isOpen, onClose, currentAvatar }: AvatarPickerPro
   const queryClient = useQueryClient();
   const [selectedAvatar, setSelectedAvatar] = useState<string | null>(currentAvatar || null);
   const [isSaving, setIsSaving] = useState(false);
+  const purchasedAvatars = getPurchasedAvatars();
+
+  // Get purchased premium avatars for the premium tab
+  const purchasedPremiumAvatars = PREMIUM_AVATARS.filter(a => purchasedAvatars.includes(a.id));
 
   const handleSave = async () => {
     if (!user || !selectedAvatar) return;
@@ -127,7 +130,7 @@ export function AvatarPicker({ isOpen, onClose, currentAvatar }: AvatarPickerPro
     }
   };
 
-  const renderAvatarGrid = (avatars: typeof peopleAvatars) => (
+  const renderAvatarGrid = (avatars: typeof peopleAvatars, isPremiumTab = false) => (
     <div className="grid grid-cols-5 gap-3">
       {avatars.map((avatar, index) => (
         <motion.button
@@ -141,7 +144,9 @@ export function AvatarPicker({ isOpen, onClose, currentAvatar }: AvatarPickerPro
           className={`relative aspect-square rounded-2xl flex items-center justify-center text-3xl transition-all ${
             selectedAvatar === avatar.emoji
               ? 'bg-gradient-to-br from-primary to-emerald-500 ring-4 ring-primary/50 shadow-lg'
-              : 'bg-muted hover:bg-muted/80 border border-border/50'
+              : isPremiumTab
+                ? 'bg-gradient-to-br from-purple-500/20 to-pink-500/20 border border-purple-300/50 hover:border-purple-400'
+                : 'bg-muted hover:bg-muted/80 border border-border/50'
           }`}
         >
           <span className={selectedAvatar === avatar.emoji ? 'drop-shadow-lg' : ''}>{avatar.emoji}</span>
@@ -157,6 +162,11 @@ export function AvatarPicker({ isOpen, onClose, currentAvatar }: AvatarPickerPro
               </motion.div>
             )}
           </AnimatePresence>
+          {isPremiumTab && (
+            <div className="absolute -top-1 -left-1 w-4 h-4 bg-gradient-to-br from-yellow-400 to-orange-500 rounded-full flex items-center justify-center">
+              <Crown className="w-2.5 h-2.5 text-white" />
+            </div>
+          )}
         </motion.button>
       ))}
     </div>
@@ -186,18 +196,27 @@ export function AvatarPicker({ isOpen, onClose, currentAvatar }: AvatarPickerPro
         </DialogHeader>
         
         <Tabs defaultValue="people" className="flex-1 flex flex-col overflow-hidden">
-          <TabsList className="mx-6 mt-4 grid grid-cols-3">
+          <TabsList className="mx-6 mt-4 grid grid-cols-4">
             <TabsTrigger value="people" className="gap-1.5">
               <User className="w-4 h-4" />
-              <span className="hidden sm:inline">Personnes</span>
+              <span className="hidden sm:inline">Gens</span>
             </TabsTrigger>
             <TabsTrigger value="flags" className="gap-1.5">
               <Globe className="w-4 h-4" />
-              <span className="hidden sm:inline">Drapeaux</span>
+              <span className="hidden sm:inline">Pays</span>
             </TabsTrigger>
             <TabsTrigger value="fun" className="gap-1.5">
               <Smile className="w-4 h-4" />
               <span className="hidden sm:inline">Fun</span>
+            </TabsTrigger>
+            <TabsTrigger value="premium" className="gap-1.5 relative">
+              <Crown className="w-4 h-4 text-yellow-500" />
+              <span className="hidden sm:inline">VIP</span>
+              {purchasedPremiumAvatars.length > 0 && (
+                <span className="absolute -top-1 -right-1 w-4 h-4 bg-purple-500 rounded-full text-[10px] text-white flex items-center justify-center">
+                  {purchasedPremiumAvatars.length}
+                </span>
+              )}
             </TabsTrigger>
           </TabsList>
           
@@ -212,6 +231,30 @@ export function AvatarPicker({ isOpen, onClose, currentAvatar }: AvatarPickerPro
             
             <TabsContent value="fun" className="mt-0">
               {renderAvatarGrid(funIcons)}
+            </TabsContent>
+
+            <TabsContent value="premium" className="mt-0">
+              {purchasedPremiumAvatars.length > 0 ? (
+                renderAvatarGrid(purchasedPremiumAvatars, true)
+              ) : (
+                <div className="flex flex-col items-center justify-center py-12 text-center">
+                  <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mb-4">
+                    <Lock className="w-8 h-8 text-muted-foreground" />
+                  </div>
+                  <h3 className="font-semibold text-foreground mb-2">Aucun avatar premium</h3>
+                  <p className="text-sm text-muted-foreground mb-4">
+                    Achetez des avatars premium dans la boutique pour les utiliser ici !
+                  </p>
+                  <Button
+                    variant="outline"
+                    onClick={onClose}
+                    className="gap-2"
+                  >
+                    <Crown className="w-4 h-4 text-yellow-500" />
+                    Aller à la boutique
+                  </Button>
+                </div>
+              )}
             </TabsContent>
           </div>
         </Tabs>
