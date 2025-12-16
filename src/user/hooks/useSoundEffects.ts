@@ -8,6 +8,13 @@ const createAudioContext = () => {
   return null;
 };
 
+// Vibration patterns
+const vibrateDevice = (pattern: number | number[]) => {
+  if (typeof navigator !== 'undefined' && navigator.vibrate) {
+    navigator.vibrate(pattern);
+  }
+};
+
 export function useSoundEffects() {
   const audioContextRef = useRef<AudioContext | null>(null);
 
@@ -19,6 +26,9 @@ export function useSoundEffects() {
   }, []);
 
   const playCorrectSound = useCallback(() => {
+    // Vibrate on mobile - short pleasant pulse
+    vibrateDevice([50, 30, 50]);
+    
     const audioContext = getAudioContext();
     if (!audioContext) return;
 
@@ -50,6 +60,9 @@ export function useSoundEffects() {
   }, [getAudioContext]);
 
   const playErrorSound = useCallback(() => {
+    // Vibrate on mobile - longer buzz for error
+    vibrateDevice([100, 50, 100]);
+    
     const audioContext = getAudioContext();
     if (!audioContext) return;
 
@@ -81,6 +94,9 @@ export function useSoundEffects() {
   }, [getAudioContext]);
 
   const playSuccessSound = useCallback(() => {
+    // Vibrate on mobile - celebratory pattern
+    vibrateDevice([100, 50, 100, 50, 200]);
+    
     const audioContext = getAudioContext();
     if (!audioContext) return;
 
