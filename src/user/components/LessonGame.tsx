@@ -124,11 +124,32 @@ export function LessonGame() {
     return label;
   };
 
+  // Normalize true/false answers for comparison
+  const normalizeTrueFalseAnswer = (answer: string): string => {
+    const lowerAnswer = answer.toLowerCase().trim();
+    if (lowerAnswer === 'vrai' || lowerAnswer === 'true') return 'true';
+    if (lowerAnswer === 'faux' || lowerAnswer === 'false') return 'false';
+    return answer;
+  };
+
+  const isTrueFalseExercise = (type: string): boolean => {
+    return type === 'true_false' || type === 'Vrai ou Faux';
+  };
+
   const handleAnswer = (answer: string) => {
     if (showFeedback || !exercise) return;
 
     setSelectedAnswer(answer);
-    const correct = answer === exercise.correct_answer;
+    
+    // For true/false exercises, normalize both answers for comparison
+    let correct: boolean;
+    if (isTrueFalseExercise(exercise.type)) {
+      const normalizedAnswer = normalizeTrueFalseAnswer(answer);
+      const normalizedCorrect = normalizeTrueFalseAnswer(exercise.correct_answer);
+      correct = normalizedAnswer === normalizedCorrect;
+    } else {
+      correct = answer === exercise.correct_answer;
+    }
     setIsCorrect(correct);
 
     if (correct) {
