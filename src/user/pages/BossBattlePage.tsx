@@ -10,7 +10,6 @@ import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 
 const BOSS_HEALTH = 100;
-const DAMAGE_PER_CORRECT = 20;
 const PLAYER_MAX_HEALTH = 3;
 
 export default function BossBattlePage() {
@@ -77,10 +76,14 @@ export default function BossBattlePage() {
         .select('*')
         .in('lesson_id', completedLessonIds);
 
-      return (exercisesData || []).sort(() => Math.random() - 0.5).slice(0, 10);
+      // Return ALL exercises for the selected language pair
+      return (exercisesData || []).sort(() => Math.random() - 0.5);
     },
     enabled: !!user,
   });
+
+  // Calculate damage per correct answer based on total exercises
+  const damagePerCorrect = exercises ? Math.ceil(BOSS_HEALTH / exercises.length) : 20;
 
   const handleAnswer = (answer: string) => {
     if (selectedAnswer !== null || !exercises) return;
@@ -94,7 +97,7 @@ export default function BossBattlePage() {
     if (correct) {
       setBossShaking(true);
       setBossHealth(prev => {
-        const newHealth = Math.max(0, prev - DAMAGE_PER_CORRECT);
+        const newHealth = Math.max(0, prev - damagePerCorrect);
         if (newHealth <= 0) {
           setIsVictory(true);
           setIsFinished(true);
@@ -115,11 +118,11 @@ export default function BossBattlePage() {
     }
 
     setTimeout(() => {
-      if (!isFinished && currentIndex < exercises.length - 1 && playerHealth > 1 && bossHealth > DAMAGE_PER_CORRECT) {
+      if (!isFinished && currentIndex < exercises.length - 1 && playerHealth > 1 && bossHealth > damagePerCorrect) {
         setCurrentIndex(prev => prev + 1);
         setSelectedAnswer(null);
         setIsCorrect(null);
-      } else if (bossHealth <= DAMAGE_PER_CORRECT && correct) {
+      } else if (bossHealth <= damagePerCorrect && correct) {
         setIsVictory(true);
         setIsFinished(true);
       } else if (playerHealth <= 1 && !correct) {

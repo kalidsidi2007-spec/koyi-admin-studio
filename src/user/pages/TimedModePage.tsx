@@ -79,8 +79,8 @@ export default function TimedModePage() {
 
       if (error) throw error;
       
-      // Shuffle and return more exercises
-      return (exercisesData || []).sort(() => Math.random() - 0.5).slice(0, 20);
+      // Shuffle and return ALL exercises for the selected language pair
+      return (exercisesData || []).sort(() => Math.random() - 0.5);
     },
     enabled: !!user,
   });
