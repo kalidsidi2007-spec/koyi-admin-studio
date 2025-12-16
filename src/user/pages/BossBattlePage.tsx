@@ -27,26 +27,55 @@ export default function BossBattlePage() {
   const [bossShaking, setBossShaking] = useState(false);
   const [playerShaking, setPlayerShaking] = useState(false);
 
-  // Fetch exercises for boss battle
+  // Get selected language pair from localStorage
+  const sourceLang = localStorage.getItem('koyi_source_lang') || 'fr';
+  const targetLang = localStorage.getItem('koyi_target_lang') || 'en';
+
+  // Fetch exercises for boss battle filtered by language pair
   const { data: exercises, isLoading } = useQuery({
-    queryKey: ['boss-battle-exercises', user?.id],
+    queryKey: ['boss-battle-exercises', user?.id, sourceLang, targetLang],
     queryFn: async () => {
       if (!user) return [];
       
+      // First get courses that match the user's language pair
+      const { data: matchingCourses, error: coursesError } = await supabase
+        .from('courses')
+        .select('id')
+        .eq('source_language', sourceLang)
+        .eq('language_code', targetLang);
+      
+      if (coursesError) throw coursesError;
+      if (!matchingCourses || matchingCourses.length === 0) return [];
+      
+      const courseIds = matchingCourses.map(c => c.id);
+      
+      // Get lessons from those courses
+      const { data: matchingLessons, error: lessonsError } = await supabase
+        .from('lessons')
+        .select('id')
+        .in('course_id', courseIds);
+      
+      if (lessonsError) throw lessonsError;
+      if (!matchingLessons || matchingLessons.length === 0) return [];
+      
+      const lessonIds = matchingLessons.map(l => l.id);
+      
+      // Get completed lessons that match the language pair
       const { data: completedLessons } = await supabase
         .from('user_lesson_progress')
         .select('lesson_id')
         .eq('user_id', user.id)
-        .eq('is_completed', true);
+        .eq('is_completed', true)
+        .in('lesson_id', lessonIds);
 
       if (!completedLessons || completedLessons.length === 0) return [];
 
-      const lessonIds = completedLessons.map(l => l.lesson_id);
+      const completedLessonIds = completedLessons.map(l => l.lesson_id);
       
       const { data: exercisesData } = await supabase
         .from('exercises')
         .select('*')
-        .in('lesson_id', lessonIds);
+        .in('lesson_id', completedLessonIds);
 
       return (exercisesData || []).sort(() => Math.random() - 0.5).slice(0, 10);
     },

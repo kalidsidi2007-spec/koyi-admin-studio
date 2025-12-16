@@ -26,6 +26,10 @@ export default function DailyChallengesPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
+  // Get selected language pair from localStorage
+  const sourceLang = localStorage.getItem('koyi_source_lang') || 'fr';
+  const targetLang = localStorage.getItem('koyi_target_lang') || 'en';
+
   // Fetch daily challenge
   const { data: dailyChallenge, isLoading } = useQuery({
     queryKey: ['daily-challenge', user?.id],
@@ -64,11 +68,34 @@ export default function DailyChallengesPage() {
     enabled: !!user,
   });
 
-  // Fetch user's exercise count today
+  // Fetch user's exercise count today (filtered by language pair)
   const { data: todayProgress } = useQuery({
-    queryKey: ['today-exercises', user?.id],
+    queryKey: ['today-exercises', user?.id, sourceLang, targetLang],
     queryFn: async () => {
       if (!user) return 0;
+      
+      // First get courses that match the user's language pair
+      const { data: matchingCourses, error: coursesError } = await supabase
+        .from('courses')
+        .select('id')
+        .eq('source_language', sourceLang)
+        .eq('language_code', targetLang);
+      
+      if (coursesError) throw coursesError;
+      if (!matchingCourses || matchingCourses.length === 0) return 0;
+      
+      const courseIds = matchingCourses.map(c => c.id);
+      
+      // Get lessons from those courses
+      const { data: matchingLessons, error: lessonsError } = await supabase
+        .from('lessons')
+        .select('id')
+        .in('course_id', courseIds);
+      
+      if (lessonsError) throw lessonsError;
+      if (!matchingLessons || matchingLessons.length === 0) return 0;
+      
+      const lessonIds = matchingLessons.map(l => l.id);
       
       const today = new Date();
       today.setHours(0, 0, 0, 0);
@@ -77,6 +104,7 @@ export default function DailyChallengesPage() {
         .from('user_lesson_progress')
         .select('*')
         .eq('user_id', user.id)
+        .in('lesson_id', lessonIds)
         .gte('completed_at', today.toISOString());
 
       return data?.length || 0;
