@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils';
 import { useGamificationSettings } from '@/admin/hooks/useGamificationSettings';
 import { useGame } from '@/contexts/GameContext';
 import { getRandomErrorPhrase, formatTrueFalseAnswer, getRandomCompletionPhrase } from '@/user/utils/encouragementPhrases';
+import { useSoundEffects } from '@/user/hooks/useSoundEffects';
 
 interface ErrorExercise {
   id: string;
@@ -36,7 +37,7 @@ export default function HardModePage() {
   const queryClient = useQueryClient();
   const { data: gamificationSettings } = useGamificationSettings();
   const { addXP, addGems } = useGame();
-  
+  const { playCorrectSound, playErrorSound } = useSoundEffects();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [showFeedback, setShowFeedback] = useState(false);
@@ -181,8 +182,10 @@ export default function HardModePage() {
     const xpPerCorrect = gamificationSettings?.xp.errorCorrected || 8;
     
     if (correct) {
+      playCorrectSound();
       setScore(prev => prev + xpPerCorrect);
     } else {
+      playErrorSound();
       setCurrentErrorPhrase(getRandomErrorPhrase());
     }
 
