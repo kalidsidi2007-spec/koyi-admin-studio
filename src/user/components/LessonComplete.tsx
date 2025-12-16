@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Star, Zap, Trophy } from 'lucide-react';
+import { Star, Zap, Trophy, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { getRandomCompletionPhrase } from '@/user/utils/encouragementPhrases';
 
 export function LessonComplete() {
   const navigate = useNavigate();
@@ -11,6 +12,7 @@ export function LessonComplete() {
 
   const [displayedXP, setDisplayedXP] = useState(0);
   const [showConfetti, setShowConfetti] = useState(true);
+  const [completionPhrase] = useState(() => getRandomCompletionPhrase());
 
   useEffect(() => {
     // Animate XP counter
@@ -71,33 +73,73 @@ export function LessonComplete() {
         </div>
       )}
 
+      {/* Sparkles animation around trophy */}
+      <motion.div
+        animate={{ rotate: 360 }}
+        transition={{ duration: 20, repeat: Infinity, ease: 'linear' }}
+        className="absolute"
+      >
+        {[...Array(6)].map((_, i) => (
+          <motion.div
+            key={i}
+            animate={{ 
+              scale: [1, 1.5, 1],
+              opacity: [0.5, 1, 0.5]
+            }}
+            transition={{ 
+              duration: 2, 
+              repeat: Infinity, 
+              delay: i * 0.3 
+            }}
+            className="absolute"
+            style={{
+              transform: `rotate(${i * 60}deg) translateY(-80px)`,
+            }}
+          >
+            <Sparkles className="w-6 h-6 text-yellow-400" />
+          </motion.div>
+        ))}
+      </motion.div>
+
       {/* Trophy */}
       <motion.div
         initial={{ scale: 0, rotate: -180 }}
         animate={{ scale: 1, rotate: 0 }}
         transition={{ type: 'spring', duration: 0.8 }}
-        className="w-32 h-32 bg-gradient-to-br from-yellow-400 to-amber-500 rounded-full flex items-center justify-center shadow-xl mb-8"
+        className="w-32 h-32 bg-gradient-to-br from-yellow-400 to-amber-500 rounded-full flex items-center justify-center shadow-xl mb-8 relative z-10"
       >
         <Trophy className="w-16 h-16 text-white" />
       </motion.div>
 
-      {/* Title */}
-      <motion.h1
+      {/* Animated Title with Koyi phrase */}
+      <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.3 }}
-        className="text-3xl font-bold text-foreground mb-2"
+        className="text-center mb-2"
       >
-        Leçon terminée !
-      </motion.h1>
+        <motion.h1
+          animate={{ 
+            scale: [1, 1.05, 1],
+          }}
+          transition={{ 
+            duration: 2, 
+            repeat: Infinity,
+            ease: "easeInOut"
+          }}
+          className="text-3xl font-bold text-foreground bg-gradient-to-r from-primary via-emerald-500 to-primary bg-clip-text text-transparent bg-[length:200%_auto] animate-gradient"
+        >
+          {completionPhrase.split('!')[0]}!
+        </motion.h1>
+      </motion.div>
 
       <motion.p
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 0.5 }}
-        className="text-muted-foreground mb-8"
+        className="text-muted-foreground mb-8 text-center max-w-xs"
       >
-        Tu progresses à merveille 🌟
+        {completionPhrase.includes('!') ? completionPhrase.split('!').slice(1).join('!').trim() : ''}
       </motion.p>
 
       {/* Stats Card */}
@@ -109,12 +151,24 @@ export function LessonComplete() {
       >
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center">
+            <motion.div 
+              animate={{ 
+                boxShadow: ['0 0 0 0 rgba(16, 185, 129, 0)', '0 0 20px 10px rgba(16, 185, 129, 0.3)', '0 0 0 0 rgba(16, 185, 129, 0)']
+              }}
+              transition={{ duration: 2, repeat: Infinity }}
+              className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center"
+            >
               <Zap className="w-6 h-6 text-primary" />
-            </div>
+            </motion.div>
             <div>
               <p className="text-sm text-muted-foreground">XP gagnés</p>
-              <p className="text-2xl font-bold text-primary">+{displayedXP}</p>
+              <motion.p 
+                className="text-2xl font-bold text-primary"
+                animate={{ scale: displayedXP === xp ? [1, 1.1, 1] : 1 }}
+                transition={{ duration: 0.3 }}
+              >
+                +{displayedXP}
+              </motion.p>
             </div>
           </div>
         </div>
@@ -123,14 +177,26 @@ export function LessonComplete() {
           {[1, 2, 3].map((star) => (
             <motion.div
               key={star}
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={{ delay: 0.8 + star * 0.1, type: 'spring' }}
+              initial={{ scale: 0, rotate: -180 }}
+              animate={{ scale: 1, rotate: 0 }}
+              transition={{ delay: 0.8 + star * 0.15, type: 'spring', stiffness: 200 }}
             >
-              <Star
-                className="w-10 h-10 text-yellow-400"
-                fill="currentColor"
-              />
+              <motion.div
+                animate={{ 
+                  y: [0, -5, 0],
+                  rotate: [-5, 5, -5]
+                }}
+                transition={{ 
+                  duration: 1.5, 
+                  repeat: Infinity, 
+                  delay: star * 0.2 
+                }}
+              >
+                <Star
+                  className="w-10 h-10 text-yellow-400 drop-shadow-lg"
+                  fill="currentColor"
+                />
+              </motion.div>
             </motion.div>
           ))}
         </div>
@@ -143,20 +209,30 @@ export function LessonComplete() {
         transition={{ delay: 1.2 }}
         className="w-full max-w-sm space-y-3"
       >
-        <Button
-          onClick={() => navigate('/app')}
-          className="w-full py-6 text-lg font-bold rounded-2xl bg-primary hover:bg-primary/90"
+        <motion.div
+          whileHover={{ scale: 1.02 }}
+          whileTap={{ scale: 0.98 }}
         >
-          Continuer l'aventure
-        </Button>
+          <Button
+            onClick={() => navigate('/app')}
+            className="w-full py-6 text-lg font-bold rounded-2xl bg-primary hover:bg-primary/90"
+          >
+            Continuer l'aventure
+          </Button>
+        </motion.div>
         
-        <Button
-          variant="outline"
-          onClick={() => navigate('/app/dojo')}
-          className="w-full py-6 text-lg font-bold rounded-2xl"
+        <motion.div
+          whileHover={{ scale: 1.02 }}
+          whileTap={{ scale: 0.98 }}
         >
-          Pratiquer au Dojo
-        </Button>
+          <Button
+            variant="outline"
+            onClick={() => navigate('/app/dojo')}
+            className="w-full py-6 text-lg font-bold rounded-2xl"
+          >
+            Pratiquer au Dojo
+          </Button>
+        </motion.div>
       </motion.div>
     </div>
   );

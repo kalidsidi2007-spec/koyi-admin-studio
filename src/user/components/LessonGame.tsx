@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, useParams } from 'react-router-dom';
-import { X, Volume2, Loader2, AlertTriangle, Zap } from 'lucide-react';
+import { X, Volume2, Loader2, AlertTriangle, Zap, RefreshCw } from 'lucide-react';
 import { useGame } from '@/contexts/GameContext';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -12,6 +12,7 @@ import { useStreak } from '@/hooks/useStreak';
 import { ComboAnimation, ComboIndicator } from './ComboAnimation';
 import { useGamificationSettings } from '@/admin/hooks/useGamificationSettings';
 import { getXPBoostBonus } from '@/user/pages/ShopPage';
+import { getRandomErrorPhrase, formatTrueFalseAnswer } from '@/user/utils/encouragementPhrases';
 
 interface Exercise {
   id: string;
@@ -48,14 +49,25 @@ export function LessonGame() {
   const [isFlipped, setIsFlipped] = useState(false);
   const [showErrorSaved, setShowErrorSaved] = useState(false);
   
+  // Track failed exercises to repeat at the end
+  const [failedExercises, setFailedExercises] = useState<Exercise[]>([]);
+  const [isReviewMode, setIsReviewMode] = useState(false);
+  const [currentErrorPhrase, setCurrentErrorPhrase] = useState('');
+  
   // Combo system state
   const [comboCount, setComboCount] = useState(0);
   const [showCombo, setShowCombo] = useState(false);
   const [lastXpGain, setLastXpGain] = useState(0);
   const [showXpGain, setShowXpGain] = useState(false);
 
-  const exercise = exercises?.[currentIndex];
-  const progress = exercises ? ((currentIndex + 1) / exercises.length) * 100 : 0;
+  // Get current exercise list (original or failed ones in review mode)
+  const currentExerciseList = isReviewMode ? failedExercises : (exercises || []);
+  const exercise = currentExerciseList?.[currentIndex];
+  const totalExercises = (exercises?.length || 0) + failedExercises.length;
+  const completedCount = isReviewMode 
+    ? (exercises?.length || 0) + currentIndex 
+    : currentIndex;
+  const progress = totalExercises > 0 ? (completedCount / totalExercises) * 100 : 0;
   
   // Find course_id for the current lesson
   const currentLesson = lessons?.find(l => l.id === lessonId);
@@ -178,6 +190,17 @@ export function LessonGame() {
       // Reset combo on wrong answer
       setComboCount(0);
       
+      // Set encouraging phrase
+      setCurrentErrorPhrase(getRandomErrorPhrase());
+      
+      // Add this exercise to failed exercises to repeat later (only if not already in review mode for this exercise)
+      if (!isReviewMode) {
+        setFailedExercises(prev => [...prev, exercise]);
+      } else {
+        // In review mode, add back to the end
+        setFailedExercises(prev => [...prev, exercise]);
+      }
+      
       // Lose life only during lesson (not practice/dojo)
       loseLife();
       mistakesCount.current += 1;
@@ -201,9 +224,33 @@ export function LessonGame() {
   };
 
   const handleContinue = () => {
-    if (!exercises) return;
-
-    if (currentIndex + 1 >= exercises.length) {
+    const exerciseList = isReviewMode ? failedExercises : (exercises || []);
+    
+    if (currentIndex + 1 >= exerciseList.length) {
+      // Check if we need to switch to review mode
+      if (!isReviewMode && failedExercises.length > 0) {
+        // Switch to review mode to repeat failed exercises
+        setIsReviewMode(true);
+        setCurrentIndex(0);
+        setSelectedAnswer(null);
+        setShowFeedback(false);
+        setIsFlipped(false);
+        // Clear the failed exercises list for this round
+        setFailedExercises([]);
+        return;
+      }
+      
+      // Check if still have failed exercises in review mode
+      if (isReviewMode && failedExercises.length > 0) {
+        // Continue reviewing
+        setCurrentIndex(0);
+        setSelectedAnswer(null);
+        setShowFeedback(false);
+        setIsFlipped(false);
+        setFailedExercises([]);
+        return;
+      }
+      
       // Lesson complete - save to database
       addXP(score);
       completeLocalLesson(lessonId || '');
@@ -476,21 +523,48 @@ export function LessonGame() {
           >
             <div className="max-w-md mx-auto">
               <div className="flex items-center gap-3 mb-4">
-                <span className="text-3xl">{isCorrect ? '🎉' : '😅'}</span>
+                <span className="text-3xl">{isCorrect ? '🎉' : '💪'}</span>
                 <div>
                   <h3 className={cn(
                     'text-xl font-bold',
                     isCorrect ? 'text-primary' : 'text-destructive'
                   )}>
-                    {isCorrect ? 'Excellent !' : 'Pas tout à fait...'}
+                    {isCorrect ? 'Excellent !' : 'Continue !'}
                   </h3>
                   {!isCorrect && (
-                    <p className="text-muted-foreground">
-                      La bonne réponse était : <strong>{exercise.correct_answer}</strong>
-                    </p>
+                    <div className="space-y-1">
+                      <p className="text-muted-foreground">
+                        La bonne réponse était : <strong>
+                          {isTrueFalseExercise(exercise.type) 
+                            ? formatTrueFalseAnswer(exercise.correct_answer)
+                            : exercise.correct_answer}
+                        </strong>
+                      </p>
+                      <motion.p 
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="text-sm text-orange-600 font-medium"
+                      >
+                        {currentErrorPhrase}
+                      </motion.p>
+                    </div>
                   )}
                 </div>
               </div>
+
+              {/* Review mode indicator */}
+              {isReviewMode && (
+                <motion.div 
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  className="flex items-center gap-2 mb-4 p-2 bg-orange-100 rounded-lg"
+                >
+                  <RefreshCw className="w-4 h-4 text-orange-600" />
+                  <span className="text-sm text-orange-700 font-medium">
+                    Mode révision - Tu dois trouver la bonne réponse !
+                  </span>
+                </motion.div>
+              )}
 
               <Button
                 onClick={handleContinue}

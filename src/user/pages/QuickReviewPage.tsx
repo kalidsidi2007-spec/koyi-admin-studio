@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Zap, Trophy, Star, Loader2, Volume2, RotateCcw, Check, X, Sparkles } from 'lucide-react';
+import { ArrowLeft, Zap, Trophy, Star, Loader2, Volume2, RotateCcw, Check, X, Sparkles, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { supabase } from '@/integrations/supabase/client';
@@ -10,6 +10,7 @@ import { useQuery } from '@tanstack/react-query';
 import { cn } from '@/lib/utils';
 import { useGame } from '@/contexts/GameContext';
 import { useGamificationSettings } from '@/admin/hooks/useGamificationSettings';
+import { getRandomErrorPhrase, formatTrueFalseAnswer, getRandomCompletionPhrase } from '@/user/utils/encouragementPhrases';
 
 interface Exercise {
   id: string;
@@ -34,6 +35,8 @@ export default function QuickReviewPage() {
   const [score, setScore] = useState(0);
   const [completed, setCompleted] = useState(false);
   const [exercises, setExercises] = useState<Exercise[]>([]);
+  const [currentErrorPhrase, setCurrentErrorPhrase] = useState('');
+  const [completionPhrase] = useState(() => getRandomCompletionPhrase());
 
   // Fetch completed lesson IDs
   const { data: completedLessons, isLoading: loadingProgress } = useQuery({
@@ -85,11 +88,30 @@ export default function QuickReviewPage() {
     return options.sort(() => Math.random() - 0.5);
   };
 
+  const isTrueFalseExercise = (type: string): boolean => {
+    return type === 'true_false' || type === 'Vrai ou Faux';
+  };
+
+  const normalizeTrueFalseAnswer = (answer: string): string => {
+    const lowerAnswer = answer.toLowerCase().trim();
+    if (lowerAnswer === 'vrai' || lowerAnswer === 'true') return 'true';
+    if (lowerAnswer === 'faux' || lowerAnswer === 'false') return 'false';
+    return answer;
+  };
+
   const handleAnswer = (answer: string) => {
     if (showFeedback || !currentExercise) return;
 
     setSelectedAnswer(answer);
-    const correct = answer === currentExercise.correct_answer;
+    
+    let correct: boolean;
+    if (isTrueFalseExercise(currentExercise.type)) {
+      const normalizedAnswer = normalizeTrueFalseAnswer(answer);
+      const normalizedCorrect = normalizeTrueFalseAnswer(currentExercise.correct_answer);
+      correct = normalizedAnswer === normalizedCorrect;
+    } else {
+      correct = answer === currentExercise.correct_answer;
+    }
     setIsCorrect(correct);
 
     // Get XP from gamification settings
@@ -98,6 +120,7 @@ export default function QuickReviewPage() {
     if (correct) {
       setScore(prev => prev + xpPerCorrect);
     } else {
+      setCurrentErrorPhrase(getRandomErrorPhrase());
       loseLife();
     }
 
@@ -215,7 +238,13 @@ export default function QuickReviewPage() {
             <Trophy className="w-12 h-12 text-white" />
           </motion.div>
           
-          <h1 className="text-2xl font-bold text-foreground mb-2">Révision Terminée !</h1>
+          <motion.h1 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="text-2xl font-bold text-foreground mb-2"
+          >
+            {completionPhrase.split('!')[0]}!
+          </motion.h1>
           <p className="text-muted-foreground mb-6">5 questions éclair complétées</p>
           
           <div className="flex items-center justify-center gap-1 mb-6">
@@ -268,6 +297,7 @@ export default function QuickReviewPage() {
   }
 
   const options = getOptions(currentExercise);
+  const exerciseType = currentExercise.type;
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-emerald-100 to-background flex flex-col">
@@ -315,7 +345,7 @@ export default function QuickReviewPage() {
             {/* Prompt */}
             <div className="text-center mb-8">
               <p className="text-sm text-muted-foreground mb-2">
-                Choisissez la bonne réponse
+                {isTrueFalseExercise(exerciseType) ? 'Vrai ou Faux ?' : 'Choisissez la bonne réponse'}
               </p>
               <h2 className="text-2xl font-bold text-foreground">
                 {currentExercise.prompt}
@@ -336,26 +366,56 @@ export default function QuickReviewPage() {
               )}
             </div>
 
-            {/* MCQ Options */}
-            <div className="grid grid-cols-2 gap-3">
-              {options.map((option, idx) => (
-                <motion.button
-                  key={`${option}-${idx}`}
-                  onClick={() => handleAnswer(option)}
-                  disabled={showFeedback}
-                  whileTap={{ scale: 0.95 }}
-                  className={cn(
-                    'p-4 rounded-2xl border-2 text-lg font-semibold transition-all',
-                    selectedAnswer === option && isCorrect && 'bg-primary border-primary text-primary-foreground',
-                    selectedAnswer === option && !isCorrect && 'bg-destructive border-destructive text-destructive-foreground animate-shake',
-                    showFeedback && option === currentExercise.correct_answer && selectedAnswer !== option && 'border-primary bg-primary/10',
-                    !showFeedback && 'bg-card border-border hover:border-primary hover:bg-primary/5'
-                  )}
-                >
-                  {option}
-                </motion.button>
-              ))}
-            </div>
+            {/* True/False Options */}
+            {isTrueFalseExercise(exerciseType) ? (
+              <div className="space-y-4">
+                <div className="bg-card border-2 border-border rounded-2xl p-6 text-center">
+                  <p className="text-lg text-foreground">{currentExercise.prompt}</p>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  {['VRAI', 'FAUX'].map((option) => (
+                    <motion.button
+                      key={option}
+                      onClick={() => handleAnswer(option)}
+                      disabled={showFeedback}
+                      whileTap={{ scale: 0.95 }}
+                      className={cn(
+                        'p-6 rounded-2xl border-2 text-xl font-bold transition-all',
+                        option === 'VRAI' && 'hover:bg-green-500/10 hover:border-green-500',
+                        option === 'FAUX' && 'hover:bg-red-500/10 hover:border-red-500',
+                        selectedAnswer === option && isCorrect && 'bg-primary border-primary text-primary-foreground',
+                        selectedAnswer === option && !isCorrect && 'bg-destructive border-destructive text-destructive-foreground animate-shake',
+                        showFeedback && normalizeTrueFalseAnswer(option) === normalizeTrueFalseAnswer(currentExercise.correct_answer) && selectedAnswer !== option && 'border-primary bg-primary/10',
+                        !showFeedback && 'bg-card border-border'
+                      )}
+                    >
+                      {option === 'VRAI' ? '✓ VRAI' : '✗ FAUX'}
+                    </motion.button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              /* MCQ Options */
+              <div className="grid grid-cols-2 gap-3">
+                {options.map((option, idx) => (
+                  <motion.button
+                    key={`${option}-${idx}`}
+                    onClick={() => handleAnswer(option)}
+                    disabled={showFeedback}
+                    whileTap={{ scale: 0.95 }}
+                    className={cn(
+                      'p-4 rounded-2xl border-2 text-lg font-semibold transition-all',
+                      selectedAnswer === option && isCorrect && 'bg-primary border-primary text-primary-foreground',
+                      selectedAnswer === option && !isCorrect && 'bg-destructive border-destructive text-destructive-foreground animate-shake',
+                      showFeedback && option === currentExercise.correct_answer && selectedAnswer !== option && 'border-primary bg-primary/10',
+                      !showFeedback && 'bg-card border-border hover:border-primary hover:bg-primary/5'
+                    )}
+                  >
+                    {option}
+                  </motion.button>
+                ))}
+              </div>
+            )}
           </motion.div>
         </AnimatePresence>
       </div>
@@ -385,7 +445,7 @@ export default function QuickReviewPage() {
                   {isCorrect ? (
                     <Check className="w-6 h-6 text-white" />
                   ) : (
-                    <X className="w-6 h-6 text-white" />
+                    <RefreshCw className="w-6 h-6 text-white" />
                   )}
                 </motion.div>
                 <div>
@@ -393,12 +453,25 @@ export default function QuickReviewPage() {
                     'text-xl font-bold',
                     isCorrect ? 'text-primary' : 'text-destructive'
                   )}>
-                    {isCorrect ? 'Excellent !' : 'Pas tout à fait...'}
+                    {isCorrect ? 'Excellent !' : 'Continue !'}
                   </h3>
                   {!isCorrect && (
-                    <p className="text-muted-foreground">
-                      La bonne réponse était : <strong>{currentExercise.correct_answer}</strong>
-                    </p>
+                    <div className="space-y-1">
+                      <p className="text-muted-foreground">
+                        La bonne réponse était : <strong>
+                          {isTrueFalseExercise(exerciseType) 
+                            ? formatTrueFalseAnswer(currentExercise.correct_answer)
+                            : currentExercise.correct_answer}
+                        </strong>
+                      </p>
+                      <motion.p 
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="text-sm text-orange-600 font-medium"
+                      >
+                        {currentErrorPhrase}
+                      </motion.p>
+                    </div>
                   )}
                 </div>
               </div>
