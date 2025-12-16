@@ -74,13 +74,44 @@ export default function GamificationEngine() {
     setHasChanges(true);
   };
 
-  const updateCombo = (key: keyof GamificationSettings['xp']['combo'], value: number) => {
+  const addComboLevel = () => {
+    if (!localSettings) return;
+    const newLevel = { 
+      threshold: (localSettings.xp.comboLevels.length + 1) * 3, 
+      bonusXp: (localSettings.xp.comboLevels.length + 1) * 5, 
+      label: 'NOUVEAU!' 
+    };
+    setLocalSettings({
+      ...localSettings,
+      xp: { 
+        ...localSettings.xp, 
+        comboLevels: [...localSettings.xp.comboLevels, newLevel]
+      },
+    });
+    setHasChanges(true);
+  };
+
+  const removeComboLevel = (index: number) => {
     if (!localSettings) return;
     setLocalSettings({
       ...localSettings,
       xp: { 
         ...localSettings.xp, 
-        combo: { ...localSettings.xp.combo, [key]: value } 
+        comboLevels: localSettings.xp.comboLevels.filter((_, i) => i !== index)
+      },
+    });
+    setHasChanges(true);
+  };
+
+  const updateComboLevel = (index: number, field: 'threshold' | 'bonusXp' | 'label', value: number | string) => {
+    if (!localSettings) return;
+    const newLevels = [...localSettings.xp.comboLevels];
+    newLevels[index] = { ...newLevels[index], [field]: value };
+    setLocalSettings({
+      ...localSettings,
+      xp: { 
+        ...localSettings.xp, 
+        comboLevels: newLevels
       },
     });
     setHasChanges(true);
@@ -317,86 +348,6 @@ export default function GamificationEngine() {
             </CardContent>
           </Card>
 
-          {/* Système de Combo */}
-          <Card className="shadow-soft border-2 border-orange-500/20">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Flame className="w-5 h-5 text-orange-500" />
-                Système de Combo
-              </CardTitle>
-              <CardDescription>Récompensez les séries de bonnes réponses</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="space-y-2">
-                  <Label className="flex items-center gap-2">
-                    <Target className="w-4 h-4 text-orange-500" />
-                    Réponses pour combo
-                  </Label>
-                  <Input
-                    type="number"
-                    value={localSettings.xp.combo.threshold}
-                    onChange={(e) => updateCombo('threshold', parseInt(e.target.value) || 0)}
-                    className="text-lg font-semibold"
-                  />
-                  <p className="text-xs text-muted-foreground">Nombre de bonnes réponses d'affilée</p>
-                </div>
-                <div className="space-y-2">
-                  <Label className="flex items-center gap-2">
-                    <Zap className="w-4 h-4 text-yellow-500" />
-                    XP bonus par combo
-                  </Label>
-                  <Input
-                    type="number"
-                    value={localSettings.xp.combo.bonusXp}
-                    onChange={(e) => updateCombo('bonusXp', parseInt(e.target.value) || 0)}
-                    className="text-lg font-semibold"
-                  />
-                  <p className="text-xs text-muted-foreground">XP supplémentaires par palier</p>
-                </div>
-                <div className="space-y-2">
-                  <Label className="flex items-center gap-2">
-                    <Crown className="w-4 h-4 text-purple-500" />
-                    Multiplicateur max
-                  </Label>
-                  <Input
-                    type="number"
-                    value={localSettings.xp.combo.maxMultiplier}
-                    onChange={(e) => updateCombo('maxMultiplier', parseInt(e.target.value) || 0)}
-                    className="text-lg font-semibold"
-                  />
-                  <p className="text-xs text-muted-foreground">Ex: x3 = triple XP max</p>
-                </div>
-              </div>
-
-              {/* Combo Preview Animation */}
-              <div className="mt-6 p-6 bg-gradient-to-br from-orange-500/10 via-amber-500/10 to-yellow-500/10 rounded-2xl">
-                <p className="text-sm text-muted-foreground mb-4 text-center">Aperçu des niveaux de combo</p>
-                <div className="flex flex-wrap justify-center gap-3">
-                  {[
-                    { count: 3, text: 'COMBO!', emoji: '✨', color: 'from-primary to-emerald-400' },
-                    { count: 5, text: 'SUPER!', emoji: '🌟', color: 'from-yellow-500 to-orange-400' },
-                    { count: 7, text: 'INCROYABLE!', emoji: '⚡️', color: 'from-purple-500 to-pink-500' },
-                    { count: 10, text: 'LÉGENDAIRE!', emoji: '🔥', color: 'from-red-500 to-orange-500' },
-                  ].map((level) => (
-                    <div 
-                      key={level.count}
-                      className={`bg-gradient-to-r ${level.color} text-white px-4 py-2 rounded-xl shadow-lg flex items-center gap-2`}
-                    >
-                      <span className="text-xl">{level.emoji}</span>
-                      <div className="text-center">
-                        <div className="font-bold text-sm">{level.text}</div>
-                        <div className="text-xs opacity-80">x{level.count}+</div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <p className="text-center text-sm mt-4 text-muted-foreground">
-                  À x{localSettings.xp.combo.threshold} bonnes réponses → +{localSettings.xp.combo.bonusXp} XP bonus
-                </p>
-              </div>
-            </CardContent>
-          </Card>
 
           {/* XP Dojo */}
           <Card className="shadow-soft">

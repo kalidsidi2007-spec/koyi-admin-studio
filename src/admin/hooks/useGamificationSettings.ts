@@ -21,12 +21,12 @@ export interface GamificationSettings {
       sentence_reconstruction: number;
       matching_pairs: number;
     };
-    // Système de combo
-    combo: {
-      threshold: number; // Nombre de bonnes réponses pour un combo
-      bonusXp: number; // XP bonus par combo
-      maxMultiplier: number; // Multiplicateur max (ex: x3)
-    };
+    // Système de combo - niveaux personnalisables avec bonus additifs
+    comboLevels: Array<{
+      threshold: number; // Nombre de bonnes réponses consécutives
+      bonusXp: number; // XP bonus ajouté (additif, pas multiplicateur)
+      label: string; // Nom affiché (ex: "COMBO!", "SUPER!")
+    }>;
     // Dojo
     errorCorrected: number;
     errorMastered: number;
@@ -72,11 +72,12 @@ const DEFAULT_SETTINGS: GamificationSettings = {
       sentence_reconstruction: 15,
       matching_pairs: 12,
     },
-    combo: {
-      threshold: 3,
-      bonusXp: 5,
-      maxMultiplier: 3,
-    },
+    comboLevels: [
+      { threshold: 3, bonusXp: 5, label: 'COMBO!' },
+      { threshold: 5, bonusXp: 10, label: 'SUPER!' },
+      { threshold: 7, bonusXp: 15, label: 'INCROYABLE!' },
+      { threshold: 10, bonusXp: 25, label: 'LÉGENDAIRE!' },
+    ],
     errorCorrected: 8,
     errorMastered: 20,
     hardModeComplete: 30,
@@ -130,7 +131,7 @@ export function useGamificationSettings() {
           ...DEFAULT_SETTINGS.xp, 
           ...storedSettings?.xp,
           byExerciseType: { ...DEFAULT_SETTINGS.xp.byExerciseType, ...storedSettings?.xp?.byExerciseType },
-          combo: { ...DEFAULT_SETTINGS.xp.combo, ...storedSettings?.xp?.combo },
+          comboLevels: storedSettings?.xp?.comboLevels || DEFAULT_SETTINGS.xp.comboLevels,
         },
         gems: { ...DEFAULT_SETTINGS.gems, ...storedSettings?.gems },
         lives: { ...DEFAULT_SETTINGS.lives, ...storedSettings?.lives },
