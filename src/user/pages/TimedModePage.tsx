@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { Timer, ArrowLeft, CheckCircle2, XCircle, Zap, Trophy, Sparkles, Flame, Star, ThumbsUp, ThumbsDown } from 'lucide-react';
@@ -8,6 +8,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
+import { useSoundEffects } from '@/user/hooks/useSoundEffects';
+import confetti from 'canvas-confetti';
 
 const TIME_LIMIT = 60; // 60 seconds
 
@@ -15,6 +17,8 @@ export default function TimedModePage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { playCorrectSound, playErrorSound, playVraiSound, playFauxSound } = useSoundEffects();
+  const trueFalseStreak = useRef(0);
   const [timeLeft, setTimeLeft] = useState(TIME_LIMIT);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [score, setScore] = useState(0);
@@ -168,16 +172,60 @@ export default function TimedModePage() {
     return weekStart.toISOString().split('T')[0];
   };
 
+  const isTrueFalseExercise = (type: string): boolean => {
+    return type === 'true_false' || type === 'Vrai ou Faux';
+  };
+
+  const normalizeTrueFalseAnswer = (answer: string): string => {
+    const lowerAnswer = answer.toLowerCase().trim();
+    if (lowerAnswer === 'vrai' || lowerAnswer === 'true') return 'true';
+    if (lowerAnswer === 'faux' || lowerAnswer === 'false') return 'false';
+    return answer;
+  };
+
   const handleAnswer = useCallback((answer: string) => {
     if (selectedAnswer !== null || !exercises) return;
 
     const currentExercise = exercises[currentIndex];
-    const correct = answer === currentExercise.correct_answer;
+    
+    // Check correctness with T/F normalization
+    let correct: boolean;
+    if (isTrueFalseExercise(currentExercise.type)) {
+      const normalizedAnswer = normalizeTrueFalseAnswer(answer);
+      const normalizedCorrect = normalizeTrueFalseAnswer(currentExercise.correct_answer);
+      correct = normalizedAnswer === normalizedCorrect;
+    } else {
+      correct = answer === currentExercise.correct_answer;
+    }
     
     setSelectedAnswer(answer);
     setIsCorrect(correct);
     
     if (correct) {
+      // Play specific sounds for T/F
+      if (isTrueFalseExercise(currentExercise.type)) {
+        const normalizedCorrect = normalizeTrueFalseAnswer(currentExercise.correct_answer);
+        if (normalizedCorrect === 'true') {
+          playVraiSound();
+        } else {
+          playFauxSound();
+        }
+        
+        trueFalseStreak.current += 1;
+        if (trueFalseStreak.current === 4) {
+          confetti({
+            particleCount: 100,
+            spread: 70,
+            origin: { y: 0.6 },
+            colors: ['#10b981', '#f97316', '#3b82f6', '#fbbf24']
+          });
+          trueFalseStreak.current = 0;
+        }
+      } else {
+        playCorrectSound();
+        trueFalseStreak.current = 0;
+      }
+      
       setScore(prev => prev + 1);
       setCombo(prev => {
         const newCombo = prev + 1;
@@ -189,6 +237,8 @@ export default function TimedModePage() {
         return newCombo;
       });
     } else {
+      playErrorSound();
+      trueFalseStreak.current = 0;
       setCombo(0);
       setShakeScreen(true);
       setTimeout(() => setShakeScreen(false), 300);
@@ -203,7 +253,7 @@ export default function TimedModePage() {
         setIsFinished(true);
       }
     }, 400);
-  }, [selectedAnswer, exercises, currentIndex, maxCombo]);
+  }, [selectedAnswer, exercises, currentIndex, maxCombo, playCorrectSound, playErrorSound, playVraiSound, playFauxSound]);
 
   useEffect(() => {
     if (isFinished && score > 0) {
