@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useExercises, useCreateExercise, useDeleteExercise, useUpdateExercise } from '@/hooks/useExercises';
 import { useLessons, useCreateLesson } from '@/hooks/useLessons';
@@ -19,9 +19,15 @@ import {
   X,
   Sparkles,
   Pencil,
-  Check
+  Check,
+  Mic,
+  Square,
+  Play,
+  RefreshCw,
+  Headphones
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
 
 type ExerciseType = typeof EXERCISE_TYPES[number];
 
@@ -36,6 +42,7 @@ interface ExerciseFormData {
   prompt: string;
   correct_answer: string;
   distractors: string[];
+  audio_url: string | null;
 }
 
 export default function ExerciseEditor({ courseId, courseTitle, onBack }: ExerciseEditorProps) {
@@ -55,7 +62,90 @@ export default function ExerciseEditor({ courseId, courseTitle, onBack }: Exerci
     prompt: '',
     correct_answer: '',
     distractors: ['', '', ''],
+    audio_url: null,
   });
+  
+  // Audio recording state
+  const [isRecording, setIsRecording] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+
+  const startRecording = async () => {
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        toast.error('Votre navigateur ne supporte pas l\'enregistrement audio');
+        return;
+      }
+
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      
+      let mimeType = 'audio/webm;codecs=opus';
+      if (!MediaRecorder.isTypeSupported(mimeType)) {
+        mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : 'audio/mp4';
+      }
+
+      const mediaRecorder = new MediaRecorder(stream, { mimeType });
+      mediaRecorderRef.current = mediaRecorder;
+      chunksRef.current = [];
+
+      mediaRecorder.ondataavailable = (e) => {
+        if (e.data.size > 0) chunksRef.current.push(e.data);
+      };
+
+      mediaRecorder.onstop = async () => {
+        const blob = new Blob(chunksRef.current, { type: mimeType });
+        stream.getTracks().forEach(track => track.stop());
+        await uploadAudio(blob);
+      };
+
+      mediaRecorder.start(1000);
+      setIsRecording(true);
+      toast.success('🎙️ Enregistrement démarré');
+    } catch (error: any) {
+      if (error.name === 'NotAllowedError') {
+        toast.error('Permission microphone refusée');
+      } else {
+        toast.error('Erreur: ' + error.message);
+      }
+    }
+  };
+
+  const stopRecording = () => {
+    if (mediaRecorderRef.current && isRecording) {
+      mediaRecorderRef.current.stop();
+      setIsRecording(false);
+      toast.info('Traitement de l\'audio...');
+    }
+  };
+
+  const uploadAudio = async (blob: Blob) => {
+    setIsUploading(true);
+    try {
+      const fileName = `admin_audio_${Date.now()}.webm`;
+      const { data, error } = await supabase.storage
+        .from('audio-files')
+        .upload(fileName, blob, { contentType: 'audio/webm', upsert: true });
+
+      if (error) throw error;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('audio-files')
+        .getPublicUrl(data.path);
+
+      setExerciseForm(prev => ({ ...prev, audio_url: publicUrl }));
+      toast.success('✅ Audio enregistré avec succès');
+    } catch (error: any) {
+      toast.error('Erreur upload: ' + error.message);
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const removeAudio = () => {
+    setExerciseForm(prev => ({ ...prev, audio_url: null }));
+    toast.info('Audio supprimé');
+  };
 
   const handleAddLesson = async () => {
     if (!newLessonTitle.trim()) return;
@@ -82,7 +172,7 @@ export default function ExerciseEditor({ courseId, courseTitle, onBack }: Exerci
       prompt: exerciseForm.prompt,
       correct_answer: exerciseForm.correct_answer,
       distractors: exerciseForm.distractors.filter(d => d.trim()),
-      audio_url: null,
+      audio_url: exerciseForm.audio_url,
     });
 
     setExerciseForm({
@@ -90,6 +180,7 @@ export default function ExerciseEditor({ courseId, courseTitle, onBack }: Exerci
       prompt: '',
       correct_answer: '',
       distractors: ['', '', ''],
+      audio_url: null,
     });
     setIsAddingExercise(null);
   };
@@ -116,6 +207,7 @@ export default function ExerciseEditor({ courseId, courseTitle, onBack }: Exerci
       prompt: exerciseForm.prompt,
       correct_answer: exerciseForm.correct_answer,
       distractors: exerciseForm.distractors.filter(d => d.trim()),
+      audio_url: exerciseForm.audio_url,
     });
 
     setExerciseForm({
@@ -123,6 +215,7 @@ export default function ExerciseEditor({ courseId, courseTitle, onBack }: Exerci
       prompt: '',
       correct_answer: '',
       distractors: ['', '', ''],
+      audio_url: null,
     });
     setEditingExercise(null);
   };
@@ -133,6 +226,7 @@ export default function ExerciseEditor({ courseId, courseTitle, onBack }: Exerci
       prompt: exercise.prompt,
       correct_answer: exercise.correct_answer,
       distractors: exercise.distractors || ['', '', ''],
+      audio_url: exercise.audio_url || null,
     });
     setEditingExercise(exercise.id);
     setIsAddingExercise(null);
@@ -267,10 +361,16 @@ export default function ExerciseEditor({ courseId, courseTitle, onBack }: Exerci
                     prompt: '',
                     correct_answer: '',
                     distractors: ['', '', ''],
+                    audio_url: null,
                   });
                 }}
                 onUpdateExercise={(id) => handleUpdateExercise(id, lesson.id)}
                 isUpdatingExercise={updateExercise.isPending}
+                isRecording={isRecording}
+                isUploading={isUploading}
+                onStartRecording={startRecording}
+                onStopRecording={stopRecording}
+                onRemoveAudio={removeAudio}
               />
             ))}
           </div>
@@ -300,6 +400,12 @@ interface LessonCardProps {
   onCancelEditExercise: () => void;
   onUpdateExercise: (id: string) => void;
   isUpdatingExercise: boolean;
+  // Audio props
+  isRecording: boolean;
+  isUploading: boolean;
+  onStartRecording: () => void;
+  onStopRecording: () => void;
+  onRemoveAudio: () => void;
 }
 
 function LessonCard({
@@ -322,6 +428,11 @@ function LessonCard({
   onCancelEditExercise,
   onUpdateExercise,
   isUpdatingExercise,
+  isRecording,
+  isUploading,
+  onStartRecording,
+  onStopRecording,
+  onRemoveAudio,
 }: LessonCardProps) {
   const { data: exercises, isLoading: exercisesLoading } = useExercises(lesson.id);
 
@@ -441,7 +552,90 @@ function LessonCard({
                         </div>
                       )}
 
-                      {/* Distractors (for MCQ) */}
+                      {/* Audio Recording Section for Listen & Write (Edit mode) */}
+                      {exerciseForm.type === 'listen_write' && (
+                        <motion.div 
+                          initial={{ opacity: 0, y: -10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          className="p-4 rounded-xl bg-gradient-to-br from-pink-500/20 to-rose-500/20 border-2 border-pink-500/40"
+                        >
+                          <label className="text-sm font-bold flex items-center gap-2 mb-3 text-pink-600">
+                            <Headphones className="w-5 h-5" />
+                            🎙️ Enregistrement Audio (Obligatoire)
+                          </label>
+                          
+                          {exerciseForm.audio_url ? (
+                            <div className="space-y-3">
+                              <div className="flex items-center gap-2 p-3 bg-background/80 rounded-xl">
+                                <Play className="w-4 h-4 text-pink-500" />
+                                <audio src={exerciseForm.audio_url} controls className="flex-1 h-8" />
+                              </div>
+                              <div className="flex gap-2">
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={onRemoveAudio}
+                                  className="flex-1 border-red-500/30 text-red-500 hover:bg-red-500/10"
+                                >
+                                  <X className="w-4 h-4 mr-2" />
+                                  Supprimer
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={onStartRecording}
+                                  disabled={isRecording || isUploading}
+                                  className="flex-1 border-pink-500/30 text-pink-500 hover:bg-pink-500/10"
+                                >
+                                  <RefreshCw className="w-4 h-4 mr-2" />
+                                  Remplacer
+                                </Button>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="text-center py-4">
+                              {isRecording ? (
+                                <motion.div
+                                  initial={{ scale: 0.9 }}
+                                  animate={{ scale: [1, 1.1, 1] }}
+                                  transition={{ repeat: Infinity, duration: 1 }}
+                                >
+                                  <Button
+                                    type="button"
+                                    onClick={onStopRecording}
+                                    className="bg-red-500 hover:bg-red-600 text-white px-6 py-3 rounded-full"
+                                  >
+                                    <Square className="w-5 h-5 mr-2 fill-current" />
+                                    Arrêter l'enregistrement
+                                  </Button>
+                                  <p className="text-xs text-red-500 mt-2 animate-pulse">🔴 Enregistrement en cours...</p>
+                                </motion.div>
+                              ) : isUploading ? (
+                                <div className="flex items-center justify-center gap-2">
+                                  <Loader2 className="w-5 h-5 animate-spin text-pink-500" />
+                                  <span className="text-sm text-muted-foreground">Upload en cours...</span>
+                                </div>
+                              ) : (
+                                <div className="space-y-3">
+                                  <Button
+                                    type="button"
+                                    onClick={onStartRecording}
+                                    className="bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 text-white px-6 py-3 rounded-full"
+                                  >
+                                    <Mic className="w-5 h-5 mr-2" />
+                                    🎤 Enregistrer l'audio
+                                  </Button>
+                                  <p className="text-xs text-muted-foreground">
+                                    Cliquez pour enregistrer le mot/phrase à écouter
+                                  </p>
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </motion.div>
+                      )}
                       {needsDistractors(exerciseForm.type) && (
                         <div>
                           <label className="block text-sm font-medium mb-2">
@@ -604,6 +798,91 @@ function LessonCard({
                         placeholder="Ex: Sannu"
                       />
                     </div>
+                  )}
+
+                  {/* Audio Recording Section for Listen & Write */}
+                  {exerciseForm.type === 'listen_write' && (
+                    <motion.div 
+                      initial={{ opacity: 0, y: -10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="p-4 rounded-xl bg-gradient-to-br from-pink-500/20 to-rose-500/20 border-2 border-pink-500/40"
+                    >
+                      <label className="text-sm font-bold flex items-center gap-2 mb-3 text-pink-600">
+                        <Headphones className="w-5 h-5" />
+                        🎙️ Enregistrement Audio (Obligatoire)
+                      </label>
+                      
+                      {exerciseForm.audio_url ? (
+                        <div className="space-y-3">
+                          <div className="flex items-center gap-2 p-3 bg-background/80 rounded-xl">
+                            <Play className="w-4 h-4 text-pink-500" />
+                            <audio src={exerciseForm.audio_url} controls className="flex-1 h-8" />
+                          </div>
+                          <div className="flex gap-2">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={onRemoveAudio}
+                              className="flex-1 border-red-500/30 text-red-500 hover:bg-red-500/10"
+                            >
+                              <X className="w-4 h-4 mr-2" />
+                              Supprimer
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={onStartRecording}
+                              disabled={isRecording || isUploading}
+                              className="flex-1 border-pink-500/30 text-pink-500 hover:bg-pink-500/10"
+                            >
+                              <RefreshCw className="w-4 h-4 mr-2" />
+                              Remplacer
+                            </Button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="text-center py-4">
+                          {isRecording ? (
+                            <motion.div
+                              initial={{ scale: 0.9 }}
+                              animate={{ scale: [1, 1.1, 1] }}
+                              transition={{ repeat: Infinity, duration: 1 }}
+                            >
+                              <Button
+                                type="button"
+                                onClick={onStopRecording}
+                                className="bg-red-500 hover:bg-red-600 text-white px-6 py-3 rounded-full"
+                              >
+                                <Square className="w-5 h-5 mr-2 fill-current" />
+                                Arrêter l'enregistrement
+                              </Button>
+                              <p className="text-xs text-red-500 mt-2 animate-pulse">🔴 Enregistrement en cours...</p>
+                            </motion.div>
+                          ) : isUploading ? (
+                            <div className="flex items-center justify-center gap-2">
+                              <Loader2 className="w-5 h-5 animate-spin text-pink-500" />
+                              <span className="text-sm text-muted-foreground">Upload en cours...</span>
+                            </div>
+                          ) : (
+                            <div className="space-y-3">
+                              <Button
+                                type="button"
+                                onClick={onStartRecording}
+                                className="bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 text-white px-6 py-3 rounded-full"
+                              >
+                                <Mic className="w-5 h-5 mr-2" />
+                                🎤 Enregistrer l'audio
+                              </Button>
+                              <p className="text-xs text-muted-foreground">
+                                Cliquez pour enregistrer le mot/phrase à écouter
+                              </p>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </motion.div>
                   )}
 
                   {/* Distractors (for MCQ) */}
