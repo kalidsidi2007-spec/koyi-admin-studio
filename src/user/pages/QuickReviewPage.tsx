@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils';
 import { useGame } from '@/contexts/GameContext';
 import { useGamificationSettings } from '@/admin/hooks/useGamificationSettings';
 import { getRandomErrorPhrase, formatTrueFalseAnswer, getRandomCompletionPhrase } from '@/user/utils/encouragementPhrases';
+import { useSoundEffects } from '@/user/hooks/useSoundEffects';
 
 interface Exercise {
   id: string;
@@ -26,6 +27,7 @@ export default function QuickReviewPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { addXP, addGems, loseLife, lives } = useGame();
+  const { playCorrectSound, playErrorSound } = useSoundEffects();
   const { data: gamificationSettings } = useGamificationSettings();
   
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -118,8 +120,10 @@ export default function QuickReviewPage() {
     const xpPerCorrect = gamificationSettings?.xp.exerciseCorrect || 10;
 
     if (correct) {
+      playCorrectSound();
       setScore(prev => prev + xpPerCorrect);
     } else {
+      playErrorSound();
       setCurrentErrorPhrase(getRandomErrorPhrase());
       loseLife();
     }

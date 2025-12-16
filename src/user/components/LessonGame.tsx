@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, useParams } from 'react-router-dom';
-import { X, Volume2, Loader2, AlertTriangle, Zap, RefreshCw } from 'lucide-react';
+import { X, Volume2, Loader2, AlertTriangle, Zap, RefreshCw, AlertCircle } from 'lucide-react';
 import { useGame } from '@/contexts/GameContext';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -13,6 +13,7 @@ import { ComboAnimation, ComboIndicator } from './ComboAnimation';
 import { useGamificationSettings } from '@/admin/hooks/useGamificationSettings';
 import { getXPBoostBonus } from '@/user/pages/ShopPage';
 import { getRandomErrorPhrase, formatTrueFalseAnswer } from '@/user/utils/encouragementPhrases';
+import { useSoundEffects } from '@/user/hooks/useSoundEffects';
 
 interface Exercise {
   id: string;
@@ -30,6 +31,7 @@ export function LessonGame() {
   const { updateStreakOnLessonComplete } = useStreak();
   const completeLessonMutation = useCompleteLesson();
   const saveErrorMutation = useSaveExerciseError();
+  const { playCorrectSound, playErrorSound } = useSoundEffects();
   
   // Load gamification settings from admin
   const { data: gamificationSettings } = useGamificationSettings();
@@ -51,6 +53,7 @@ export function LessonGame() {
   
   // Track failed exercises to repeat at the end
   const [failedExercises, setFailedExercises] = useState<Exercise[]>([]);
+  const [reviewExercises, setReviewExercises] = useState<Exercise[]>([]); // Current round of exercises to review
   const [isReviewMode, setIsReviewMode] = useState(false);
   const [currentErrorPhrase, setCurrentErrorPhrase] = useState('');
   
@@ -60,14 +63,18 @@ export function LessonGame() {
   const [lastXpGain, setLastXpGain] = useState(0);
   const [showXpGain, setShowXpGain] = useState(false);
 
-  // Get current exercise list (original or failed ones in review mode)
-  const currentExerciseList = isReviewMode ? failedExercises : (exercises || []);
+  // Get current exercise list (original or review exercises in review mode)
+  const currentExerciseList = isReviewMode ? reviewExercises : (exercises || []);
   const exercise = currentExerciseList?.[currentIndex];
-  const totalExercises = (exercises?.length || 0) + failedExercises.length;
-  const completedCount = isReviewMode 
-    ? (exercises?.length || 0) + currentIndex 
-    : currentIndex;
-  const progress = totalExercises > 0 ? (completedCount / totalExercises) * 100 : 0;
+  
+  // Calculate remaining errors to review (current round + accumulated)
+  const remainingErrorsCount = isReviewMode 
+    ? Math.max(0, reviewExercises.length - currentIndex - 1) + failedExercises.length 
+    : failedExercises.length;
+  
+  // Progress calculation  
+  const totalOriginalExercises = exercises?.length || 0;
+  const progress = totalOriginalExercises > 0 ? ((Math.min(currentIndex + 1, totalOriginalExercises)) / totalOriginalExercises) * 100 : 0;
   
   // Find course_id for the current lesson
   const currentLesson = lessons?.find(l => l.id === lessonId);
@@ -165,6 +172,9 @@ export function LessonGame() {
     setIsCorrect(correct);
 
     if (correct) {
+      // Play success sound
+      playCorrectSound();
+      
       const baseXp = getXpForExercise(exercise.type);
       const newCombo = comboCount + 1;
       setComboCount(newCombo);
@@ -187,19 +197,17 @@ export function LessonGame() {
         setTimeout(() => setShowCombo(false), 2000);
       }
     } else {
+      // Play error sound
+      playErrorSound();
+      
       // Reset combo on wrong answer
       setComboCount(0);
       
       // Set encouraging phrase
       setCurrentErrorPhrase(getRandomErrorPhrase());
       
-      // Add this exercise to failed exercises to repeat later (only if not already in review mode for this exercise)
-      if (!isReviewMode) {
-        setFailedExercises(prev => [...prev, exercise]);
-      } else {
-        // In review mode, add back to the end
-        setFailedExercises(prev => [...prev, exercise]);
-      }
+      // Add this exercise to failed exercises to repeat later
+      setFailedExercises(prev => [...prev, exercise]);
       
       // Lose life only during lesson (not practice/dojo)
       loseLife();
@@ -224,34 +232,35 @@ export function LessonGame() {
   };
 
   const handleContinue = () => {
-    const exerciseList = isReviewMode ? failedExercises : (exercises || []);
+    const exerciseList = isReviewMode ? reviewExercises : (exercises || []);
     
     if (currentIndex + 1 >= exerciseList.length) {
-      // Check if we need to switch to review mode
+      // Check if we need to switch to review mode OR continue review with new failed exercises
       if (!isReviewMode && failedExercises.length > 0) {
-        // Switch to review mode to repeat failed exercises
+        // Switch to review mode - copy failed exercises to reviewExercises
+        setReviewExercises([...failedExercises]);
+        setFailedExercises([]); // Clear for next round
         setIsReviewMode(true);
         setCurrentIndex(0);
         setSelectedAnswer(null);
         setShowFeedback(false);
         setIsFlipped(false);
-        // Clear the failed exercises list for this round
-        setFailedExercises([]);
         return;
       }
       
-      // Check if still have failed exercises in review mode
+      // In review mode, check if we have new failed exercises from this round
       if (isReviewMode && failedExercises.length > 0) {
-        // Continue reviewing
+        // Continue reviewing with the newly failed exercises
+        setReviewExercises([...failedExercises]);
+        setFailedExercises([]); // Clear for next round
         setCurrentIndex(0);
         setSelectedAnswer(null);
         setShowFeedback(false);
         setIsFlipped(false);
-        setFailedExercises([]);
         return;
       }
       
-      // Lesson complete - save to database
+      // All exercises completed correctly - Lesson complete!
       addXP(score);
       completeLocalLesson(lessonId || '');
       
@@ -389,9 +398,46 @@ export function LessonGame() {
           <X className="w-6 h-6" />
         </Button>
         <Progress value={progress} className="flex-1 h-3" />
+        
+        {/* Error counter - shows remaining exercises to review */}
+        <AnimatePresence>
+          {(remainingErrorsCount > 0 || isReviewMode) && (
+            <motion.div
+              initial={{ scale: 0, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0, opacity: 0 }}
+              className="flex items-center gap-1 bg-orange-100 px-3 py-1 rounded-full"
+            >
+              <AlertCircle className="w-4 h-4 text-orange-600" />
+              <span className="text-sm font-semibold text-orange-600">
+                {remainingErrorsCount > 0 ? remainingErrorsCount : '✓'}
+              </span>
+            </motion.div>
+          )}
+        </AnimatePresence>
+        
         {/* Combo Indicator in header */}
         <ComboIndicator comboCount={comboCount} />
       </header>
+
+      {/* Review Mode Banner */}
+      <AnimatePresence>
+        {isReviewMode && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            className="bg-gradient-to-r from-orange-500 to-amber-500 text-white px-4 py-2 text-center"
+          >
+            <div className="flex items-center justify-center gap-2">
+              <RefreshCw className="w-4 h-4 animate-spin" />
+              <span className="font-medium text-sm">
+                Mode Révision - Trouve la bonne réponse pour terminer !
+              </span>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Exercise Content */}
       <div className="flex-1 flex flex-col items-center justify-center p-6">
