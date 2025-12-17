@@ -96,7 +96,7 @@ export function CourseDetailModal({
         .select('id')
         .eq('course_id', course.id)
         .eq('user_id', user.id)
-        .single();
+        .maybeSingle();
       setIsLiked(!!like);
 
       const { data: fav } = await supabase
@@ -104,7 +104,7 @@ export function CourseDetailModal({
         .select('id')
         .eq('course_id', course.id)
         .eq('user_id', user.id)
-        .single();
+        .maybeSingle();
       setIsFavorited(!!fav);
 
       const { data: rating } = await supabase
@@ -112,7 +112,7 @@ export function CourseDetailModal({
         .select('rating')
         .eq('course_id', course.id)
         .eq('user_id', user.id)
-        .single();
+        .maybeSingle();
       setUserRating(rating?.rating || 0);
     }
   };
