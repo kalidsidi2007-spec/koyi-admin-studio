@@ -602,7 +602,7 @@ const addLesson = () => {
         .select()
         .eq('course_id', courseId)
         .eq('user_id', user.id)
-        .single();
+        .maybeSingle();
 
       if (existing) {
         await supabase.from('course_favorites').delete().eq('id', existing.id);
@@ -624,17 +624,34 @@ const addLesson = () => {
         .select()
         .eq('course_id', courseId)
         .eq('user_id', user.id)
-        .single();
+        .maybeSingle();
 
       if (existing) {
         await supabase.from('course_ratings').update({ rating }).eq('id', existing.id);
       } else {
         await supabase.from('course_ratings').insert({ course_id: courseId, user_id: user.id, rating });
       }
+      
+      // Recalculate and update average rating
+      const { data: allRatings } = await supabase
+        .from('course_ratings')
+        .select('rating')
+        .eq('course_id', courseId);
+      
+      if (allRatings && allRatings.length > 0) {
+        const avgRating = allRatings.reduce((sum, r) => sum + r.rating, 0) / allRatings.length;
+        await supabase
+          .from('user_created_courses')
+          .update({ average_rating: avgRating })
+          .eq('id', courseId);
+      }
+      
       toast.success('Note enregistrée!');
-      fetchCourses();
+      await fetchCourses();
+      queryClient.invalidateQueries({ queryKey: ['user-created-courses'] });
     } catch (error) {
       console.error('Error rating:', error);
+      toast.error('Erreur lors de la notation');
     }
   };
 
