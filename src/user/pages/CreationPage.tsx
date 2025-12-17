@@ -151,6 +151,9 @@ const [lessons, setLessons] = useState<Lesson[]>([
         fetchCourses();
         fetchUserStats();
       })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'course_favorites' }, () => {
+        fetchCourses();
+      })
       .subscribe();
 
     return () => {
@@ -606,13 +609,31 @@ const addLesson = () => {
 
       if (existing) {
         await supabase.from('course_favorites').delete().eq('id', existing.id);
+        // Decrement favorites_count
+        const course = [...myCourses, ...publicCourses].find(c => c.id === courseId);
+        if (course) {
+          await supabase.from('user_created_courses').update({ 
+            favorites_count: Math.max(0, (course.favorites_count || 1) - 1)
+          }).eq('id', courseId);
+        }
         toast.success('Retiré des favoris');
       } else {
         await supabase.from('course_favorites').insert({ course_id: courseId, user_id: user.id });
+        // Increment favorites_count
+        const course = [...myCourses, ...publicCourses].find(c => c.id === courseId);
+        if (course) {
+          await supabase.from('user_created_courses').update({ 
+            favorites_count: (course.favorites_count || 0) + 1
+          }).eq('id', courseId);
+        }
         toast.success('Ajouté aux favoris!');
       }
+      // Refresh courses and invalidate cache
+      await fetchCourses();
+      queryClient.invalidateQueries({ queryKey: ['user-created-courses'] });
     } catch (error) {
       console.error('Error favoriting:', error);
+      toast.error('Erreur lors de l\'ajout aux favoris');
     }
   };
 
