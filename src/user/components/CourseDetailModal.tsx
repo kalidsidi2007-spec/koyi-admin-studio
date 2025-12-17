@@ -213,7 +213,7 @@ export function CourseDetailModal({
               )}
 
               {/* Stats */}
-              <div className="grid grid-cols-4 gap-3 mb-6">
+              <div className="grid grid-cols-5 gap-2 mb-6">
                 <motion.div 
                   whileHover={{ scale: 1.05 }}
                   className="text-center p-3 bg-muted/50 rounded-xl"
@@ -221,6 +221,14 @@ export function CourseDetailModal({
                   <Heart className={`w-5 h-5 mx-auto mb-1 ${isLiked ? 'text-red-500 fill-red-500' : 'text-muted-foreground'}`} />
                   <span className="font-bold text-foreground">{course.likes_count || 0}</span>
                   <p className="text-xs text-muted-foreground">Likes</p>
+                </motion.div>
+                <motion.div 
+                  whileHover={{ scale: 1.05 }}
+                  className="text-center p-3 bg-muted/50 rounded-xl"
+                >
+                  <Bookmark className={`w-5 h-5 mx-auto mb-1 ${isFavorited ? 'text-yellow-500 fill-yellow-500' : 'text-muted-foreground'}`} />
+                  <span className="font-bold text-foreground">{course.favorites_count || 0}</span>
+                  <p className="text-xs text-muted-foreground">Favoris</p>
                 </motion.div>
                 <motion.div 
                   whileHover={{ scale: 1.05 }}
