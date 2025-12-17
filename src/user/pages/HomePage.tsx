@@ -7,10 +7,13 @@ import { StreakModal } from '@/user/components/StreakModal';
 import { DailyBonusBanner } from '@/user/components/DailyBonusBanner';
 import { useAuth } from '@/hooks/useAuth';
 import { useStreak } from '@/hooks/useStreak';
+import { supabase } from '@/integrations/supabase/client';
 import { Loader2 } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
 
 export default function HomePage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { user, loading } = useAuth();
   const [isReady, setIsReady] = useState(false);
   const [bannerVisible, setBannerVisible] = useState(true);
@@ -35,15 +38,33 @@ export default function HomePage() {
       return;
     }
 
-    const sourceLang = localStorage.getItem('koyi_source_lang');
-    const targetLang = localStorage.getItem('koyi_target_lang');
-    
-    if (!sourceLang || !targetLang) {
-      navigate('/app/select-language', { replace: true });
-    } else {
-      setIsReady(true);
-    }
-  }, [user, loading, navigate]);
+    // Sync localStorage with database preferences
+    const syncPreferences = async () => {
+      const { data } = await supabase
+        .from('user_language_preferences')
+        .select('source_language, target_language, level')
+        .eq('user_id', user.id)
+        .single();
+      
+      if (data) {
+        // Always sync localStorage with database (DB is source of truth)
+        localStorage.setItem('koyi_source_lang', data.source_language);
+        localStorage.setItem('koyi_target_lang', data.target_language);
+        if (data.level) {
+          localStorage.setItem('koyi_level', data.level);
+        }
+        // Invalidate queries to refresh data with correct language pair
+        queryClient.invalidateQueries({ queryKey: ['user-courses'] });
+        queryClient.invalidateQueries({ queryKey: ['user-lessons'] });
+        setIsReady(true);
+      } else {
+        // No preferences in DB, redirect to language selection
+        navigate('/app/select-language', { replace: true });
+      }
+    };
+
+    syncPreferences();
+  }, [user, loading, navigate, queryClient]);
 
   // Handle scroll for parallax effect
   const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
