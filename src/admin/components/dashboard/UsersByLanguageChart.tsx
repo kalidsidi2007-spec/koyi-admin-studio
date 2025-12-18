@@ -30,7 +30,7 @@ export default function UsersByLanguageChart({ data, isLoading }: UsersByLanguag
   const CustomTooltip = ({ active, payload }: any) => {
     if (active && payload && payload.length) {
       const data = payload[0].payload;
-      const percentage = ((data.value / total) * 100).toFixed(1);
+      const percentage = total > 0 ? ((data.value / total) * 100).toFixed(1) : '0';
       return (
         <motion.div 
           initial={{ opacity: 0, scale: 0.95 }}
