@@ -7,6 +7,7 @@ export interface UserProfile {
   user_id: string;
   display_name: string | null;
   avatar_url: string | null;
+  email: string | null;
   xp_total: number;
   current_streak: number;
   longest_streak: number;
