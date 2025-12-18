@@ -27,7 +27,7 @@ import {
 } from 'lucide-react';
 
 const VIEW_TITLES: Record<ViewType, { title: string; icon: typeof LayoutDashboard }> = {
-  dashboard: { title: 'Tableau de Bord', icon: LayoutDashboard },
+  dashboard: { title: 'Tableau Général', icon: LayoutDashboard },
   courses: { title: 'Courses Studio', icon: BookOpen },
   'new-course': { title: 'Nouveau Cours', icon: Plus },
   'lesson-editor': { title: 'Éditeur de Leçon', icon: BookOpen },
