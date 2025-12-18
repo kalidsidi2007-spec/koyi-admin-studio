@@ -37,6 +37,7 @@ import DojoFriendsLeaderboardPage from "./user/pages/DojoFriendsLeaderboardPage"
 import BossBattlePage from "./user/pages/BossBattlePage";
 import CoopBossBattlePage from "./user/pages/CoopBossBattlePage";
 import FriendCoursesPage from "./user/pages/FriendCoursesPage";
+import ResetPasswordPage from "./pages/ResetPasswordPage";
 
 const queryClient = new QueryClient();
 
@@ -59,6 +60,9 @@ const App = () => (
             {/* Legacy route - redirect to admin */}
             <Route path="/" element={<AdminIndexPage />} />
             <Route path="/auth" element={<AdminAuthPage />} />
+            
+            {/* Password Reset Page */}
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
             
             {/* ========================================= */}
             {/* USER APP (PWA) - /app routes             */}
