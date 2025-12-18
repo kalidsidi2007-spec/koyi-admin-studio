@@ -14,13 +14,15 @@ import {
   Edit, 
   BookOpen,
   Sparkles,
-  FolderOpen,
+  Library,
   GraduationCap,
   Globe,
   ChevronRight,
   Layers,
-  BarChart3,
-  TrendingUp
+  Sprout,
+  TreeDeciduous,
+  TreePine,
+  type LucideIcon
 } from 'lucide-react';
 import CourseCreationWizard from './CourseCreationWizard';
 import ExerciseEditor from './ExerciseEditor';
@@ -40,25 +42,37 @@ import {
 
 type ViewMode = 'list' | 'create' | 'edit-exercises' | 'ai-generate';
 
-const LEVEL_CONFIG = {
+interface LevelConfigItem {
+  icon: LucideIcon;
+  label: string;
+  color: string;
+  iconColor: string;
+  gradient: string;
+  description: string;
+}
+
+const LEVEL_CONFIG: Record<string, LevelConfigItem> = {
   'débutant': { 
-    icon: '🌱', 
+    icon: Sprout, 
     label: 'Débutant',
     color: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20',
+    iconColor: 'text-emerald-500',
     gradient: 'from-emerald-500/10 to-emerald-500/5',
     description: 'Cours pour les personnes qui découvrent la langue'
   },
   'intermédiaire': { 
-    icon: '🌿', 
+    icon: TreeDeciduous, 
     label: 'Intermédiaire',
     color: 'bg-amber-500/10 text-amber-600 border-amber-500/20',
+    iconColor: 'text-amber-500',
     gradient: 'from-amber-500/10 to-amber-500/5',
     description: 'Cours pour ceux qui connaissent les bases'
   },
   'avancé': { 
-    icon: '🌳', 
+    icon: TreePine, 
     label: 'Avancé',
     color: 'bg-rose-500/10 text-rose-600 border-rose-500/20',
+    iconColor: 'text-rose-500',
     gradient: 'from-rose-500/10 to-rose-500/5',
     description: 'Cours pour les apprenants expérimentés'
   },
@@ -226,7 +240,7 @@ export default function CourseStudio() {
           <CardContent className="pt-6">
             <div className="flex items-center gap-4">
               <div className="p-3 bg-primary/20 rounded-xl">
-                <FolderOpen className="w-6 h-6 text-primary" />
+                <Library className="w-6 h-6 text-primary" />
               </div>
               <div>
                 <p className="text-3xl font-bold">{courses?.length || 0}</p>
@@ -236,28 +250,33 @@ export default function CourseStudio() {
           </CardContent>
         </Card>
         
-        {Object.entries(LEVEL_CONFIG).map(([level, config], index) => (
-          <motion.div
-            key={level}
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.3, delay: 0.1 + index * 0.05 }}
-          >
-            <Card className={`bg-gradient-to-br ${config.gradient} border-${level === 'débutant' ? 'emerald' : level === 'intermédiaire' ? 'amber' : 'rose'}-500/20 hover:shadow-md transition-shadow cursor-pointer`}
-              onClick={() => setActiveLevel(level)}
+        {Object.entries(LEVEL_CONFIG).map(([level, config], index) => {
+          const IconComponent = config.icon;
+          return (
+            <motion.div
+              key={level}
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.3, delay: 0.1 + index * 0.05 }}
             >
-              <CardContent className="pt-6">
-                <div className="flex items-center gap-4">
-                  <div className="text-3xl">{config.icon}</div>
-                  <div>
-                    <p className="text-2xl font-bold">{getCoursesByLevel(level).length}</p>
-                    <p className="text-sm text-muted-foreground">{config.label}</p>
+              <Card className={`bg-gradient-to-br ${config.gradient} hover:shadow-md transition-shadow cursor-pointer`}
+                onClick={() => setActiveLevel(level)}
+              >
+                <CardContent className="pt-6">
+                  <div className="flex items-center gap-4">
+                    <div className={`p-3 rounded-xl ${config.color}`}>
+                      <IconComponent className={`w-6 h-6 ${config.iconColor}`} />
+                    </div>
+                    <div>
+                      <p className="text-2xl font-bold">{getCoursesByLevel(level).length}</p>
+                      <p className="text-sm text-muted-foreground">{config.label}</p>
+                    </div>
                   </div>
-                </div>
-              </CardContent>
-            </Card>
-          </motion.div>
-        ))}
+                </CardContent>
+              </Card>
+            </motion.div>
+          );
+        })}
       </motion.div>
 
       {/* Charts Section */}
@@ -302,25 +321,29 @@ export default function CourseStudio() {
             <Tabs value={activeLevel} onValueChange={setActiveLevel} className="w-full">
               <div className="border-b px-6">
                 <TabsList className="h-14 bg-transparent gap-2">
-                  {Object.entries(LEVEL_CONFIG).map(([level, config]) => (
-                    <TabsTrigger 
-                      key={level} 
-                      value={level}
-                      className="data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none gap-2 px-6 h-10 rounded-lg transition-all"
-                    >
-                      <span className="text-lg">{config.icon}</span>
-                      {config.label}
-                      <Badge variant="secondary" className="ml-1 text-xs">
-                        {getCoursesByLevel(level).length}
-                      </Badge>
-                    </TabsTrigger>
-                  ))}
+                  {Object.entries(LEVEL_CONFIG).map(([level, config]) => {
+                    const IconComponent = config.icon;
+                    return (
+                      <TabsTrigger 
+                        key={level} 
+                        value={level}
+                        className="data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none gap-2 px-6 h-10 rounded-lg transition-all"
+                      >
+                        <IconComponent className={`w-4 h-4 ${config.iconColor}`} />
+                        {config.label}
+                        <Badge variant="secondary" className="ml-1 text-xs">
+                          {getCoursesByLevel(level).length}
+                        </Badge>
+                      </TabsTrigger>
+                    );
+                  })}
                 </TabsList>
               </div>
 
               {Object.entries(LEVEL_CONFIG).map(([level, config]) => {
                 const levelCourses = getCoursesByLevel(level);
                 const languagesWithCourses = getLanguagesWithCourses(level);
+                const IconComponent = config.icon;
 
                 return (
                   <TabsContent key={level} value={level} className="m-0">
@@ -329,7 +352,9 @@ export default function CourseStudio() {
                       <div className={`p-4 rounded-xl bg-gradient-to-r ${config.gradient} border`}>
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-3">
-                            <span className="text-4xl">{config.icon}</span>
+                            <div className={`p-3 rounded-xl ${config.color}`}>
+                              <IconComponent className={`w-8 h-8 ${config.iconColor}`} />
+                            </div>
                             <div>
                               <h3 className="text-xl font-bold">{config.label}</h3>
                               <p className="text-sm text-muted-foreground">{config.description}</p>
@@ -374,7 +399,9 @@ export default function CourseStudio() {
                         </div>
                       ) : levelCourses.length === 0 ? (
                         <div className="text-center py-12 bg-muted/30 rounded-xl">
-                          <div className="text-5xl mb-4">{config.icon}</div>
+                          <div className={`mx-auto mb-4 p-4 rounded-full ${config.color} w-fit`}>
+                            <IconComponent className={`w-10 h-10 ${config.iconColor}`} />
+                          </div>
                           <p className="text-muted-foreground mb-4">
                             Aucun cours {config.label.toLowerCase()} disponible
                           </p>
