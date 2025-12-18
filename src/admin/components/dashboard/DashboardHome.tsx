@@ -1,11 +1,14 @@
 import { Users, BookOpen, GraduationCap, Zap, TrendingUp, Trophy, Target, Flame, Activity, Calendar } from 'lucide-react';
 import { useDailyStats, useLanguages, useUserProfiles, useStatsOverview } from '@/hooks/useStats';
 import { useUsersByLanguage, useUsersByLevel } from '@/hooks/useUserStats';
+import { useCoursesByLanguage, useCoursesByLevel } from '@/hooks/useCourseStats';
 import EnhancedStatCard from './EnhancedStatCard';
 import EngagementChart from './EngagementChart';
 import LanguagePopularityChart from './LanguagePopularityChart';
 import UsersByLanguageChart from './UsersByLanguageChart';
 import UsersByLevelChart from './UsersByLevelChart';
+import CoursesByLanguageChart from './CoursesByLanguageChart';
+import CoursesByLevelChart from './CoursesByLevelChart';
 import CompletionPieChart from './CompletionPieChart';
 import NigerMap from './NigerMap';
 import PopularCourses from './PopularCourses';
@@ -22,6 +25,8 @@ export default function DashboardHome() {
   const { data: overview, isLoading: overviewLoading } = useStatsOverview();
   const { data: usersByLanguage, isLoading: langStatsLoading } = useUsersByLanguage();
   const { data: usersByLevel, isLoading: levelStatsLoading } = useUsersByLevel();
+  const { data: coursesByLanguage, isLoading: courseLangLoading } = useCoursesByLanguage();
+  const { data: coursesByLevel, isLoading: courseLevelLoading } = useCoursesByLevel();
 
   const currentDate = format(new Date(), "EEEE d MMMM yyyy", { locale: fr });
 
@@ -159,6 +164,29 @@ export default function DashboardHome() {
           <UsersByLevelChart 
             data={usersByLevel || []} 
             isLoading={levelStatsLoading} 
+          />
+        </div>
+      </div>
+
+      {/* Course Distribution Charts */}
+      <div>
+        <motion.h2 
+          initial={{ opacity: 0, x: -20 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.4, delay: 0.35 }}
+          className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2"
+        >
+          <div className="w-2 h-6 rounded-full bg-emerald-500" />
+          Distribution des cours
+        </motion.h2>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <CoursesByLanguageChart 
+            data={coursesByLanguage || []} 
+            isLoading={courseLangLoading} 
+          />
+          <CoursesByLevelChart 
+            data={coursesByLevel || []} 
+            isLoading={courseLevelLoading} 
           />
         </div>
       </div>
