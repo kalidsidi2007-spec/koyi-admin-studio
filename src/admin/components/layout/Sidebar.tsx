@@ -43,7 +43,7 @@ interface NavItem {
 }
 
 const navItems: NavItem[] = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'dashboard', label: 'Tableau Général', icon: LayoutDashboard },
   { id: 'realtime', label: 'Temps Réel', icon: BarChart3 },
   { id: 'courses', label: 'Courses (Studio)', icon: BookOpen },
   { id: 'moderation', label: 'Modération', icon: Users },
