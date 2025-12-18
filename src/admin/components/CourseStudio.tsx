@@ -85,6 +85,7 @@ export default function CourseStudio() {
   const [courseToDelete, setCourseToDelete] = useState<string | null>(null);
   const [activeLevel, setActiveLevel] = useState<string>('débutant');
   const [presetLevel, setPresetLevel] = useState<string | null>(null);
+  const [selectedLanguageFilter, setSelectedLanguageFilter] = useState<string | null>(null);
 
   const { data: courses, isLoading } = useCourses();
   const { data: languages } = useLanguages();
@@ -132,9 +133,18 @@ export default function CourseStudio() {
     setViewMode('create');
   };
 
-  // Filter courses by level
+  // Filter courses by level and optionally by language
   const getCoursesByLevel = (level: string) => {
     return courses?.filter(c => c.level === level) || [];
+  };
+
+  // Filter courses by level AND language
+  const getFilteredCourses = (level: string) => {
+    let filtered = courses?.filter(c => c.level === level) || [];
+    if (selectedLanguageFilter) {
+      filtered = filtered.filter(c => c.language_code === selectedLanguageFilter);
+    }
+    return filtered;
   };
 
   // Get unique languages that have courses at a specific level
@@ -147,6 +157,21 @@ export default function CourseStudio() {
       flag: getLanguageFlag(code),
       count: levelCourses.filter(c => c.language_code === code).length,
     }));
+  };
+
+  // Handle level change - reset language filter
+  const handleLevelChange = (level: string) => {
+    setActiveLevel(level);
+    setSelectedLanguageFilter(null);
+  };
+
+  // Handle language filter click
+  const handleLanguageFilterClick = (langCode: string) => {
+    if (selectedLanguageFilter === langCode) {
+      setSelectedLanguageFilter(null); // Toggle off if clicking same
+    } else {
+      setSelectedLanguageFilter(langCode);
+    }
   };
 
   // Course Creation Wizard View
@@ -318,7 +343,7 @@ export default function CourseStudio() {
             </CardDescription>
           </CardHeader>
           <CardContent className="p-0">
-            <Tabs value={activeLevel} onValueChange={setActiveLevel} className="w-full">
+            <Tabs value={activeLevel} onValueChange={handleLevelChange} className="w-full">
               <div className="border-b px-6">
                 <TabsList className="h-14 bg-transparent gap-2">
                   {Object.entries(LEVEL_CONFIG).map(([level, config]) => {
@@ -341,6 +366,7 @@ export default function CourseStudio() {
               </div>
 
               {Object.entries(LEVEL_CONFIG).map(([level, config]) => {
+                const filteredCourses = getFilteredCourses(level);
                 const levelCourses = getCoursesByLevel(level);
                 const languagesWithCourses = getLanguagesWithCourses(level);
                 const IconComponent = config.icon;
@@ -370,25 +396,64 @@ export default function CourseStudio() {
                         </div>
                       </div>
 
-                      {/* Languages Summary */}
+                      {/* Language Filter Section */}
                       {languagesWithCourses.length > 0 && (
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                          {languagesWithCourses.map((lang) => (
-                            <motion.div
-                              key={lang.code}
-                              initial={{ opacity: 0, scale: 0.9 }}
-                              animate={{ opacity: 1, scale: 1 }}
-                              className="p-4 rounded-xl bg-card border hover:border-primary/50 hover:shadow-sm transition-all"
-                            >
-                              <div className="flex items-center gap-3">
-                                <span className="text-2xl">{lang.flag}</span>
-                                <div>
-                                  <p className="font-medium text-sm">{lang.name}</p>
-                                  <p className="text-xs text-muted-foreground">{lang.count} cours</p>
-                                </div>
-                              </div>
-                            </motion.div>
-                          ))}
+                        <div className="space-y-3">
+                          <div className="flex items-center justify-between">
+                            <p className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                              <Globe className="w-4 h-4" />
+                              Filtrer par langue
+                            </p>
+                            {selectedLanguageFilter && (
+                              <Button 
+                                variant="ghost" 
+                                size="sm" 
+                                onClick={() => setSelectedLanguageFilter(null)}
+                                className="h-7 text-xs text-muted-foreground hover:text-foreground"
+                              >
+                                Afficher tout ({levelCourses.length})
+                              </Button>
+                            )}
+                          </div>
+                          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-3">
+                            {languagesWithCourses.map((lang) => {
+                              const isSelected = selectedLanguageFilter === lang.code;
+                              return (
+                                <motion.div
+                                  key={lang.code}
+                                  initial={{ opacity: 0, scale: 0.9 }}
+                                  animate={{ opacity: 1, scale: 1 }}
+                                  whileHover={{ scale: 1.02 }}
+                                  whileTap={{ scale: 0.98 }}
+                                  className={`
+                                    p-4 rounded-xl border cursor-pointer transition-all relative
+                                    ${isSelected 
+                                      ? 'bg-primary/10 border-primary shadow-md ring-2 ring-primary/20' 
+                                      : 'bg-card hover:border-primary/50 hover:shadow-sm'
+                                    }
+                                  `}
+                                  onClick={() => handleLanguageFilterClick(lang.code)}
+                                >
+                                  <div className="flex items-center gap-3">
+                                    <span className="text-2xl">{lang.flag}</span>
+                                    <div>
+                                      <p className={`font-medium text-sm ${isSelected ? 'text-primary' : ''}`}>
+                                        {lang.name}
+                                      </p>
+                                      <p className="text-xs text-muted-foreground">{lang.count} cours</p>
+                                    </div>
+                                  </div>
+                                  {isSelected && (
+                                    <motion.div 
+                                      initial={{ scale: 0 }}
+                                      animate={{ scale: 1 }}
+                                      className="absolute top-2 right-2 w-2 h-2 rounded-full bg-primary"
+                                    />
+                                  )}
+                                </motion.div>
+                              );
+                            })}
+                          </div>
                         </div>
                       )}
 
@@ -397,27 +462,48 @@ export default function CourseStudio() {
                         <div className="flex items-center justify-center py-12">
                           <Loader2 className="w-8 h-8 animate-spin text-primary" />
                         </div>
-                      ) : levelCourses.length === 0 ? (
+                      ) : filteredCourses.length === 0 ? (
                         <div className="text-center py-12 bg-muted/30 rounded-xl">
                           <div className={`mx-auto mb-4 p-4 rounded-full ${config.color} w-fit`}>
                             <IconComponent className={`w-10 h-10 ${config.iconColor}`} />
                           </div>
                           <p className="text-muted-foreground mb-4">
-                            Aucun cours {config.label.toLowerCase()} disponible
+                            {selectedLanguageFilter 
+                              ? `Aucun cours ${config.label.toLowerCase()} en ${languages?.find(l => l.code === selectedLanguageFilter)?.name || selectedLanguageFilter}`
+                              : `Aucun cours ${config.label.toLowerCase()} disponible`
+                            }
                           </p>
-                          <Button 
-                            onClick={() => handleCreateWithLevel(level)} 
-                            variant="outline"
-                            className="gap-2"
-                          >
-                            <Plus className="w-4 h-4" />
-                            Créer votre premier cours {config.label.toLowerCase()}
-                          </Button>
+                          {selectedLanguageFilter ? (
+                            <Button 
+                              onClick={() => setSelectedLanguageFilter(null)}
+                              variant="outline"
+                              className="gap-2"
+                            >
+                              Voir tous les cours {config.label.toLowerCase()}
+                            </Button>
+                          ) : (
+                            <Button 
+                              onClick={() => handleCreateWithLevel(level)} 
+                              variant="outline"
+                              className="gap-2"
+                            >
+                              <Plus className="w-4 h-4" />
+                              Créer votre premier cours {config.label.toLowerCase()}
+                            </Button>
+                          )}
                         </div>
                       ) : (
-                        <div className="grid gap-3">
-                          <AnimatePresence>
-                            {levelCourses.map((course, index) => (
+                        <div className="space-y-3">
+                          {selectedLanguageFilter && (
+                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                              <span>
+                                {filteredCourses.length} cours en {languages?.find(l => l.code === selectedLanguageFilter)?.flag_emoji} {languages?.find(l => l.code === selectedLanguageFilter)?.name}
+                              </span>
+                            </div>
+                          )}
+                          <div className="grid gap-3">
+                            <AnimatePresence>
+                              {filteredCourses.map((course, index) => (
                               <motion.div
                                 key={course.id}
                                 initial={{ opacity: 0, y: 10 }}
@@ -475,6 +561,7 @@ export default function CourseStudio() {
                             ))}
                           </AnimatePresence>
                         </div>
+                      </div>
                       )}
                     </div>
                   </TabsContent>
