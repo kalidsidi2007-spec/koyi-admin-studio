@@ -1,13 +1,14 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Globe, ChevronRight, Sparkles, Loader2, ArrowLeft } from 'lucide-react';
+import { ChevronRight, Sparkles, Loader2, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useUserLanguages } from '@/hooks/useUserCourses';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
+import koyiIcon from '@/assets/koyi-icon.png';
 
 export default function LanguageSelectionPage() {
   const navigate = useNavigate();
@@ -86,33 +87,26 @@ export default function LanguageSelectionPage() {
 
     try {
       if (user) {
-        // Check if preferences already exist
-        const { data: existing } = await supabase
+        // Delete existing preferences first to avoid unique constraint violation
+        await supabase
           .from('user_language_preferences')
-          .select('id')
-          .eq('user_id', user.id)
-          .single();
+          .delete()
+          .eq('user_id', user.id);
 
-        if (existing) {
-          await supabase
-            .from('user_language_preferences')
-            .update({
-              source_language: sourceLanguage!,
-              target_language: targetLanguage!,
-              level: selectedLevel,
-            })
-            .eq('user_id', user.id);
-        } else {
-          await supabase
-            .from('user_language_preferences')
-            .insert({
-              user_id: user.id,
-              source_language: sourceLanguage!,
-              target_language: targetLanguage!,
-              level: selectedLevel,
-            });
+        // Insert new preferences
+        const { error: insertError } = await supabase
+          .from('user_language_preferences')
+          .insert({
+            user_id: user.id,
+            source_language: sourceLanguage!,
+            target_language: targetLanguage!,
+            level: selectedLevel,
+          });
+
+        if (insertError) {
+          console.error('Insert error:', insertError);
+          throw insertError;
         }
-
         // Create user profile if it doesn't exist
         const { data: profile } = await supabase
           .from('user_profiles')
@@ -185,7 +179,7 @@ export default function LanguageSelectionPage() {
         )}
         
         <div className="flex items-center justify-center gap-2 mb-2">
-          <Globe className="h-8 w-8 text-primary" />
+          <img src={koyiIcon} alt="Koyi" className="h-10 w-10 rounded-lg" />
           <h1 className="text-3xl font-bold text-foreground">
             <span className="text-primary">K</span>oyi
           </h1>

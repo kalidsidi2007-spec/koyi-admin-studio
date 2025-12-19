@@ -5,8 +5,9 @@ import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Languages, Mail, Lock, User, Sparkles } from 'lucide-react';
+import { Loader2, Mail, Lock, Sparkles } from 'lucide-react';
 import { z } from 'zod';
+import koyiIcon from '@/assets/koyi-icon.png';
 
 const emailSchema = z.string().email('Email invalide');
 const passwordSchema = z.string().min(6, 'Le mot de passe doit contenir au moins 6 caractères');
@@ -135,11 +136,11 @@ export default function UserAuthPage() {
         className="text-center pt-10 pb-8"
       >
         <motion.div 
-          className="inline-flex items-center justify-center w-24 h-24 rounded-3xl bg-gradient-to-br from-primary to-accent shadow-lg mb-4"
+          className="inline-flex items-center justify-center w-24 h-24 rounded-3xl overflow-hidden shadow-lg mb-4"
           animate={{ scale: [1, 1.05, 1] }}
           transition={{ duration: 2, repeat: Infinity }}
         >
-          <Languages className="w-12 h-12 text-white" />
+          <img src={koyiIcon} alt="Koyi" className="w-full h-full object-cover" />
         </motion.div>
         <h1 className="text-4xl font-bold text-foreground">
           <span className="text-primary">K</span>oyi
