@@ -516,7 +516,7 @@ export function LessonGame() {
                 <img 
                   src={iakoThinking} 
                   alt="Iako" 
-                  className="w-20 h-20 object-contain drop-shadow-lg"
+                  className="w-32 h-32 object-contain drop-shadow-lg"
                 />
               </div>
               
