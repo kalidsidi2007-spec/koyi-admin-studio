@@ -10,6 +10,8 @@ import { AvatarPicker } from '@/user/components/AvatarPicker';
 import { useProfileData } from '@/user/hooks/useProfileData';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { ThemeToggle } from '@/components/ThemeToggle';
+import { NotificationBell } from '@/user/components/NotificationBell';
 
 // Profile components
 import { ProfileHeader } from '@/user/components/profile/ProfileHeader';
@@ -209,6 +211,12 @@ export default function ProfilePage() {
       <GameHeader />
 
       <div className="pt-20 px-4 pb-28 overflow-y-auto" style={{ minHeight: 'calc(100vh - 70px)' }}>
+        {/* Theme Toggle and Notifications moved here */}
+        <div className="flex items-center justify-end gap-2 mb-4">
+          <NotificationBell />
+          <ThemeToggle />
+        </div>
+
         <ProfileHeader
           profile={profile}
           email={user?.email}

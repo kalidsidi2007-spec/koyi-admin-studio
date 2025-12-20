@@ -1,6 +1,3 @@
-import { Globe } from 'lucide-react';
-import { LevelBadge } from './LevelBadge';
-
 interface HeaderLanguageSectionProps {
   targetLang: string;
   langNames: Record<string, string>;
@@ -13,12 +10,14 @@ interface HeaderLanguageSectionProps {
 export function HeaderLanguageSection({ targetLang, langNames, level }: HeaderLanguageSectionProps) {
   return (
     <div className="flex items-center gap-2">
-      <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
-        <Globe className="w-4 h-4 text-primary" />
+      {/* Niger flag container */}
+      <div className="w-10 h-7 rounded-md overflow-hidden border border-border/30 shadow-sm flex flex-col">
+        <div className="flex-1 bg-orange-500" />
+        <div className="flex-1 bg-white flex items-center justify-center">
+          <div className="w-1.5 h-1.5 rounded-full bg-orange-500" />
+        </div>
+        <div className="flex-1 bg-green-600" />
       </div>
-      <span className="font-bold text-foreground text-sm">{langNames[targetLang]}</span>
-      
-      <LevelBadge level={level.level} color={level.color} />
     </div>
   );
 }
