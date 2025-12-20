@@ -1,4 +1,4 @@
-import { Heart, Gem, Flame, Zap, Check, ShoppingBag } from 'lucide-react';
+import { Heart, Zap } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { NotificationBell } from '../NotificationBell';
@@ -60,58 +60,6 @@ export function HeaderStats({
           )}
         </AnimatePresence>
       </motion.div>
-
-      {/* Streak with validation indicator */}
-      <motion.div
-        whileHover={{ scale: 1.05 }}
-        className={cn(
-          "flex items-center gap-0.5 sm:gap-1 px-1.5 sm:px-2 py-1 sm:py-1.5 rounded-full relative",
-          isStreakValidatedToday 
-            ? "bg-accent/20 ring-2 ring-accent/50" 
-            : "bg-muted/50"
-        )}
-      >
-        <Flame 
-          className={cn(
-            "w-3.5 h-3.5 sm:w-4 sm:h-4 transition-all",
-            isStreakValidatedToday 
-              ? "text-accent" 
-              : "text-muted-foreground"
-          )} 
-          fill={isStreakValidatedToday ? "currentColor" : "none"} 
-        />
-        <span className={cn(
-          "font-bold text-xs sm:text-sm",
-          isStreakValidatedToday 
-            ? "text-accent" 
-            : "text-muted-foreground"
-        )}>
-          {streak}
-        </span>
-        
-        {/* Validation checkmark */}
-        {isStreakValidatedToday && (
-          <motion.div
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            className="absolute -top-1 -right-1 w-3 h-3 sm:w-3.5 sm:h-3.5 bg-primary rounded-full flex items-center justify-center"
-          >
-            <Check className="w-2 h-2 sm:w-2.5 sm:h-2.5 text-white" strokeWidth={3} />
-          </motion.div>
-        )}
-      </motion.div>
-
-      {/* Gems with Shop button */}
-      <motion.button
-        onClick={() => navigate('/app/shop')}
-        whileHover={{ scale: 1.05 }}
-        whileTap={{ scale: 0.95 }}
-        className="flex items-center gap-0.5 sm:gap-1 bg-blue-500/10 px-1.5 sm:px-2 py-1 sm:py-1.5 rounded-full cursor-pointer"
-      >
-        <Gem className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-500" />
-        <span className="font-bold text-blue-600 text-xs sm:text-sm">{gems}</span>
-        <ShoppingBag className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-blue-500 ml-0.5 hidden sm:block" />
-      </motion.button>
 
       {/* Lives - Clickable to go to shop */}
       <motion.button
