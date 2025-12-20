@@ -13,6 +13,8 @@ import {
   LogOut,
   ChevronLeft,
   ChevronRight,
+  Tag,
+  FileSpreadsheet,
 } from 'lucide-react';
 
 export type ViewType = 
@@ -27,7 +29,9 @@ export type ViewType =
   | 'stats'
   | 'settings'
   | 'realtime'
-  | 'moderation';
+  | 'moderation'
+  | 'tags'
+  | 'import-export';
 
 interface SidebarProps {
   currentView: ViewType;
@@ -46,6 +50,8 @@ const navItems: NavItem[] = [
   { id: 'dashboard', label: 'Tableau Général', icon: LayoutDashboard },
   { id: 'realtime', label: 'Temps Réel', icon: BarChart3 },
   { id: 'courses', label: 'Courses (Studio)', icon: BookOpen },
+  { id: 'tags', label: 'Tags & Catégories', icon: Tag },
+  { id: 'import-export', label: 'Import/Export', icon: FileSpreadsheet },
   { id: 'moderation', label: 'Modération', icon: Users },
   { id: 'gamification', label: 'Gamification', icon: Trophy },
   { id: 'push', label: 'Smart Push', icon: Bell },

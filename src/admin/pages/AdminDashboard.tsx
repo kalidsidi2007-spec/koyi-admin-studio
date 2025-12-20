@@ -11,6 +11,8 @@ import SettingsPage from '../components/SettingsPage';
 import StatisticsPage from '../components/StatisticsPage';
 import RealTimeDashboard from '../components/RealTimeDashboard';
 import CoursesModeration from '../components/CoursesModeration';
+import TagsManager from '../components/TagsManager';
+import CourseImportExport from '../components/CourseImportExport';
 import { cn } from '@/lib/utils';
 import {
   LayoutDashboard,
@@ -24,6 +26,8 @@ import {
   Plus,
   Activity,
   Shield,
+  Tag,
+  FileSpreadsheet,
 } from 'lucide-react';
 
 const VIEW_TITLES: Record<ViewType, { title: string; icon: typeof LayoutDashboard }> = {
@@ -39,6 +43,8 @@ const VIEW_TITLES: Record<ViewType, { title: string; icon: typeof LayoutDashboar
   settings: { title: 'Paramètres', icon: Settings },
   realtime: { title: 'Temps Réel', icon: Activity },
   moderation: { title: 'Modération', icon: Shield },
+  tags: { title: 'Tags & Catégories', icon: Tag },
+  'import-export': { title: 'Import/Export CSV', icon: FileSpreadsheet },
 };
 
 export default function AdminDashboard() {
@@ -88,6 +94,10 @@ export default function AdminDashboard() {
         return <StatisticsPage />;
       case 'settings':
         return <SettingsPage />;
+      case 'tags':
+        return <TagsManager />;
+      case 'import-export':
+        return <CourseImportExport />;
       default:
         return null;
     }

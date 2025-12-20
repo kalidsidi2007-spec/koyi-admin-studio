@@ -5,6 +5,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
+import { ThemeProvider } from "next-themes";
+import OfflineIndicator from "@/components/OfflineIndicator";
 import NotFound from "./pages/NotFound";
 
 // Admin App Pages
@@ -44,66 +46,53 @@ const queryClient = new QueryClient();
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <AuthProvider>
-      <TooltipProvider>
-        <Toaster />
-        <Sonner />
-        <BrowserRouter>
-          <Routes>
-            {/* ========================================= */}
-            {/* ADMIN DASHBOARD - /admin routes          */}
-            {/* Dashboard for managing courses, users,   */}
-            {/* gamification, languages, and statistics  */}
-            {/* ========================================= */}
-            <Route path="/admin" element={<AdminIndexPage />} />
-            <Route path="/admin/auth" element={<AdminAuthPage />} />
-            
-            {/* Legacy route - redirect to admin */}
-            <Route path="/" element={<AdminIndexPage />} />
-            <Route path="/auth" element={<AdminAuthPage />} />
-            
-            {/* Password Reset Page */}
-            <Route path="/reset-password" element={<ResetPasswordPage />} />
-            
-            {/* ========================================= */}
-            {/* USER APP (PWA) - /app routes             */}
-            {/* Language learning app with gamification, */}
-            {/* lessons, dojo challenges, and social     */}
-            {/* ========================================= */}
-            <Route path="/app" element={<UserLayout />}>
-              <Route index element={<UserAuthPage />} />
-              <Route path="welcome" element={<WelcomePage />} />
-              <Route path="select-language" element={<LanguageSelectionPage />} />
-              <Route path="home" element={<HomePage />} />
-              <Route path="courses" element={<CoursesPage />} />
-              <Route path="dojo" element={<DojoPage />} />
-              <Route path="shop" element={<ShopPage />} />
-              <Route path="leaderboard" element={<LeaderboardPage />} />
-              <Route path="creation" element={<CreationPage />} />
-              <Route path="profile" element={<ProfilePage />} />
-              <Route path="lesson/:lessonId" element={<LessonPage />} />
-              <Route path="lesson-complete" element={<LessonCompletePage />} />
-              <Route path="no-lives" element={<NoLivesPage />} />
-              <Route path="practice/:courseId" element={<PracticePage />} />
-              <Route path="hard-mode" element={<HardModePage />} />
-              <Route path="quick-review" element={<QuickReviewPage />} />
-              <Route path="timed-mode" element={<TimedModePage />} />
-              <Route path="daily-challenges" element={<DailyChallengesPage />} />
-              <Route path="friend-challenge" element={<FriendChallengePage />} />
-              <Route path="challenge-play/:challengeId" element={<ChallengePlayPage />} />
-              <Route path="dojo-leaderboard" element={<DojoLeaderboardPage />} />
-              <Route path="dojo-friends-leaderboard" element={<DojoFriendsLeaderboardPage />} />
-              <Route path="boss-battle" element={<BossBattlePage />} />
-              <Route path="coop-boss" element={<CoopBossBattlePage />} />
-              <Route path="coop-boss/:battleId" element={<CoopBossBattlePage />} />
-              <Route path="friend-courses" element={<FriendCoursesPage />} />
-            </Route>
-            
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </BrowserRouter>
-      </TooltipProvider>
-    </AuthProvider>
+    <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+      <AuthProvider>
+        <TooltipProvider>
+          <Toaster />
+          <Sonner />
+          <OfflineIndicator />
+          <BrowserRouter>
+            <Routes>
+              <Route path="/admin" element={<AdminIndexPage />} />
+              <Route path="/admin/auth" element={<AdminAuthPage />} />
+              <Route path="/" element={<AdminIndexPage />} />
+              <Route path="/auth" element={<AdminAuthPage />} />
+              <Route path="/reset-password" element={<ResetPasswordPage />} />
+              <Route path="/app" element={<UserLayout />}>
+                <Route index element={<UserAuthPage />} />
+                <Route path="welcome" element={<WelcomePage />} />
+                <Route path="select-language" element={<LanguageSelectionPage />} />
+                <Route path="home" element={<HomePage />} />
+                <Route path="courses" element={<CoursesPage />} />
+                <Route path="dojo" element={<DojoPage />} />
+                <Route path="shop" element={<ShopPage />} />
+                <Route path="leaderboard" element={<LeaderboardPage />} />
+                <Route path="creation" element={<CreationPage />} />
+                <Route path="profile" element={<ProfilePage />} />
+                <Route path="lesson/:lessonId" element={<LessonPage />} />
+                <Route path="lesson-complete" element={<LessonCompletePage />} />
+                <Route path="no-lives" element={<NoLivesPage />} />
+                <Route path="practice/:courseId" element={<PracticePage />} />
+                <Route path="hard-mode" element={<HardModePage />} />
+                <Route path="quick-review" element={<QuickReviewPage />} />
+                <Route path="timed-mode" element={<TimedModePage />} />
+                <Route path="daily-challenges" element={<DailyChallengesPage />} />
+                <Route path="friend-challenge" element={<FriendChallengePage />} />
+                <Route path="challenge-play/:challengeId" element={<ChallengePlayPage />} />
+                <Route path="dojo-leaderboard" element={<DojoLeaderboardPage />} />
+                <Route path="dojo-friends-leaderboard" element={<DojoFriendsLeaderboardPage />} />
+                <Route path="boss-battle" element={<BossBattlePage />} />
+                <Route path="coop-boss" element={<CoopBossBattlePage />} />
+                <Route path="coop-boss/:battleId" element={<CoopBossBattlePage />} />
+                <Route path="friend-courses" element={<FriendCoursesPage />} />
+              </Route>
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </BrowserRouter>
+        </TooltipProvider>
+      </AuthProvider>
+    </ThemeProvider>
   </QueryClientProvider>
 );
 
