@@ -7,6 +7,21 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useQueryClient } from '@tanstack/react-query';
 
+// Mapping emoji vers code pays pour les drapeaux
+const FLAG_EMOJI_TO_CODE: Record<string, string> = {
+  '🇳🇪': 'ne', '🇳🇬': 'ng', '🇧🇫': 'bf', '🇲🇱': 'ml', '🇹🇩': 'td',
+  '🇸🇳': 'sn', '🇨🇮': 'ci', '🇨🇲': 'cm', '🇧🇯': 'bj', '🇹🇬': 'tg',
+  '🇬🇳': 'gn', '🇬🇭': 'gh', '🇩🇿': 'dz', '🇲🇦': 'ma', '🇫🇷': 'fr',
+  '🇬🇧': 'gb', '🇺🇸': 'us', '🇪🇸': 'es', '🇵🇹': 'pt', '🇩🇪': 'de',
+  '🇮🇹': 'it', '🇸🇦': 'sa', '🇪🇬': 'eg', '🇨🇳': 'cn', '🇯🇵': 'jp',
+  '🇮🇳': 'in', '🇧🇷': 'br', '🇷🇺': 'ru',
+};
+
+const getFlagUrl = (emoji: string) => {
+  const code = FLAG_EMOJI_TO_CODE[emoji];
+  return code ? `https://flagcdn.com/w80/${code}.png` : null;
+};
+
 interface LanguageSelectorPopupProps {
   isOpen: boolean;
   onClose: () => void;
@@ -92,7 +107,15 @@ export function LanguageSelectorPopup({ isOpen, onClose, currentLanguageCode }: 
               <div className="p-3 border-b border-border/30">
                 <p className="text-xs text-muted-foreground mb-2">Langue actuelle</p>
                 <div className="flex items-center gap-3 bg-primary/10 rounded-xl p-3">
-                  <span className="text-3xl">{currentLanguage.flag_emoji || '🏳️'}</span>
+                  {getFlagUrl(currentLanguage.flag_emoji || '') ? (
+                    <img 
+                      src={getFlagUrl(currentLanguage.flag_emoji || '')!} 
+                      alt={currentLanguage.name}
+                      className="w-10 h-8 rounded-md object-cover shadow-sm"
+                    />
+                  ) : (
+                    <span className="text-3xl">{currentLanguage.flag_emoji || '🏳️'}</span>
+                  )}
                   <div className="flex-1">
                     <p className="font-semibold text-foreground">{currentLanguage.name}</p>
                     <p className="text-xs text-muted-foreground uppercase">{currentLanguage.code}</p>
@@ -122,7 +145,15 @@ export function LanguageSelectorPopup({ isOpen, onClose, currentLanguageCode }: 
                         disabled={switching === language.code}
                         className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-muted/50 transition-colors disabled:opacity-50"
                       >
-                        <span className="text-2xl">{language.flag_emoji || '🏳️'}</span>
+                        {getFlagUrl(language.flag_emoji || '') ? (
+                          <img 
+                            src={getFlagUrl(language.flag_emoji || '')!} 
+                            alt={language.name}
+                            className="w-8 h-6 rounded object-cover shadow-sm"
+                          />
+                        ) : (
+                          <span className="text-2xl">{language.flag_emoji || '🏳️'}</span>
+                        )}
                         <div className="flex-1 text-left">
                           <p className="font-medium text-foreground">{language.name}</p>
                           <p className="text-xs text-muted-foreground uppercase">{language.code}</p>
