@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import { Lock, Check, Play } from 'lucide-react';
+import iakoHappy from '@/assets/iako-happy.png';
 import { cn } from '@/lib/utils';
 
 interface StairwayStepProps {
@@ -107,7 +108,7 @@ export function StairwayStep({
         </div>
       </motion.button>
 
-      {/* Avatar on Current Step */}
+      {/* Iako on Current Step */}
       {isCurrent && (
         <motion.div
           initial={{ scale: 0 }}
@@ -116,9 +117,13 @@ export function StairwayStep({
             scale: { duration: 0.3 },
             y: { duration: 1, repeat: Infinity, ease: 'easeInOut' },
           }}
-          className="absolute -top-6 left-1/2 -translate-x-1/2 text-4xl z-10"
+          className="absolute -top-12 left-1/2 -translate-x-1/2 z-10"
         >
-          🧑‍🎓
+          <img 
+            src={iakoHappy} 
+            alt="Iako" 
+            className="w-14 h-14 object-contain drop-shadow-lg"
+          />
         </motion.div>
       )}
     </motion.div>
