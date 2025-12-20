@@ -9,6 +9,7 @@ import { useUserLanguages } from '@/hooks/useUserCourses';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
 import koyiIcon from '@/assets/koyi-icon.png';
+import iakoMascot from '@/assets/iako-mascot.jpg';
 
 export default function LanguageSelectionPage() {
   const navigate = useNavigate();
@@ -198,44 +199,66 @@ export default function LanguageSelectionPage() {
         </div>
       </div>
 
-      {/* Title */}
+      {/* Iako with speech bubble */}
       <motion.div 
         key={step}
         initial={{ opacity: 0, x: 20 }}
         animate={{ opacity: 1, x: 0 }}
         className="px-6 mb-6"
       >
-        {step === 'source' ? (
-          <>
-            <h2 className="text-2xl font-bold text-foreground mb-2">
-              Je parle...
-            </h2>
-            <p className="text-muted-foreground">
-              Choisissez votre langue maternelle
-            </p>
-          </>
-        ) : step === 'target' ? (
-          <>
-            <h2 className="text-2xl font-bold text-foreground mb-2">
-              Je veux apprendre...
-            </h2>
-            <p className="text-muted-foreground flex items-center gap-2">
-              <span className="bg-primary/10 text-primary px-2 py-0.5 rounded font-bold text-sm">{sourceLang?.icon}</span>
-              <span>à partir du {sourceLang?.name}</span>
-            </p>
-          </>
-        ) : (
-          <>
-            <h2 className="text-2xl font-bold text-foreground mb-2">
-              Mon niveau en {targetLang?.name}
-            </h2>
-            <p className="text-muted-foreground flex items-center gap-2">
-              <span className="bg-primary/10 text-primary px-2 py-0.5 rounded font-bold text-sm">{sourceLang?.icon}</span>
-              <span>→</span>
-              <span className="bg-accent/10 text-accent-foreground px-2 py-0.5 rounded font-bold text-sm">{targetLang?.icon}</span>
-            </p>
-          </>
-        )}
+        <div className="flex items-center gap-4">
+          {/* Iako mascot */}
+          <motion.div
+            animate={{ y: [0, -5, 0] }}
+            transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+            className="flex-shrink-0"
+          >
+            <img 
+              src={iakoMascot} 
+              alt="Iako" 
+              className="w-20 h-20 object-cover rounded-2xl shadow-lg"
+            />
+          </motion.div>
+
+          {/* Speech bubble */}
+          <div className="relative flex-1">
+            <div className="bg-foreground/90 dark:bg-foreground/80 rounded-2xl px-4 py-3 shadow-lg">
+              {step === 'source' ? (
+                <>
+                  <h2 className="text-xl font-bold text-background mb-1">
+                    Je parle...
+                  </h2>
+                  <p className="text-background/70 text-sm">
+                    Choisissez votre langue maternelle
+                  </p>
+                </>
+              ) : step === 'target' ? (
+                <>
+                  <h2 className="text-xl font-bold text-background mb-1">
+                    Je veux apprendre...
+                  </h2>
+                  <p className="text-background/70 text-sm flex items-center gap-2">
+                    <span className="bg-background/20 px-2 py-0.5 rounded font-bold">{sourceLang?.icon}</span>
+                    <span>à partir du {sourceLang?.name}</span>
+                  </p>
+                </>
+              ) : (
+                <>
+                  <h2 className="text-xl font-bold text-background mb-1">
+                    Mon niveau en {targetLang?.name}
+                  </h2>
+                  <p className="text-background/70 text-sm flex items-center gap-2">
+                    <span className="bg-background/20 px-2 py-0.5 rounded font-bold">{sourceLang?.icon}</span>
+                    <span>→</span>
+                    <span className="bg-background/20 px-2 py-0.5 rounded font-bold">{targetLang?.icon}</span>
+                  </p>
+                </>
+              )}
+            </div>
+            {/* Speech bubble tail */}
+            <div className="absolute top-1/2 -left-2 transform -translate-y-1/2 w-0 h-0 border-t-[8px] border-t-transparent border-b-[8px] border-b-transparent border-r-[10px] border-r-foreground/90 dark:border-r-foreground/80" />
+          </div>
+        </div>
       </motion.div>
 
       {/* Language List or Level Selection */}
