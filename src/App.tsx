@@ -14,6 +14,7 @@ import AdminAuthPage from "./admin/pages/AdminAuthPage";
 // User App Pages
 import UserLayout from "./user/pages/UserLayout";
 import UserAuthPage from "./user/pages/UserAuthPage";
+import WelcomePage from "./user/pages/WelcomePage";
 import HomePage from "./user/pages/HomePage";
 import LanguageSelectionPage from "./user/pages/LanguageSelectionPage";
 import CoursesPage from "./user/pages/CoursesPage";
@@ -71,6 +72,7 @@ const App = () => (
             {/* ========================================= */}
             <Route path="/app" element={<UserLayout />}>
               <Route index element={<UserAuthPage />} />
+              <Route path="welcome" element={<WelcomePage />} />
               <Route path="select-language" element={<LanguageSelectionPage />} />
               <Route path="home" element={<HomePage />} />
               <Route path="courses" element={<CoursesPage />} />

@@ -30,7 +30,8 @@ export default function UserAuthPage() {
       if (hasLanguagePrefs) {
         navigate('/app/home');
       } else {
-        navigate('/app/select-language');
+        // New user - show welcome page
+        navigate('/app/welcome');
       }
     }
   }, [user, loading, navigate]);
