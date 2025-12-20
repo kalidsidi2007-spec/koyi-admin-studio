@@ -161,12 +161,13 @@ export default function LeaderboardPage() {
         </motion.div>
       )}
 
-      {/* League Tabs with Enhanced Animations */}
-      <div className="px-4 mb-6">
+      {/* League Tabs with Horizontal Scroll */}
+      <div className="mb-6">
         <motion.div 
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide"
+          className="flex gap-3 overflow-x-auto px-4 pb-3 snap-x snap-mandatory scroll-smooth"
+          style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', WebkitOverflowScrolling: 'touch' }}
         >
           {LEAGUES.map((league, index) => (
             <motion.button
@@ -174,12 +175,12 @@ export default function LeaderboardPage() {
               initial={{ opacity: 0, scale: 0.8, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               transition={{ delay: index * 0.08, type: 'spring' }}
-              whileHover={{ scale: 1.08, y: -4 }}
+              whileHover={{ scale: 1.05, y: -2 }}
               whileTap={{ scale: 0.95 }}
               onHoverStart={() => setHoveredLeague(league.name)}
               onHoverEnd={() => setHoveredLeague(null)}
               onClick={() => setSelectedLeague(league.name)}
-              className={`px-4 py-3 rounded-2xl text-sm font-semibold whitespace-nowrap transition-all flex items-center gap-2 relative overflow-hidden ${
+              className={`flex-shrink-0 snap-center px-5 py-3 rounded-2xl text-base font-semibold transition-all flex items-center gap-2.5 relative overflow-hidden min-w-fit ${
                 selectedLeague === league.name
                   ? `bg-gradient-to-r ${league.color} text-white shadow-lg`
                   : `${league.bgColor} ${league.textColor} hover:shadow-md`
@@ -192,9 +193,9 @@ export default function LeaderboardPage() {
                 } : {}}
                 transition={{ duration: 0.6 }}
               >
-                <league.icon className="h-5 w-5" />
+                <league.icon className="h-5 w-5 flex-shrink-0" />
               </motion.div>
-              {league.name}
+              <span className="whitespace-nowrap">{league.name}</span>
               
               {/* Sparkle effect */}
               <AnimatePresence>
