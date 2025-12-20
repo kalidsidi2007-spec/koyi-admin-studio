@@ -240,23 +240,68 @@ export function IakoMascot({
     </div>;
 }
 
-// Standalone animated Iako for celebrations
+// Standalone Iako for celebrations with confetti explosions
 export function IakoCelebrating({
   className = ''
 }: {
   className?: string;
 }) {
-  return <motion.div className={className} animate={{
-    y: [0, -30, 0],
-    rotate: [-10, 10, -10],
-    scale: [1, 1.15, 1]
-  }} transition={{
-    duration: 0.8,
-    repeat: Infinity,
-    ease: 'easeInOut'
-  }}>
-      <img alt="Iako célèbre" className="w-32 h-32 object-contain drop-shadow-xl" src="/lovable-uploads/66fd6aa4-ef87-4a41-b81e-ce716ac439f6.png" />
-    </motion.div>;
+  return (
+    <div className={`relative ${className}`}>
+      {/* Explosion particles */}
+      {[...Array(12)].map((_, i) => (
+        <motion.div
+          key={i}
+          className="absolute top-1/2 left-1/2 w-3 h-3 rounded-full"
+          style={{
+            backgroundColor: ['#FFD700', '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7', '#DDA0DD', '#98D8C8'][i % 8],
+          }}
+          initial={{ x: 0, y: 0, scale: 0, opacity: 1 }}
+          animate={{
+            x: Math.cos((i * 30) * Math.PI / 180) * 80,
+            y: Math.sin((i * 30) * Math.PI / 180) * 80,
+            scale: [0, 1.5, 0],
+            opacity: [1, 1, 0],
+          }}
+          transition={{
+            duration: 1.2,
+            repeat: Infinity,
+            delay: i * 0.1,
+            ease: 'easeOut',
+          }}
+        />
+      ))}
+      {/* Sparkle stars */}
+      {[...Array(8)].map((_, i) => (
+        <motion.div
+          key={`star-${i}`}
+          className="absolute text-2xl"
+          style={{
+            top: `${20 + Math.random() * 60}%`,
+            left: `${10 + Math.random() * 80}%`,
+          }}
+          initial={{ scale: 0, opacity: 0 }}
+          animate={{
+            scale: [0, 1, 0],
+            opacity: [0, 1, 0],
+          }}
+          transition={{
+            duration: 0.8,
+            repeat: Infinity,
+            delay: i * 0.15,
+          }}
+        >
+          ✨
+        </motion.div>
+      ))}
+      {/* Static Iako image */}
+      <img 
+        alt="Iako célèbre" 
+        className="w-32 h-32 object-contain drop-shadow-xl relative z-10" 
+        src="/lovable-uploads/66fd6aa4-ef87-4a41-b81e-ce716ac439f6.png" 
+      />
+    </div>
+  );
 }
 
 // Iako for guides/tutorials
