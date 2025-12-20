@@ -122,7 +122,7 @@ export function StairwayStep({
           <img 
             src={iakoHappy} 
             alt="Iako" 
-            className="w-20 h-20 object-contain drop-shadow-lg"
+            className="w-28 h-28 object-contain drop-shadow-lg"
           />
         </motion.div>
       )}
