@@ -20,11 +20,10 @@ import {
   Sparkles,
   Pencil,
   Check,
-  Mic,
-  Square,
   Play,
   RefreshCw,
-  Headphones
+  Headphones,
+  Upload
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
@@ -225,6 +224,31 @@ export default function ExerciseEditor({ courseId, courseTitle, onBack }: Exerci
   const removeAudio = () => {
     setExerciseForm(prev => ({ ...prev, audio_url: null }));
     toast.info('Audio supprimé');
+  };
+
+  const handleFileUpload = async (file: File) => {
+    setIsUploading(true);
+    try {
+      const extension = file.name.split('.').pop() || 'mp3';
+      const fileName = `admin_audio_${Date.now()}.${extension}`;
+      const { data, error } = await supabase.storage
+        .from('audio-files')
+        .upload(fileName, file, { contentType: file.type, upsert: true });
+
+      if (error) throw error;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('audio-files')
+        .getPublicUrl(data.path);
+
+      setExerciseForm(prev => ({ ...prev, audio_url: publicUrl }));
+      toast.success('✅ Audio importé avec succès');
+    } catch (error: any) {
+      console.error('Upload error:', error);
+      toast.error('Erreur upload: ' + error.message);
+    } finally {
+      setIsUploading(false);
+    }
   };
 
   const handleAddLesson = async () => {
@@ -463,6 +487,7 @@ export default function ExerciseEditor({ courseId, courseTitle, onBack }: Exerci
                 onStartRecording={startRecording}
                 onStopRecording={stopRecording}
                 onRemoveAudio={removeAudio}
+                onFileUpload={handleFileUpload}
               />
             ))}
           </div>
@@ -500,6 +525,7 @@ interface LessonCardProps {
   onStartRecording: () => void;
   onStopRecording: () => void;
   onRemoveAudio: () => void;
+  onFileUpload: (file: File) => Promise<void>;
 }
 
 function LessonCard({
@@ -529,6 +555,7 @@ function LessonCard({
   onStartRecording,
   onStopRecording,
   onRemoveAudio,
+  onFileUpload,
 }: LessonCardProps) {
   const { data: exercises, isLoading: exercisesLoading } = useExercises(lesson.id);
 
@@ -648,7 +675,7 @@ function LessonCard({
                         </div>
                       )}
 
-                      {/* Audio Recording Section for Listen & Write (Edit mode) */}
+                      {/* Audio Import Section for Listen & Write (Edit mode) */}
                       {exerciseForm.type === 'listen_write' && (
                         <motion.div 
                           initial={{ opacity: 0, y: -10 }}
@@ -657,7 +684,7 @@ function LessonCard({
                         >
                           <label className="text-sm font-bold flex items-center gap-2 mb-3 text-pink-600">
                             <Headphones className="w-5 h-5" />
-                            🎙️ Enregistrement Audio (Obligatoire)
+                            📁 Importer un Audio (Obligatoire)
                           </label>
                           
                           {exerciseForm.audio_url ? (
@@ -667,70 +694,72 @@ function LessonCard({
                                 <audio src={exerciseForm.audio_url} controls className="flex-1 h-8" />
                               </div>
                               <div className="flex gap-2">
-                                   <Button
-                                     type="button"
-                                     variant="outline"
-                                     size="sm"
-                                     onClick={onRemoveAudio}
-                                     className="flex-1 border-red-500/30 text-red-500 hover:bg-red-500/10"
-                                   >
-                                  <X className="w-4 h-4 mr-2" />
-                                  Supprimer
-                                </Button>
                                 <Button
                                   type="button"
                                   variant="outline"
                                   size="sm"
-                                  onClick={onStartRecording}
-                                  disabled={isRecording || isUploading}
-                                  className="flex-1 border-pink-500/30 text-pink-500 hover:bg-pink-500/10"
+                                  onClick={onRemoveAudio}
+                                  className="flex-1 border-red-500/30 text-red-500 hover:bg-red-500/10"
                                 >
-                                  <RefreshCw className="w-4 h-4 mr-2" />
-                                  Remplacer
+                                  <X className="w-4 h-4 mr-2" />
+                                  Supprimer
                                 </Button>
+                                <label className="flex-1">
+                                  <input
+                                    type="file"
+                                    accept="audio/*"
+                                    className="hidden"
+                                    onChange={async (e) => {
+                                      const file = e.target.files?.[0];
+                                      if (file) {
+                                        await onFileUpload(file);
+                                      }
+                                    }}
+                                  />
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={isUploading}
+                                    className="w-full border-pink-500/30 text-pink-500 hover:bg-pink-500/10"
+                                    asChild
+                                  >
+                                    <span>
+                                      <RefreshCw className="w-4 h-4 mr-2" />
+                                      Remplacer
+                                    </span>
+                                  </Button>
+                                </label>
                               </div>
                             </div>
                           ) : (
                             <div className="text-center py-4">
-                              {isRecording ? (
-                                <motion.div
-                                  initial={{ scale: 0.9 }}
-                                  animate={{ scale: [1, 1.1, 1] }}
-                                  transition={{ repeat: Infinity, duration: 1 }}
-                                >
-                                  <Button
-                                    type="button"
-                                    onClick={onStopRecording}
-                                    className="bg-red-500 hover:bg-red-600 text-white px-6 py-3 rounded-full"
-                                  >
-                                    <Square className="w-5 h-5 mr-2 fill-current" />
-                                    Arrêter l'enregistrement
-                                  </Button>
-                                  <p className="text-xs text-red-500 mt-2 animate-pulse">🔴 Enregistrement en cours...</p>
-                                </motion.div>
-                              ) : isUploading ? (
+                              {isUploading ? (
                                 <div className="flex items-center justify-center gap-2">
                                   <Loader2 className="w-5 h-5 animate-spin text-pink-500" />
                                   <span className="text-sm text-muted-foreground">Upload en cours...</span>
                                 </div>
                               ) : (
                                 <div className="space-y-4">
-                                  {/* Mic Test */}
-                                  <MicrophoneTest 
-                                    compact 
-                                    selectedDeviceId={selectedMicDeviceId}
-                                    onDeviceSelect={onMicDeviceSelect}
-                                  />
-                                  <Button
-                                    type="button"
-                                    onClick={onStartRecording}
-                                    className="bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 text-white px-6 py-3 rounded-full w-full"
-                                  >
-                                    <Mic className="w-5 h-5 mr-2" />
-                                    🎤 Enregistrer l'audio
-                                  </Button>
+                                  <label className="cursor-pointer">
+                                    <input
+                                      type="file"
+                                      accept="audio/*"
+                                      className="hidden"
+                                      onChange={async (e) => {
+                                        const file = e.target.files?.[0];
+                                        if (file) {
+                                          await onFileUpload(file);
+                                        }
+                                      }}
+                                    />
+                                    <div className="bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 text-white px-6 py-3 rounded-full w-full flex items-center justify-center gap-2 transition-all">
+                                      <Upload className="w-5 h-5" />
+                                      📁 Importer un fichier audio
+                                    </div>
+                                  </label>
                                   <p className="text-xs text-muted-foreground text-center">
-                                    Testez votre micro puis cliquez pour enregistrer
+                                    Formats supportés : MP3, WAV, OGG, M4A, AAC
                                   </p>
                                 </div>
                               )}
@@ -902,7 +931,7 @@ function LessonCard({
                     </div>
                   )}
 
-                  {/* Audio Recording Section for Listen & Write */}
+                  {/* Audio Import Section for Listen & Write */}
                   {exerciseForm.type === 'listen_write' && (
                     <motion.div 
                       initial={{ opacity: 0, y: -10 }}
@@ -911,7 +940,7 @@ function LessonCard({
                     >
                       <label className="text-sm font-bold flex items-center gap-2 mb-3 text-pink-600">
                         <Headphones className="w-5 h-5" />
-                        🎙️ Enregistrement Audio (Obligatoire)
+                        📁 Importer un Audio (Obligatoire)
                       </label>
                       
                       {exerciseForm.audio_url ? (
@@ -931,60 +960,62 @@ function LessonCard({
                               <X className="w-4 h-4 mr-2" />
                               Supprimer
                             </Button>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={onStartRecording}
-                              disabled={isRecording || isUploading}
-                              className="flex-1 border-pink-500/30 text-pink-500 hover:bg-pink-500/10"
-                            >
-                              <RefreshCw className="w-4 h-4 mr-2" />
-                              Remplacer
-                            </Button>
+                            <label className="flex-1">
+                              <input
+                                type="file"
+                                accept="audio/*"
+                                className="hidden"
+                                onChange={async (e) => {
+                                  const file = e.target.files?.[0];
+                                  if (file) {
+                                    await onFileUpload(file);
+                                  }
+                                }}
+                              />
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={isUploading}
+                                className="w-full border-pink-500/30 text-pink-500 hover:bg-pink-500/10"
+                                asChild
+                              >
+                                <span>
+                                  <RefreshCw className="w-4 h-4 mr-2" />
+                                  Remplacer
+                                </span>
+                              </Button>
+                            </label>
                           </div>
                         </div>
                       ) : (
                         <div className="text-center py-4">
-                          {isRecording ? (
-                            <motion.div
-                              initial={{ scale: 0.9 }}
-                              animate={{ scale: [1, 1.1, 1] }}
-                              transition={{ repeat: Infinity, duration: 1 }}
-                            >
-                              <Button
-                                type="button"
-                                onClick={onStopRecording}
-                                className="bg-red-500 hover:bg-red-600 text-white px-6 py-3 rounded-full"
-                              >
-                                <Square className="w-5 h-5 mr-2 fill-current" />
-                                Arrêter l'enregistrement
-                              </Button>
-                              <p className="text-xs text-red-500 mt-2 animate-pulse">🔴 Enregistrement en cours...</p>
-                            </motion.div>
-                          ) : isUploading ? (
+                          {isUploading ? (
                             <div className="flex items-center justify-center gap-2">
                               <Loader2 className="w-5 h-5 animate-spin text-pink-500" />
                               <span className="text-sm text-muted-foreground">Upload en cours...</span>
                             </div>
                           ) : (
                             <div className="space-y-4">
-                              {/* Mic Test */}
-                              <MicrophoneTest 
-                                compact 
-                                selectedDeviceId={selectedMicDeviceId}
-                                onDeviceSelect={onMicDeviceSelect}
-                              />
-                              <Button
-                                type="button"
-                                onClick={onStartRecording}
-                                className="bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 text-white px-6 py-3 rounded-full w-full"
-                              >
-                                <Mic className="w-5 h-5 mr-2" />
-                                🎤 Enregistrer l'audio
-                              </Button>
+                              <label className="cursor-pointer">
+                                <input
+                                  type="file"
+                                  accept="audio/*"
+                                  className="hidden"
+                                  onChange={async (e) => {
+                                    const file = e.target.files?.[0];
+                                    if (file) {
+                                      await onFileUpload(file);
+                                    }
+                                  }}
+                                />
+                                <div className="bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 text-white px-6 py-3 rounded-full w-full flex items-center justify-center gap-2 transition-all">
+                                  <Upload className="w-5 h-5" />
+                                  📁 Importer un fichier audio
+                                </div>
+                              </label>
                               <p className="text-xs text-muted-foreground text-center">
-                                Testez votre micro puis cliquez pour enregistrer
+                                Formats supportés : MP3, WAV, OGG, M4A, AAC
                               </p>
                             </div>
                           )}
