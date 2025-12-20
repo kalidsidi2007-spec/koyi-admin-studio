@@ -500,7 +500,7 @@ export function LessonGame() {
       </AnimatePresence>
 
       {/* Exercise Content */}
-      <div className="flex-1 flex flex-col items-center justify-center p-6">
+      <div className="flex-1 flex flex-col items-center justify-center p-4 sm:p-6">
         <AnimatePresence mode="wait">
           <motion.div
             key={exercise.id}
@@ -509,43 +509,53 @@ export function LessonGame() {
             exit={{ opacity: 0, x: -50 }}
             className="w-full max-w-md"
           >
-            {/* Question Card with Iako */}
-            <div className="flex items-start gap-4 mb-8">
-              {/* Iako mascot */}
+            {/* Question Card with Iako - Improved layout */}
+            <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 mb-6 sm:mb-8">
+              {/* Iako mascot - Larger and more prominent */}
               <div className="flex-shrink-0">
-                <img 
-                  src={iakoThinking} 
-                  alt="Iako" 
-                  className="w-32 h-32 object-contain drop-shadow-lg"
-                />
+                <div className="relative">
+                  <img 
+                    src={iakoThinking} 
+                    alt="Iako" 
+                    className="w-24 h-24 sm:w-36 sm:h-36 object-contain drop-shadow-2xl"
+                  />
+                  {/* Glow effect behind Iako */}
+                  <div className="absolute inset-0 bg-primary/20 blur-2xl rounded-full -z-10" />
+                </div>
               </div>
               
-              {/* Styled question bubble */}
-              <div className="flex-1 relative">
-                <div className="bg-gradient-to-br from-card to-muted/50 border-2 border-primary/20 rounded-2xl p-5 shadow-lg relative">
-                  {/* Speech bubble pointer */}
-                  <div className="absolute -left-3 top-6 w-0 h-0 border-t-8 border-t-transparent border-b-8 border-b-transparent border-r-[12px] border-r-primary/20" />
-                  <div className="absolute -left-[10px] top-6 w-0 h-0 border-t-8 border-t-transparent border-b-8 border-b-transparent border-r-[12px] border-r-card" />
+              {/* Styled question bubble - Enhanced design */}
+              <div className="flex-1 relative w-full">
+                <div className="bg-gradient-to-br from-card via-card to-primary/5 border-2 border-primary/30 rounded-3xl p-4 sm:p-6 shadow-xl relative overflow-hidden">
+                  {/* Decorative corner */}
+                  <div className="absolute top-0 right-0 w-20 h-20 bg-gradient-to-bl from-primary/10 to-transparent rounded-bl-full" />
                   
-                  <p className="text-xs text-primary font-medium mb-2 uppercase tracking-wide">
+                  {/* Speech bubble pointer - Hidden on mobile, shown on tablet+ */}
+                  <div className="hidden sm:block absolute -left-3 top-8 w-0 h-0 border-t-8 border-t-transparent border-b-8 border-b-transparent border-r-[12px] border-r-primary/30" />
+                  <div className="hidden sm:block absolute -left-[10px] top-8 w-0 h-0 border-t-8 border-t-transparent border-b-8 border-b-transparent border-r-[12px] border-r-card" />
+                  
+                  {/* Exercise type badge */}
+                  <div className="inline-flex items-center gap-1.5 bg-primary/10 text-primary px-3 py-1 rounded-full text-xs font-semibold mb-3 uppercase tracking-wide">
+                    <span className="w-2 h-2 bg-primary rounded-full animate-pulse" />
                     {exercise.type === 'flashcard' ? 'Retournez la carte' : 
                      (exercise.type === 'true_false' || exercise.type === 'Vrai ou Faux') ? 'Vrai ou Faux ?' : 
                      'Choisissez la bonne réponse'}
-                  </p>
-                  <h2 className="text-xl font-bold text-foreground leading-relaxed">{exercise.prompt}</h2>
+                  </div>
+                  
+                  <h2 className="text-lg sm:text-2xl font-bold text-foreground leading-relaxed">{exercise.prompt}</h2>
                   
                   {exercise.audio_url && (
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="mt-3 gap-2"
+                      className="mt-4 gap-2 bg-primary/5 hover:bg-primary/10"
                       onClick={() => {
                         const audio = new Audio(exercise.audio_url!);
                         audio.play();
                       }}
                     >
                       <Volume2 className="w-5 h-5 text-primary" />
-                      <span className="text-sm text-primary">Écouter</span>
+                      <span className="text-sm text-primary font-medium">Écouter</span>
                     </Button>
                   )}
                 </div>
