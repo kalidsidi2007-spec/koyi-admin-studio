@@ -1,3 +1,8 @@
+import { useState } from 'react';
+import { motion } from 'framer-motion';
+import { useLanguages } from '@/hooks/useLanguages';
+import { LanguageSelectorPopup } from './LanguageSelectorPopup';
+
 interface HeaderLanguageSectionProps {
   targetLang: string;
   langNames: Record<string, string>;
@@ -8,16 +13,30 @@ interface HeaderLanguageSectionProps {
 }
 
 export function HeaderLanguageSection({ targetLang, langNames, level }: HeaderLanguageSectionProps) {
+  const [showPopup, setShowPopup] = useState(false);
+  const { data: languages } = useLanguages();
+  
+  const currentLanguage = languages?.find(l => l.code === targetLang);
+  const flagEmoji = currentLanguage?.flag_emoji || '🏳️';
+
   return (
-    <div className="flex items-center gap-2">
-      {/* Niger flag container */}
-      <div className="w-10 h-7 rounded-md overflow-hidden border border-border/30 shadow-sm flex flex-col">
-        <div className="flex-1 bg-orange-500" />
-        <div className="flex-1 bg-white flex items-center justify-center">
-          <div className="w-1.5 h-1.5 rounded-full bg-orange-500" />
+    <>
+      <motion.button
+        whileTap={{ scale: 0.95 }}
+        onClick={() => setShowPopup(true)}
+        className="flex items-center gap-2 p-1 rounded-xl hover:bg-muted/50 transition-colors"
+      >
+        {/* Flag emoji from database */}
+        <div className="w-10 h-10 rounded-xl bg-muted/50 border border-border/30 shadow-sm flex items-center justify-center text-2xl">
+          {flagEmoji}
         </div>
-        <div className="flex-1 bg-green-600" />
-      </div>
-    </div>
+      </motion.button>
+
+      <LanguageSelectorPopup
+        isOpen={showPopup}
+        onClose={() => setShowPopup(false)}
+        currentLanguageCode={targetLang}
+      />
+    </>
   );
 }
