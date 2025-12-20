@@ -34,7 +34,40 @@ import {
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'framer-motion';
 
-const FLAG_EMOJIS = ['🇳🇪', '🇳🇬', '🇧🇫', '🇲🇱', '🇹🇩', '🇸🇳', '🇨🇮', '🇫🇷', '🇬🇧', '🇺🇸', '🇪🇸', '🇵🇹', '🇩🇪', '🇮🇹', '🇸🇦', '🏳️'];
+// Liste des drapeaux avec codes pays ISO
+const FLAG_OPTIONS = [
+  { code: 'ne', name: 'Niger', emoji: '🇳🇪' },
+  { code: 'ng', name: 'Nigeria', emoji: '🇳🇬' },
+  { code: 'bf', name: 'Burkina Faso', emoji: '🇧🇫' },
+  { code: 'ml', name: 'Mali', emoji: '🇲🇱' },
+  { code: 'td', name: 'Tchad', emoji: '🇹🇩' },
+  { code: 'sn', name: 'Sénégal', emoji: '🇸🇳' },
+  { code: 'ci', name: 'Côte d\'Ivoire', emoji: '🇨🇮' },
+  { code: 'cm', name: 'Cameroun', emoji: '🇨🇲' },
+  { code: 'bj', name: 'Bénin', emoji: '🇧🇯' },
+  { code: 'tg', name: 'Togo', emoji: '🇹🇬' },
+  { code: 'gn', name: 'Guinée', emoji: '🇬🇳' },
+  { code: 'gh', name: 'Ghana', emoji: '🇬🇭' },
+  { code: 'dz', name: 'Algérie', emoji: '🇩🇿' },
+  { code: 'ma', name: 'Maroc', emoji: '🇲🇦' },
+  { code: 'fr', name: 'France', emoji: '🇫🇷' },
+  { code: 'gb', name: 'Royaume-Uni', emoji: '🇬🇧' },
+  { code: 'us', name: 'États-Unis', emoji: '🇺🇸' },
+  { code: 'es', name: 'Espagne', emoji: '🇪🇸' },
+  { code: 'pt', name: 'Portugal', emoji: '🇵🇹' },
+  { code: 'de', name: 'Allemagne', emoji: '🇩🇪' },
+  { code: 'it', name: 'Italie', emoji: '🇮🇹' },
+  { code: 'sa', name: 'Arabie Saoudite', emoji: '🇸🇦' },
+  { code: 'eg', name: 'Égypte', emoji: '🇪🇬' },
+  { code: 'cn', name: 'Chine', emoji: '🇨🇳' },
+  { code: 'jp', name: 'Japon', emoji: '🇯🇵' },
+  { code: 'in', name: 'Inde', emoji: '🇮🇳' },
+  { code: 'br', name: 'Brésil', emoji: '🇧🇷' },
+  { code: 'ru', name: 'Russie', emoji: '🇷🇺' },
+];
+
+// Fonction pour obtenir l'URL du drapeau
+const getFlagUrl = (countryCode: string) => `https://flagcdn.com/w80/${countryCode.toLowerCase()}.png`;
 
 export default function LanguagesManagement() {
   const { data: languages, isLoading } = useLanguages();
@@ -237,18 +270,29 @@ export default function LanguagesManagement() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Drapeau (Emoji)</Label>
-                  <div className="flex flex-wrap gap-2">
-                    {FLAG_EMOJIS.map((emoji) => (
+                  <Label>Drapeau du pays</Label>
+                  <div className="grid grid-cols-7 gap-2 max-h-48 overflow-y-auto p-2 bg-muted/30 rounded-xl">
+                    {FLAG_OPTIONS.map((flag) => (
                       <button
-                        key={emoji}
+                        key={flag.code}
                         type="button"
-                        onClick={() => setNewLanguage({ ...newLanguage, flag_emoji: emoji })}
-                        className={`w-10 h-10 text-xl rounded-xl transition-all ${
-                          newLanguage.flag_emoji === emoji ? 'bg-primary/20 ring-2 ring-primary' : 'bg-muted hover:bg-muted/80'
+                        onClick={() => setNewLanguage({ ...newLanguage, flag_emoji: flag.emoji })}
+                        className={`relative w-10 h-8 rounded-lg overflow-hidden transition-all hover:scale-110 ${
+                          newLanguage.flag_emoji === flag.emoji ? 'ring-2 ring-primary ring-offset-2 ring-offset-background' : 'hover:ring-1 hover:ring-border'
                         }`}
+                        title={flag.name}
                       >
-                        {emoji}
+                        <img 
+                          src={getFlagUrl(flag.code)} 
+                          alt={flag.name}
+                          className="w-full h-full object-cover"
+                          loading="lazy"
+                        />
+                        {newLanguage.flag_emoji === flag.emoji && (
+                          <div className="absolute inset-0 bg-primary/20 flex items-center justify-center">
+                            <Check className="w-4 h-4 text-primary" />
+                          </div>
+                        )}
                       </button>
                     ))}
                   </div>
@@ -258,7 +302,18 @@ export default function LanguagesManagement() {
                 <div className="p-4 bg-muted rounded-xl">
                   <p className="text-xs text-muted-foreground mb-2">Aperçu</p>
                   <div className="flex items-center gap-3 bg-card rounded-xl p-3">
-                    <span className="text-3xl">{newLanguage.flag_emoji}</span>
+                    {(() => {
+                      const selectedFlag = FLAG_OPTIONS.find(f => f.emoji === newLanguage.flag_emoji);
+                      return selectedFlag ? (
+                        <img 
+                          src={getFlagUrl(selectedFlag.code)} 
+                          alt={selectedFlag.name}
+                          className="w-10 h-8 rounded-md object-cover"
+                        />
+                      ) : (
+                        <span className="text-3xl">{newLanguage.flag_emoji}</span>
+                      );
+                    })()}
                     <div>
                       <p className="font-semibold">{newLanguage.name || 'Nom de la langue'}</p>
                       <p className="text-xs text-muted-foreground uppercase">{newLanguage.code || 'xx'}</p>
@@ -479,18 +534,29 @@ export default function LanguagesManagement() {
               />
             </div>
             <div className="space-y-2">
-              <Label>Drapeau (Emoji)</Label>
-              <div className="flex flex-wrap gap-2">
-                {FLAG_EMOJIS.map((emoji) => (
+              <Label>Drapeau du pays</Label>
+              <div className="grid grid-cols-7 gap-2 max-h-48 overflow-y-auto p-2 bg-muted/30 rounded-xl">
+                {FLAG_OPTIONS.map((flag) => (
                   <button
-                    key={emoji}
+                    key={flag.code}
                     type="button"
-                    onClick={() => setEditData({ ...editData, flag_emoji: emoji })}
-                    className={`w-10 h-10 text-xl rounded-xl transition-all ${
-                      editData.flag_emoji === emoji ? 'bg-primary/20 ring-2 ring-primary' : 'bg-muted hover:bg-muted/80'
+                    onClick={() => setEditData({ ...editData, flag_emoji: flag.emoji })}
+                    className={`relative w-10 h-8 rounded-lg overflow-hidden transition-all hover:scale-110 ${
+                      editData.flag_emoji === flag.emoji ? 'ring-2 ring-primary ring-offset-2 ring-offset-background' : 'hover:ring-1 hover:ring-border'
                     }`}
+                    title={flag.name}
                   >
-                    {emoji}
+                    <img 
+                      src={getFlagUrl(flag.code)} 
+                      alt={flag.name}
+                      className="w-full h-full object-cover"
+                      loading="lazy"
+                    />
+                    {editData.flag_emoji === flag.emoji && (
+                      <div className="absolute inset-0 bg-primary/20 flex items-center justify-center">
+                        <Check className="w-4 h-4 text-primary" />
+                      </div>
+                    )}
                   </button>
                 ))}
               </div>
