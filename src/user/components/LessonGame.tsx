@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, useParams } from 'react-router-dom';
 import { X, Volume2, Loader2, AlertTriangle, Zap, RefreshCw, AlertCircle, ThumbsUp, ThumbsDown, Check } from 'lucide-react';
 import iakoThinking from '@/assets/iako-thinking.png';
+import iakoHappy from '@/assets/iako-happy.png';
 import { useGame } from '@/contexts/GameContext';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -511,16 +512,31 @@ export function LessonGame() {
           >
             {/* Question Card with Iako - Improved layout */}
             <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 mb-6 sm:mb-8">
-              {/* Iako mascot - Larger and more prominent */}
+              {/* Iako mascot - Reacts to answers */}
               <div className="flex-shrink-0">
                 <div className="relative">
                   <img 
-                    src={iakoThinking} 
+                    src={showFeedback ? (isCorrect ? iakoHappy : iakoThinking) : iakoThinking} 
                     alt="Iako" 
-                    className="w-24 h-24 sm:w-36 sm:h-36 object-contain drop-shadow-2xl"
+                    className={cn(
+                      "w-24 h-24 sm:w-36 sm:h-36 object-contain drop-shadow-2xl transition-all duration-300",
+                      showFeedback && isCorrect && "scale-110",
+                      showFeedback && !isCorrect && "grayscale opacity-70"
+                    )}
                   />
-                  {/* Glow effect behind Iako */}
-                  <div className="absolute inset-0 bg-primary/20 blur-2xl rounded-full -z-10" />
+                  {/* Glow effect - changes color based on feedback */}
+                  <div className={cn(
+                    "absolute inset-0 blur-2xl rounded-full -z-10 transition-all duration-300",
+                    showFeedback && isCorrect && "bg-green-500/30",
+                    showFeedback && !isCorrect && "bg-red-500/20",
+                    !showFeedback && "bg-primary/20"
+                  )} />
+                  {/* Success indicator */}
+                  {showFeedback && isCorrect && (
+                    <div className="absolute -top-1 -right-1 bg-green-500 rounded-full p-1.5 shadow-lg">
+                      <Check className="w-4 h-4 text-white" />
+                    </div>
+                  )}
                 </div>
               </div>
               
