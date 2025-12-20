@@ -69,7 +69,6 @@ export default function ExerciseEditor({ courseId, courseTitle, onBack }: Exerci
   // Audio recording state
   const [isRecording, setIsRecording] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
-  const [localAudioUrl, setLocalAudioUrl] = useState<string | null>(null);
   const [selectedMicDeviceId, setSelectedMicDeviceId] = useState<string>('');
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -140,11 +139,7 @@ export default function ExerciseEditor({ courseId, courseTitle, onBack }: Exerci
           const blob = new Blob(chunksRef.current, { type: mimeType });
           audioBlobRef.current = blob;
           
-          // Create local URL for preview
-          const url = URL.createObjectURL(blob);
-          setLocalAudioUrl(url);
-          
-          // Upload to storage
+          // Upload to storage first, then use public URL for playback
           await uploadAudio(blob, mimeType);
         }
         
@@ -220,10 +215,6 @@ export default function ExerciseEditor({ courseId, courseTitle, onBack }: Exerci
   };
 
   const removeAudio = () => {
-    if (localAudioUrl) {
-      URL.revokeObjectURL(localAudioUrl);
-      setLocalAudioUrl(null);
-    }
     setExerciseForm(prev => ({ ...prev, audio_url: null }));
     toast.info('Audio supprimé');
   };
@@ -459,7 +450,6 @@ export default function ExerciseEditor({ courseId, courseTitle, onBack }: Exerci
                 isUpdatingExercise={updateExercise.isPending}
                 isRecording={isRecording}
                 isUploading={isUploading}
-                localAudioUrl={localAudioUrl}
                 selectedMicDeviceId={selectedMicDeviceId}
                 onMicDeviceSelect={setSelectedMicDeviceId}
                 onStartRecording={startRecording}
@@ -497,7 +487,6 @@ interface LessonCardProps {
   // Audio props
   isRecording: boolean;
   isUploading: boolean;
-  localAudioUrl: string | null;
   selectedMicDeviceId: string;
   onMicDeviceSelect: (deviceId: string) => void;
   onStartRecording: () => void;
@@ -527,7 +516,6 @@ function LessonCard({
   isUpdatingExercise,
   isRecording,
   isUploading,
-  localAudioUrl,
   selectedMicDeviceId,
   onMicDeviceSelect,
   onStartRecording,
@@ -668,7 +656,7 @@ function LessonCard({
                             <div className="space-y-3">
                               <div className="flex items-center gap-2 p-3 bg-background/80 rounded-xl">
                                 <Play className="w-4 h-4 text-pink-500" />
-                                <audio src={localAudioUrl || exerciseForm.audio_url || ''} controls className="flex-1 h-8" />
+                                <audio src={exerciseForm.audio_url} controls className="flex-1 h-8" />
                               </div>
                               <div className="flex gap-2">
                                    <Button
@@ -922,7 +910,7 @@ function LessonCard({
                         <div className="space-y-3">
                           <div className="flex items-center gap-2 p-3 bg-background/80 rounded-xl">
                             <Play className="w-4 h-4 text-pink-500" />
-                            <audio src={localAudioUrl || exerciseForm.audio_url || ''} controls className="flex-1 h-8" />
+                            <audio src={exerciseForm.audio_url} controls className="flex-1 h-8" />
                           </div>
                           <div className="flex gap-2">
                             <Button
