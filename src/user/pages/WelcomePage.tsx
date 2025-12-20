@@ -2,7 +2,7 @@ import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Sparkles } from 'lucide-react';
-import iakoMascot from '@/assets/iako-mascot.jpg';
+import iakoHappy from '@/assets/iako-happy.png';
 
 export default function WelcomePage() {
   const navigate = useNavigate();
@@ -54,13 +54,16 @@ export default function WelcomePage() {
             </div>
           </motion.div>
 
-          {/* Mascot image */}
+          {/* Mascot image - Iako with running pose */}
           <motion.div
-            animate={{ y: [0, -8, 0] }}
-            transition={{ duration: 2.5, repeat: Infinity, ease: "easeInOut" }}
+            animate={{ 
+              y: [0, -12, 0],
+              rotate: [-2, 2, -2]
+            }}
+            transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
           >
             <img 
-              src={iakoMascot} 
+              src={iakoHappy} 
               alt="Iako - la mascotte de Koyi" 
               className="w-72 h-72 object-contain drop-shadow-2xl"
             />

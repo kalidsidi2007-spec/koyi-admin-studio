@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Heart, Gem, Clock } from 'lucide-react';
 import { useGame } from '@/contexts/GameContext';
 import { Button } from '@/components/ui/button';
+import iakoHappy from '@/assets/iako-happy.png';
 
 export function NoLives() {
   const navigate = useNavigate();
@@ -17,19 +18,27 @@ export function NoLives() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-red-50 to-background flex flex-col items-center justify-center p-6">
-      {/* Broken Heart */}
+      {/* Iako looking sad/worried with broken heart */}
       <motion.div
         initial={{ scale: 0 }}
         animate={{ scale: 1 }}
         transition={{ type: 'spring', duration: 0.8 }}
         className="relative mb-8"
       >
-        <Heart className="w-32 h-32 text-red-300" />
+        <motion.img
+          src={iakoHappy}
+          alt="Iako triste"
+          className="w-32 h-32 object-contain grayscale opacity-70"
+          animate={{ 
+            rotate: [-3, 3, -3],
+          }}
+          transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+        />
         <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
+          initial={{ opacity: 0, scale: 0 }}
+          animate={{ opacity: 1, scale: 1 }}
           transition={{ delay: 0.5 }}
-          className="absolute inset-0 flex items-center justify-center"
+          className="absolute -top-2 -right-2"
         >
           <span className="text-4xl">💔</span>
         </motion.div>

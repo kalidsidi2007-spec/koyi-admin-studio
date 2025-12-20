@@ -9,7 +9,7 @@ import { useUserLanguages } from '@/hooks/useUserCourses';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
 import koyiIcon from '@/assets/koyi-icon.png';
-import iakoMascot from '@/assets/iako-mascot.jpg';
+import { IakoMascot, IakoReaction } from '@/user/components/IakoMascot';
 
 export default function LanguageSelectionPage() {
   const navigate = useNavigate();
@@ -26,6 +26,8 @@ export default function LanguageSelectionPage() {
   const [targetLanguage, setTargetLanguage] = useState<string | null>(null);
   const [level, setLevel] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [showReaction, setShowReaction] = useState(false);
+  const [reactionType, setReactionType] = useState<'nod' | 'bounce'>('nod');
 
   const LEVELS = [
     { id: 'débutant', name: 'Débutant', icon: '🌱', desc: 'Je découvre cette langue' },
@@ -70,7 +72,13 @@ export default function LanguageSelectionPage() {
 
   const handleSourceSelect = (code: string) => {
     setSourceLanguage(code);
-    setStep('target');
+    // Trigger Iako reaction
+    setReactionType('nod');
+    setShowReaction(true);
+    setTimeout(() => {
+      setShowReaction(false);
+      setStep('target');
+    }, 600);
   };
 
   const handleTargetSelect = (code: string) => {
@@ -79,7 +87,13 @@ export default function LanguageSelectionPage() {
       return;
     }
     setTargetLanguage(code);
-    setStep('level');
+    // Trigger Iako reaction
+    setReactionType('bounce');
+    setShowReaction(true);
+    setTimeout(() => {
+      setShowReaction(false);
+      setStep('level');
+    }, 600);
   };
 
   const handleLevelSelect = async (selectedLevel: string) => {
@@ -207,18 +221,22 @@ export default function LanguageSelectionPage() {
         className="px-6 mb-6"
       >
         <div className="flex items-center gap-4">
-          {/* Iako mascot */}
-          <motion.div
-            animate={{ y: [0, -5, 0] }}
-            transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-            className="flex-shrink-0"
-          >
-            <img 
-              src={iakoMascot} 
-              alt="Iako" 
-              className="w-20 h-20 object-cover rounded-2xl shadow-lg"
-            />
-          </motion.div>
+          {/* Iako mascot with reactions */}
+          <div className="flex-shrink-0">
+            {showReaction ? (
+              <IakoReaction 
+                type={reactionType} 
+                size="md" 
+                onComplete={() => setShowReaction(false)}
+              />
+            ) : (
+              <IakoMascot 
+                mood={step === 'level' ? 'excited' : 'happy'} 
+                size="md"
+                animate={true}
+              />
+            )}
+          </div>
 
           {/* Speech bubble */}
           <div className="relative flex-1">
