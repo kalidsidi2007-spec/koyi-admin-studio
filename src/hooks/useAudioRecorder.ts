@@ -14,11 +14,14 @@ export function useAudioRecorder() {
   const { toast } = useToast();
 
   const getSupportedMimeType = () => {
-    // Prefer a format that is BOTH recordable (MediaRecorder) AND playable (HTMLAudioElement)
+    // Priorité : MP4/AAC (meilleure compatibilité Safari/iOS), puis WebM/Opus (Chrome/Firefox)
     const audioEl = document.createElement('audio');
+    
+    // Ordre de priorité : MP4 d'abord pour compatibilité universelle
     const candidates = [
-      'audio/mp4',
-      'audio/webm;codecs=opus',
+      'audio/mp4',           // Meilleur pour Safari/iOS
+      'audio/aac',           // Alternative AAC
+      'audio/webm;codecs=opus', // Chrome/Firefox/Edge
       'audio/webm',
       'audio/ogg;codecs=opus',
       'audio/ogg',
@@ -29,19 +32,23 @@ export function useAudioRecorder() {
       return result === 'probably' || result === 'maybe';
     };
 
+    // Chercher un format qui peut être enregistré ET lu
     for (const type of candidates) {
       if (MediaRecorder.isTypeSupported(type) && canPlay(type)) {
+        console.log(`🎙️ Format audio sélectionné: ${type}`);
         return type;
       }
     }
 
-    // Fallback: at least record something
+    // Fallback : juste enregistrable
     for (const type of candidates) {
       if (MediaRecorder.isTypeSupported(type)) {
+        console.warn(`⚠️ Format audio (enregistrement seul): ${type} - Lecture Safari non garantie`);
         return type;
       }
     }
 
+    console.warn('⚠️ Utilisation du format par défaut: audio/webm');
     return 'audio/webm';
   };
 
