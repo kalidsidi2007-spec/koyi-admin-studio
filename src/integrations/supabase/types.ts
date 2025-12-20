@@ -326,6 +326,33 @@ export type Database = {
           },
         ]
       }
+      course_tags: {
+        Row: {
+          color: string | null
+          created_at: string
+          description: string | null
+          icon: string | null
+          id: string
+          name: string
+        }
+        Insert: {
+          color?: string | null
+          created_at?: string
+          description?: string | null
+          icon?: string | null
+          id?: string
+          name: string
+        }
+        Update: {
+          color?: string | null
+          created_at?: string
+          description?: string | null
+          icon?: string | null
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
       courses: {
         Row: {
           created_at: string | null
@@ -334,6 +361,7 @@ export type Database = {
           language_code: string
           level: string
           source_language: string | null
+          tags: string[] | null
           title: string
           updated_at: string | null
           user_id: string
@@ -345,6 +373,7 @@ export type Database = {
           language_code: string
           level?: string
           source_language?: string | null
+          tags?: string[] | null
           title: string
           updated_at?: string | null
           user_id: string
@@ -356,6 +385,7 @@ export type Database = {
           language_code?: string
           level?: string
           source_language?: string | null
+          tags?: string[] | null
           title?: string
           updated_at?: string | null
           user_id?: string

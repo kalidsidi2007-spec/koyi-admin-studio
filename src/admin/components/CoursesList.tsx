@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useCourses, useDeleteCourse } from '@/hooks/useCourses';
 import { useLessons, useCreateLesson } from '@/hooks/useLessons';
+import { useDuplicateCourse } from '@/hooks/useDuplicateCourse';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { LANGUAGES } from '@/types/database';
-import { Loader2, BookOpen, Plus, Trash2, Edit, ChevronDown, ChevronRight } from 'lucide-react';
+import { Loader2, BookOpen, Plus, Trash2, Edit, ChevronDown, ChevronRight, Copy } from 'lucide-react';
 
 interface CoursesListProps {
   onEditLesson: (courseId: string, lessonId: string) => void;
@@ -46,6 +47,8 @@ export default function CoursesList({ onEditLesson }: CoursesListProps) {
     );
   }
 
+  const duplicateCourse = useDuplicateCourse();
+
   return (
     <div className="space-y-4">
       {courses.map((course) => (
@@ -55,6 +58,8 @@ export default function CoursesList({ onEditLesson }: CoursesListProps) {
           isExpanded={expandedCourse === course.id}
           onToggle={() => setExpandedCourse(expandedCourse === course.id ? null : course.id)}
           onDelete={() => deleteCourse.mutate(course.id)}
+          onDuplicate={() => duplicateCourse.mutate(course.id)}
+          isDuplicating={duplicateCourse.isPending}
           onEditLesson={onEditLesson}
         />
       ))}
@@ -62,7 +67,7 @@ export default function CoursesList({ onEditLesson }: CoursesListProps) {
   );
 }
 
-function CourseCard({ course, isExpanded, onToggle, onDelete, onEditLesson }: any) {
+function CourseCard({ course, isExpanded, onToggle, onDelete, onDuplicate, isDuplicating, onEditLesson }: any) {
   const { data: lessons, isLoading } = useLessons(course.id);
   const createLesson = useCreateLesson();
   const [newLessonTitle, setNewLessonTitle] = useState('');
@@ -90,14 +95,26 @@ function CourseCard({ course, isExpanded, onToggle, onDelete, onEditLesson }: an
               </p>
             </div>
           </div>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={(e) => { e.stopPropagation(); onDelete(); }}
-            className="text-destructive hover:text-destructive"
-          >
-            <Trash2 className="w-4 h-4" />
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={(e) => { e.stopPropagation(); onDuplicate(); }}
+              disabled={isDuplicating}
+              className="text-primary hover:text-primary"
+              title="Dupliquer le cours"
+            >
+              {isDuplicating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Copy className="w-4 h-4" />}
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={(e) => { e.stopPropagation(); onDelete(); }}
+              className="text-destructive hover:text-destructive"
+            >
+              <Trash2 className="w-4 h-4" />
+            </Button>
+          </div>
         </div>
       </CardHeader>
 
