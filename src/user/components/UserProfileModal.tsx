@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import { Trophy, Flame, Zap, Medal, Star, User, UserPlus, X, Crown, Sparkles, Target } from 'lucide-react';
+import { Trophy, Flame, Zap, Medal, Star, User, UserPlus, X, Crown, Sparkles, Target, BookOpen, Calendar, TrendingUp, Globe } from 'lucide-react';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -93,6 +93,78 @@ export function UserProfileModal({ isOpen, onClose, userProfile }: UserProfileMo
     enabled: !!userProfile?.user_id,
   });
 
+  // Fetch user languages
+  const { data: userLanguages } = useQuery({
+    queryKey: ['public-user-languages', userProfile?.user_id],
+    queryFn: async () => {
+      if (!userProfile?.user_id) return [];
+      const { data } = await supabase
+        .from('user_language_preferences')
+        .select('*, languages:target_language(name, flag_emoji)')
+        .eq('user_id', userProfile.user_id);
+      return data || [];
+    },
+    enabled: !!userProfile?.user_id,
+  });
+
+  // Fetch XP stats for this week and month
+  const { data: xpStats } = useQuery({
+    queryKey: ['public-user-xp-stats', userProfile?.user_id],
+    queryFn: async () => {
+      if (!userProfile?.user_id) return { weeklyXp: 0, monthlyXp: 0, lessonsThisWeek: 0 };
+      
+      const now = new Date();
+      const startOfWeek = new Date(now);
+      startOfWeek.setDate(now.getDate() - now.getDay());
+      startOfWeek.setHours(0, 0, 0, 0);
+      
+      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+      
+      // Get lesson progress for XP calculations
+      const { data: weeklyProgress } = await supabase
+        .from('user_lesson_progress')
+        .select('xp_earned, completed_at')
+        .eq('user_id', userProfile.user_id)
+        .gte('completed_at', startOfWeek.toISOString());
+      
+      const { data: monthlyProgress } = await supabase
+        .from('user_lesson_progress')
+        .select('xp_earned')
+        .eq('user_id', userProfile.user_id)
+        .gte('completed_at', startOfMonth.toISOString());
+      
+      const weeklyXp = weeklyProgress?.reduce((sum, p) => sum + (p.xp_earned || 0), 0) || 0;
+      const monthlyXp = monthlyProgress?.reduce((sum, p) => sum + (p.xp_earned || 0), 0) || 0;
+      const lessonsThisWeek = weeklyProgress?.length || 0;
+      
+      return { weeklyXp, monthlyXp, lessonsThisWeek };
+    },
+    enabled: !!userProfile?.user_id,
+  });
+
+  // Fetch dojo scores for this week
+  const { data: dojoScore } = useQuery({
+    queryKey: ['public-user-dojo-score', userProfile?.user_id],
+    queryFn: async () => {
+      if (!userProfile?.user_id) return null;
+      
+      const now = new Date();
+      const startOfWeek = new Date(now);
+      startOfWeek.setDate(now.getDate() - now.getDay());
+      const weekStart = startOfWeek.toISOString().split('T')[0];
+      
+      const { data } = await supabase
+        .from('dojo_scores')
+        .select('xp_earned, exercises_completed')
+        .eq('user_id', userProfile.user_id)
+        .eq('week_start', weekStart)
+        .maybeSingle();
+      
+      return data;
+    },
+    enabled: !!userProfile?.user_id,
+  });
+
   const sendInvitation = useMutation({
     mutationFn: async () => {
       if (!user || !userProfile?.user_id) throw new Error('Not authenticated');
@@ -128,7 +200,7 @@ export function UserProfileModal({ isOpen, onClose, userProfile }: UserProfileMo
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-sm p-0 overflow-hidden bg-gradient-to-b from-background to-muted/30 border-none">
+      <DialogContent className="max-w-sm p-0 overflow-hidden bg-gradient-to-b from-background to-muted/30 border-none max-h-[90vh] overflow-y-auto">
         {/* Header with gradient */}
         <motion.div
           initial={{ opacity: 0, y: -20 }}
@@ -215,12 +287,46 @@ export function UserProfileModal({ isOpen, onClose, userProfile }: UserProfileMo
             </p>
           </motion.div>
 
+          {/* Languages Section */}
+          {userLanguages && userLanguages.length > 0 && (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.25 }}
+              className="mb-5"
+            >
+              <h3 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
+                <Globe className="w-4 h-4 text-primary" />
+                Langues en apprentissage
+              </h3>
+              <div className="flex flex-wrap gap-2">
+                {userLanguages.map((lang: any, index: number) => (
+                  <motion.div
+                    key={lang.id}
+                    initial={{ scale: 0, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={{ delay: 0.3 + index * 0.1 }}
+                    className="inline-flex items-center gap-2 bg-primary/10 px-3 py-1.5 rounded-full text-sm font-medium text-primary"
+                  >
+                    <span className="text-lg">{lang.languages?.flag_emoji || '🌍'}</span>
+                    <span>{lang.languages?.name || lang.target_language}</span>
+                    {lang.level && (
+                      <span className="text-xs bg-primary/20 px-1.5 py-0.5 rounded-full">
+                        {lang.level}
+                      </span>
+                    )}
+                  </motion.div>
+                ))}
+              </div>
+            </motion.div>
+          )}
+
           {/* Stats Grid */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.3 }}
-            className="grid grid-cols-3 gap-3 mb-6"
+            className="grid grid-cols-3 gap-3 mb-5"
           >
             <motion.div 
               whileHover={{ scale: 1.05, y: -2 }}
@@ -233,7 +339,7 @@ export function UserProfileModal({ isOpen, onClose, userProfile }: UserProfileMo
                 <Zap className="w-6 h-6 text-primary mx-auto mb-1" />
               </motion.div>
               <p className="text-lg font-bold text-foreground">{(userProfile.xp_total || 0).toLocaleString()}</p>
-              <p className="text-xs text-muted-foreground">XP</p>
+              <p className="text-xs text-muted-foreground">XP Total</p>
             </motion.div>
             
             <motion.div 
@@ -265,13 +371,69 @@ export function UserProfileModal({ isOpen, onClose, userProfile }: UserProfileMo
             </motion.div>
           </motion.div>
 
+          {/* Weekly & Monthly XP Stats */}
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.35 }}
+            className="grid grid-cols-2 gap-3 mb-5"
+          >
+            <div className="bg-gradient-to-br from-emerald-500/10 to-emerald-600/5 rounded-2xl p-4 border border-emerald-500/20">
+              <div className="flex items-center gap-2 mb-2">
+                <Calendar className="w-4 h-4 text-emerald-500" />
+                <span className="text-xs font-medium text-muted-foreground">Cette semaine</span>
+              </div>
+              <p className="text-xl font-bold text-foreground">{(xpStats?.weeklyXp || 0).toLocaleString()}</p>
+              <p className="text-xs text-emerald-600">XP gagnés</p>
+            </div>
+            
+            <div className="bg-gradient-to-br from-purple-500/10 to-purple-600/5 rounded-2xl p-4 border border-purple-500/20">
+              <div className="flex items-center gap-2 mb-2">
+                <TrendingUp className="w-4 h-4 text-purple-500" />
+                <span className="text-xs font-medium text-muted-foreground">Ce mois</span>
+              </div>
+              <p className="text-xl font-bold text-foreground">{(xpStats?.monthlyXp || 0).toLocaleString()}</p>
+              <p className="text-xs text-purple-600">XP gagnés</p>
+            </div>
+          </motion.div>
+
+          {/* Lessons & Dojo Stats */}
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.4 }}
+            className="grid grid-cols-2 gap-3 mb-5"
+          >
+            <div className="bg-card rounded-2xl p-3 border shadow-sm flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center">
+                <BookOpen className="w-5 h-5 text-blue-500" />
+              </div>
+              <div>
+                <p className="text-lg font-bold text-foreground">{xpStats?.lessonsThisWeek || 0}</p>
+                <p className="text-xs text-muted-foreground">Leçons/semaine</p>
+              </div>
+            </div>
+            
+            {dojoScore && (
+              <div className="bg-card rounded-2xl p-3 border shadow-sm flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-red-500/10 flex items-center justify-center">
+                  <Target className="w-5 h-5 text-red-500" />
+                </div>
+                <div>
+                  <p className="text-lg font-bold text-foreground">{dojoScore.exercises_completed || 0}</p>
+                  <p className="text-xs text-muted-foreground">Exercices Dojo</p>
+                </div>
+              </div>
+            )}
+          </motion.div>
+
           {/* XP Progress to next league */}
           {nextLeague && (
             <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.4 }}
-              className="mb-6"
+              transition={{ delay: 0.45 }}
+              className="mb-5"
             >
               <div className="flex items-center justify-between text-xs text-muted-foreground mb-2">
                 <span className="flex items-center gap-1">
@@ -300,10 +462,10 @@ export function UserProfileModal({ isOpen, onClose, userProfile }: UserProfileMo
             >
               <h3 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
                 <Trophy className="w-4 h-4 text-yellow-500" />
-                Badges
+                Succès ({userBadges.length})
               </h3>
               <div className="flex gap-2 flex-wrap">
-                {userBadges.slice(0, 6).map((ub: any, index: number) => (
+                {userBadges.slice(0, 8).map((ub: any, index: number) => (
                   <motion.div
                     key={ub.id}
                     initial={{ scale: 0, rotate: -180 }}
@@ -311,10 +473,16 @@ export function UserProfileModal({ isOpen, onClose, userProfile }: UserProfileMo
                     transition={{ delay: 0.5 + index * 0.1, type: 'spring' }}
                     whileHover={{ scale: 1.2, rotate: 10 }}
                     className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-xl"
+                    title={ub.badges?.name}
                   >
                     {ub.badges?.emoji || '🏆'}
                   </motion.div>
                 ))}
+                {userBadges.length > 8 && (
+                  <div className="w-10 h-10 rounded-xl bg-muted flex items-center justify-center text-xs font-bold text-muted-foreground">
+                    +{userBadges.length - 8}
+                  </div>
+                )}
               </div>
             </motion.div>
           )}

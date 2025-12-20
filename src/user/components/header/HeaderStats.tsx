@@ -1,8 +1,10 @@
-import { Heart, Zap } from 'lucide-react';
+import { Heart, Zap, Moon, Sun } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { NotificationBell } from '../NotificationBell';
 import { cn } from '@/lib/utils';
+import { useTheme } from 'next-themes';
+import { Button } from '@/components/ui/button';
 
 interface HeaderStatsProps {
   xp: number;
@@ -26,9 +28,28 @@ export function HeaderStats({
   isStreakValidatedToday,
 }: HeaderStatsProps) {
   const navigate = useNavigate();
+  const { theme, setTheme } = useTheme();
+
+  const toggleTheme = () => {
+    setTheme(theme === 'dark' ? 'light' : 'dark');
+  };
 
   return (
     <div className="flex items-center gap-1 sm:gap-2">
+      {/* Theme Toggle */}
+      <motion.div whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }}>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={toggleTheme}
+          className="h-8 w-8 rounded-full bg-muted/50"
+        >
+          <Sun className="h-4 w-4 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
+          <Moon className="absolute h-4 w-4 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
+          <span className="sr-only">Toggle theme</span>
+        </Button>
+      </motion.div>
+
       <NotificationBell />
       
       {/* XP with animation */}
