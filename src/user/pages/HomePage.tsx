@@ -10,6 +10,7 @@ import { useStreak } from '@/hooks/useStreak';
 import { supabase } from '@/integrations/supabase/client';
 import { Loader2 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
+import { IakoGuide } from '@/user/components/IakoMascot';
 
 export default function HomePage() {
   const navigate = useNavigate();

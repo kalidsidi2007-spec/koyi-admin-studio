@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Star, Zap, Trophy, Sparkles } from 'lucide-react';
+import { Star, Zap, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { getRandomCompletionPhrase } from '@/user/utils/encouragementPhrases';
+import { IakoCelebrating } from '@/user/components/IakoMascot';
 
 export function LessonComplete() {
   const navigate = useNavigate();
@@ -101,14 +102,14 @@ export function LessonComplete() {
         ))}
       </motion.div>
 
-      {/* Trophy */}
+      {/* Iako Celebrating - replaces trophy */}
       <motion.div
         initial={{ scale: 0, rotate: -180 }}
         animate={{ scale: 1, rotate: 0 }}
         transition={{ type: 'spring', duration: 0.8 }}
-        className="w-32 h-32 bg-gradient-to-br from-yellow-400 to-amber-500 rounded-full flex items-center justify-center shadow-xl mb-8 relative z-10"
+        className="relative z-10 mb-8"
       >
-        <Trophy className="w-16 h-16 text-white" />
+        <IakoCelebrating />
       </motion.div>
 
       {/* Animated Title with Koyi phrase */}

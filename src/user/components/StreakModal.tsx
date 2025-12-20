@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Flame, X, Zap, Trophy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
+import iakoHappy from '@/assets/iako-happy.png';
 
 interface StreakModalProps {
   isOpen: boolean;
@@ -69,7 +70,7 @@ export function StreakModal({ isOpen, onClose, currentStreak, longestStreak, isN
 
           {/* Main content */}
           <div className="relative z-10 text-center">
-            {/* Fire icon with animation */}
+            {/* Iako celebrating with flame */}
             <motion.div
               initial={{ scale: 0, rotate: -180 }}
               animate={{ scale: 1, rotate: 0 }}
@@ -78,28 +79,37 @@ export function StreakModal({ isOpen, onClose, currentStreak, longestStreak, isN
             >
               <motion.div
                 animate={{
-                  scale: [1, 1.1, 1],
+                  scale: [1, 1.05, 1],
                 }}
                 transition={{
                   duration: 0.5,
                   repeat: Infinity,
                 }}
-                className="w-24 h-24 bg-gradient-to-br from-yellow-400 to-orange-500 rounded-full flex items-center justify-center shadow-lg"
-                style={{
-                  boxShadow: '0 0 40px rgba(251, 191, 36, 0.6), 0 0 80px rgba(251, 146, 60, 0.4)'
-                }}
+                className="relative"
               >
-                <motion.div
+                <motion.img
+                  src={iakoHappy}
+                  alt="Iako célèbre"
+                  className="w-24 h-24 object-contain drop-shadow-xl"
                   animate={{
-                    y: [0, -3, 0],
+                    y: [0, -8, 0],
                     rotate: [-5, 5, -5],
                   }}
                   transition={{
-                    duration: 0.3,
+                    duration: 0.6,
                     repeat: Infinity,
                   }}
+                />
+                {/* Flame badge */}
+                <motion.div
+                  className="absolute -top-2 -right-2 w-10 h-10 bg-gradient-to-br from-yellow-400 to-orange-500 rounded-full flex items-center justify-center shadow-lg"
+                  animate={{ scale: [1, 1.15, 1] }}
+                  transition={{ duration: 0.5, repeat: Infinity }}
+                  style={{
+                    boxShadow: '0 0 20px rgba(251, 191, 36, 0.6)'
+                  }}
                 >
-                  <Flame className="w-14 h-14 text-white drop-shadow-lg" />
+                  <Flame className="w-6 h-6 text-white" />
                 </motion.div>
               </motion.div>
 
