@@ -13,7 +13,7 @@ import { toast } from 'sonner';
 
 // Profile components
 import { ProfileHeader } from '@/user/components/profile/ProfileHeader';
-import { ProfileStats } from '@/user/components/profile/ProfileStats';
+import { ProfileStats, ProfileStatsSecondary } from '@/user/components/profile/ProfileStats';
 import { ProfileBadges } from '@/user/components/profile/ProfileBadges';
 import { ProfileQuickActions } from '@/user/components/profile/ProfileQuickActions';
 import { ProfileActionButtons } from '@/user/components/profile/ProfileActionButtons';
@@ -25,9 +25,10 @@ import { InvitationsModal } from '@/user/components/profile/InvitationsModal';
 import { SharedCoursesModal } from '@/user/components/profile/SharedCoursesModal';
 import { FriendsListModal } from '@/user/components/profile/FriendsListModal';
 import { ResetProgressModal } from '@/user/components/profile/ResetProgressModal';
+import OfflineCoursesManager from '@/user/components/OfflineCoursesManager';
 
 export default function ProfilePage() {
-  const { xp, streak } = useGame();
+  const { xp, streak, gems } = useGame();
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const completedLessonIds = useCompletedLessons();
@@ -220,6 +221,11 @@ export default function ProfilePage() {
           lessons={displayLessons}
         />
 
+        <ProfileStatsSecondary
+          lessons={displayLessons}
+          gems={gems}
+        />
+
         <ProfileQuickActions
           favoritesCount={favoriteCourses?.length || 0}
           sharedCoursesCount={sharedCourses?.length || 0}
@@ -235,6 +241,10 @@ export default function ProfilePage() {
         <LanguageStatsSection userId={user?.id} />
 
         <LanguageProgressChart userId={user?.id} />
+
+        <div className="mb-8">
+          <OfflineCoursesManager />
+        </div>
 
         <ProfileActionButtons
           invitationsCount={invitations?.length || 0}
