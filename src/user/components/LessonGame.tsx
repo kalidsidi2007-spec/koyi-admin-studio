@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, useParams } from 'react-router-dom';
 import { X, Volume2, Loader2, AlertTriangle, Zap, RefreshCw, AlertCircle, ThumbsUp, ThumbsDown, Check } from 'lucide-react';
+import iakoThinking from '@/assets/iako-thinking.png';
 import { useGame } from '@/contexts/GameContext';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -508,28 +509,47 @@ export function LessonGame() {
             exit={{ opacity: 0, x: -50 }}
             className="w-full max-w-md"
           >
-            {/* Prompt */}
-            <div className="text-center mb-8">
-              <p className="text-sm text-muted-foreground mb-2">
-                {exercise.type === 'flashcard' ? 'Retournez la carte' : 
-                 (exercise.type === 'true_false' || exercise.type === 'Vrai ou Faux') ? 'Vrai ou Faux ?' : 
-                 'Choisissez la bonne réponse'}
-              </p>
-              <h2 className="text-2xl font-bold text-foreground">{exercise.prompt}</h2>
+            {/* Question Card with Iako */}
+            <div className="flex items-start gap-4 mb-8">
+              {/* Iako mascot */}
+              <div className="flex-shrink-0">
+                <img 
+                  src={iakoThinking} 
+                  alt="Iako" 
+                  className="w-20 h-20 object-contain drop-shadow-lg"
+                />
+              </div>
               
-              {exercise.audio_url && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="mt-2"
-                  onClick={() => {
-                    const audio = new Audio(exercise.audio_url!);
-                    audio.play();
-                  }}
-                >
-                  <Volume2 className="w-6 h-6 text-primary" />
-                </Button>
-              )}
+              {/* Styled question bubble */}
+              <div className="flex-1 relative">
+                <div className="bg-gradient-to-br from-card to-muted/50 border-2 border-primary/20 rounded-2xl p-5 shadow-lg relative">
+                  {/* Speech bubble pointer */}
+                  <div className="absolute -left-3 top-6 w-0 h-0 border-t-8 border-t-transparent border-b-8 border-b-transparent border-r-[12px] border-r-primary/20" />
+                  <div className="absolute -left-[10px] top-6 w-0 h-0 border-t-8 border-t-transparent border-b-8 border-b-transparent border-r-[12px] border-r-card" />
+                  
+                  <p className="text-xs text-primary font-medium mb-2 uppercase tracking-wide">
+                    {exercise.type === 'flashcard' ? 'Retournez la carte' : 
+                     (exercise.type === 'true_false' || exercise.type === 'Vrai ou Faux') ? 'Vrai ou Faux ?' : 
+                     'Choisissez la bonne réponse'}
+                  </p>
+                  <h2 className="text-xl font-bold text-foreground leading-relaxed">{exercise.prompt}</h2>
+                  
+                  {exercise.audio_url && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="mt-3 gap-2"
+                      onClick={() => {
+                        const audio = new Audio(exercise.audio_url!);
+                        audio.play();
+                      }}
+                    >
+                      <Volume2 className="w-5 h-5 text-primary" />
+                      <span className="text-sm text-primary">Écouter</span>
+                    </Button>
+                  )}
+                </div>
+              </div>
             </div>
 
             {/* Flashcard */}
