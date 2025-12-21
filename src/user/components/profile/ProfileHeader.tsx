@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { Trophy, User, Copy, Camera } from 'lucide-react';
 import { toast } from 'sonner';
+import { getAvatarSrc, getAvatarBgColor, isCharacterAvatar } from '@/user/utils/avatarHelpers';
 
 interface ProfileHeaderProps {
   profile: {
@@ -20,6 +21,10 @@ export function ProfileHeader({ profile, email, onAvatarClick }: ProfileHeaderPr
       toast.success('Code copié!');
     }
   };
+
+  const avatarSrc = getAvatarSrc(profile?.avatar_url);
+  const avatarBgColor = getAvatarBgColor(profile?.avatar_url);
+  const hasCharacterAvatar = isCharacterAvatar(profile?.avatar_url);
 
   return (
     <motion.div
@@ -51,10 +56,14 @@ export function ProfileHeader({ profile, email, onAvatarClick }: ProfileHeaderPr
               boxShadow: ['0 0 20px 0 rgba(16, 185, 129, 0.3)', '0 0 40px 10px rgba(16, 185, 129, 0.5)', '0 0 20px 0 rgba(16, 185, 129, 0.3)']
             }}
             transition={{ duration: 2, repeat: Infinity }}
-            className="w-28 h-28 bg-gradient-to-br from-primary to-emerald-400 rounded-full flex items-center justify-center shadow-2xl"
+            className={`w-28 h-28 bg-gradient-to-br ${avatarBgColor} rounded-full flex items-center justify-center shadow-2xl overflow-hidden`}
           >
-            {profile?.avatar_url ? (
-              <span className="text-5xl">{profile.avatar_url}</span>
+            {hasCharacterAvatar && avatarSrc ? (
+              <img 
+                src={avatarSrc} 
+                alt="Avatar" 
+                className="w-full h-full object-cover object-top"
+              />
             ) : (
               <User className="w-14 h-14 text-white" />
             )}
