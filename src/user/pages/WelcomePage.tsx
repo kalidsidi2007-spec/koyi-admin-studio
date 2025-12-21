@@ -3,48 +3,58 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Sparkles } from 'lucide-react';
 import iakoHappy from '@/assets/iako-happy.png';
-
 export default function WelcomePage() {
   const navigate = useNavigate();
-
   const handleContinue = () => {
     navigate('/app/choose-source-language');
   };
-
-  return (
-    <div className="min-h-screen flex flex-col bg-gradient-to-b from-muted/50 via-background to-background p-6 relative overflow-hidden">
+  return <div className="min-h-screen flex flex-col bg-gradient-to-b from-muted/50 via-background to-background p-6 relative overflow-hidden">
       {/* Decorative sparkles */}
-      <motion.div 
-        animate={{ rotate: 360 }}
-        transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
-        className="fixed top-10 right-10 opacity-20 pointer-events-none"
-      >
+      <motion.div animate={{
+      rotate: 360
+    }} transition={{
+      duration: 20,
+      repeat: Infinity,
+      ease: "linear"
+    }} className="fixed top-10 right-10 opacity-20 pointer-events-none">
         <Sparkles className="h-12 w-12 text-primary" />
       </motion.div>
-      <motion.div 
-        animate={{ rotate: -360 }}
-        transition={{ duration: 25, repeat: Infinity, ease: "linear" }}
-        className="fixed bottom-20 left-10 opacity-20 pointer-events-none"
-      >
+      <motion.div animate={{
+      rotate: -360
+    }} transition={{
+      duration: 25,
+      repeat: Infinity,
+      ease: "linear"
+    }} className="fixed bottom-20 left-10 opacity-20 pointer-events-none">
         <Sparkles className="h-8 w-8 text-accent" />
       </motion.div>
 
       {/* Main content */}
       <div className="flex-1 flex flex-col items-center justify-center max-w-md mx-auto w-full">
         {/* Mascot with speech bubble */}
-        <motion.div 
-          initial={{ opacity: 0, scale: 0.8 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.5, ease: "easeOut" }}
-          className="relative mb-8"
-        >
+        <motion.div initial={{
+        opacity: 0,
+        scale: 0.8
+      }} animate={{
+        opacity: 1,
+        scale: 1
+      }} transition={{
+        duration: 0.5,
+        ease: "easeOut"
+      }} className="relative mb-8">
           {/* Speech bubble */}
-          <motion.div 
-            initial={{ opacity: 0, y: 10, scale: 0.9 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ delay: 0.4, duration: 0.4 }}
-            className="absolute -top-4 right-0 transform translate-x-1/4"
-          >
+          <motion.div initial={{
+          opacity: 0,
+          y: 10,
+          scale: 0.9
+        }} animate={{
+          opacity: 1,
+          y: 0,
+          scale: 1
+        }} transition={{
+          delay: 0.4,
+          duration: 0.4
+        }} className="absolute -top-4 right-0 transform translate-x-1/4">
             <div className="relative bg-white rounded-2xl px-5 py-3 shadow-lg border-2 border-foreground/10">
               <p className="text-foreground font-bold text-lg whitespace-nowrap">
                 Salut, je suis Iako !
@@ -55,28 +65,29 @@ export default function WelcomePage() {
           </motion.div>
 
           {/* Mascot image - Iako with running pose */}
-          <motion.div
-            animate={{ 
-              y: [0, -12, 0],
-              rotate: [-2, 2, -2]
-            }}
-            transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
-          >
-            <img 
-              src={iakoHappy} 
-              alt="Iako - la mascotte de Koyi" 
-              className="w-72 h-72 object-contain drop-shadow-2xl"
-            />
+          <motion.div animate={{
+          y: [0, -12, 0],
+          rotate: [-2, 2, -2]
+        }} transition={{
+          duration: 1.5,
+          repeat: Infinity,
+          ease: "easeInOut"
+        }}>
+            <img alt="Iako - la mascotte de Koyi" className="w-72 h-72 object-contain drop-shadow-2xl" src="/lovable-uploads/aad208a2-e712-4f64-8434-d1c4518ba7df.png" />
           </motion.div>
         </motion.div>
 
         {/* Welcome text */}
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.6, duration: 0.4 }}
-          className="text-center mb-8"
-        >
+        <motion.div initial={{
+        opacity: 0,
+        y: 20
+      }} animate={{
+        opacity: 1,
+        y: 0
+      }} transition={{
+        delay: 0.6,
+        duration: 0.4
+      }} className="text-center mb-8">
           <h1 className="text-2xl font-bold text-foreground mb-2">
             Bienvenue sur Koyi ! 🎉
           </h1>
@@ -86,30 +97,31 @@ export default function WelcomePage() {
         </motion.div>
 
         {/* Continue button */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.8, duration: 0.4 }}
-          className="w-full"
-        >
-          <Button 
-            onClick={handleContinue}
-            className="w-full h-14 text-lg font-bold rounded-2xl bg-gradient-to-r from-primary to-accent hover:opacity-90 transition-opacity"
-          >
+        <motion.div initial={{
+        opacity: 0,
+        y: 20
+      }} animate={{
+        opacity: 1,
+        y: 0
+      }} transition={{
+        delay: 0.8,
+        duration: 0.4
+      }} className="w-full">
+          <Button onClick={handleContinue} className="w-full h-14 text-lg font-bold rounded-2xl bg-gradient-to-r from-primary to-accent hover:opacity-90 transition-opacity">
             Continuer
           </Button>
         </motion.div>
       </div>
 
       {/* Footer sparkle */}
-      <motion.div 
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 1 }}
-        className="absolute bottom-6 right-6"
-      >
+      <motion.div initial={{
+      opacity: 0
+    }} animate={{
+      opacity: 1
+    }} transition={{
+      delay: 1
+    }} className="absolute bottom-6 right-6">
         <Sparkles className="h-6 w-6 text-primary/30" />
       </motion.div>
-    </div>
-  );
+    </div>;
 }
