@@ -8,7 +8,7 @@ export default function WelcomePage() {
   const navigate = useNavigate();
 
   const handleContinue = () => {
-    navigate('/app/select-language');
+    navigate('/app/choose-source-language');
   };
 
   return (

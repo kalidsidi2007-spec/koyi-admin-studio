@@ -74,13 +74,13 @@ export default function UserLayout() {
     return <Navigate to="/app" replace />;
   }
 
-  // If authenticated and on auth page, redirect to home or language selection
+  // If authenticated and on auth page, redirect to welcome or home
   if (user && location.pathname === '/app') {
-    const hasLanguagePrefs = localStorage.getItem('koyi_source_lang');
+    const hasLanguagePrefs = localStorage.getItem('koyi_target_lang');
     if (hasLanguagePrefs) {
       return <Navigate to="/app/home" replace />;
     } else {
-      return <Navigate to="/app/select-language" replace />;
+      return <Navigate to="/app/welcome" replace />;
     }
   }
 

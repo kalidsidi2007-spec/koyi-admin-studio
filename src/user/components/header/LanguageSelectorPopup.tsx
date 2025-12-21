@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, Check, ChevronRight, Trash2, ArrowLeft } from 'lucide-react';
+import { Plus, Check, ChevronRight, Trash2 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { useLanguages } from '@/hooks/useLanguages';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -30,12 +31,11 @@ interface LanguageSelectorPopupProps {
 
 export function LanguageSelectorPopup({ isOpen, onClose, currentLanguageCode }: LanguageSelectorPopupProps) {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { data: languages, isLoading } = useLanguages();
   const [switching, setSwitching] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
-  const [showAddPanel, setShowAddPanel] = useState(false);
-  const [adding, setAdding] = useState<string | null>(null);
 
   // Fetch user's learned languages
   const { data: userLanguages } = useQuery({
@@ -137,44 +137,9 @@ export function LanguageSelectorPopup({ isOpen, onClose, currentLanguageCode }: 
     }
   };
 
-  const handleAddLanguageDirectly = async (languageCode: string) => {
-    if (!user) return;
-    
-    setAdding(languageCode);
-    
-    try {
-      // Add the new language preference
-      const { error } = await supabase
-        .from('user_language_preferences')
-        .insert({
-          user_id: user.id,
-          source_language: 'fr',
-          target_language: languageCode,
-          level: 'débutant'
-        });
-
-      if (error) throw error;
-
-      // Update localStorage to switch to new language
-      localStorage.setItem('koyi_target_lang', languageCode);
-      localStorage.setItem('koyi_source_lang', 'fr');
-      localStorage.setItem('koyi_level', 'débutant');
-
-      queryClient.invalidateQueries({ queryKey: ['userLearnedLanguages'] });
-      queryClient.invalidateQueries({ queryKey: ['userLanguagePreferences'] });
-      
-      toast.success('Langue ajoutée avec succès!');
-      setShowAddPanel(false);
-      onClose();
-      
-      // Reload to refresh data
-      window.location.reload();
-    } catch (error) {
-      console.error('Error adding language:', error);
-      toast.error('Erreur lors de l\'ajout de la langue');
-    } finally {
-      setAdding(null);
-    }
+  const handleAddLanguage = () => {
+    onClose();
+    navigate('/app/choose-target-language', { state: { addLanguage: true } });
   };
 
   return (
@@ -297,65 +262,17 @@ export function LanguageSelectorPopup({ isOpen, onClose, currentLanguageCode }: 
             </div>
 
             {/* Add Language Button */}
-            {availableToAdd.length > 0 && !showAddPanel && (
+            {availableToAdd.length > 0 && (
               <div className="p-3 border-t border-border/30">
                 <motion.button
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
-                  onClick={() => setShowAddPanel(true)}
+                  onClick={handleAddLanguage}
                   className="w-full flex items-center justify-center gap-2 p-3 bg-primary/10 hover:bg-primary/20 rounded-xl text-primary font-medium transition-colors"
                 >
                   <Plus className="w-5 h-5" />
                   Ajouter une langue ({availableToAdd.length} disponible{availableToAdd.length > 1 ? 's' : ''})
                 </motion.button>
-              </div>
-            )}
-
-            {/* Add Language Panel */}
-            {showAddPanel && (
-              <div className="border-t border-border/30">
-                <div className="px-4 py-2 bg-muted/30 flex items-center gap-2">
-                  <motion.button
-                    whileHover={{ scale: 1.1 }}
-                    whileTap={{ scale: 0.9 }}
-                    onClick={() => setShowAddPanel(false)}
-                    className="p-1 rounded-lg hover:bg-muted transition-colors"
-                  >
-                    <ArrowLeft className="w-4 h-4 text-muted-foreground" />
-                  </motion.button>
-                  <p className="text-sm font-medium text-foreground">Choisir une langue</p>
-                </div>
-                <div className="max-h-48 overflow-y-auto p-2 space-y-1">
-                  {availableToAdd.map((language) => (
-                    <motion.button
-                      key={language.id}
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.98 }}
-                      onClick={() => handleAddLanguageDirectly(language.code)}
-                      disabled={adding === language.code}
-                      className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-primary/10 transition-colors disabled:opacity-50"
-                    >
-                      {getFlagUrl(language.flag_emoji || '') ? (
-                        <img 
-                          src={getFlagUrl(language.flag_emoji || '')!} 
-                          alt={language.name}
-                          className="w-8 h-6 rounded object-cover shadow-sm"
-                        />
-                      ) : (
-                        <span className="text-2xl">{language.flag_emoji || '🏳️'}</span>
-                      )}
-                      <div className="flex-1 text-left">
-                        <p className="font-medium text-foreground">{language.name}</p>
-                        <p className="text-xs text-muted-foreground">{language.learner_count || 0} apprenants</p>
-                      </div>
-                      {adding === language.code ? (
-                        <div className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                      ) : (
-                        <Plus className="w-4 h-4 text-primary" />
-                      )}
-                    </motion.button>
-                  ))}
-                </div>
               </div>
             )}
           </motion.div>
