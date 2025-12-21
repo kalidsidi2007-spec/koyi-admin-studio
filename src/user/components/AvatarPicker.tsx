@@ -8,7 +8,6 @@ import { useAuth } from '@/hooks/useAuth';
 import { useQueryClient, useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { CHARACTER_AVATARS, AVATAR_CATEGORIES, getAvatarsByCategory } from '@/user/utils/avatarHelpers';
-import { ProfileBackgroundPicker } from '@/user/components/profile/ProfileBackgroundPicker';
 
 interface AvatarPickerProps {
   isOpen: boolean;
@@ -24,19 +23,19 @@ export function AvatarPicker({ isOpen, onClose, currentAvatar }: AvatarPickerPro
   const [selectedAvatar, setSelectedAvatar] = useState<string | null>(currentAvatar || null);
   const [uploadedImageUrl, setUploadedImageUrl] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string>('men');
-  const [selectedBgColor, setSelectedBgColor] = useState<string>('from-primary to-emerald-400');
+  const selectedBgColor = 'from-primary to-emerald-400';
   const [isSaving, setIsSaving] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [activeTab, setActiveTab] = useState<'avatars' | 'upload'>('avatars');
 
-  // Fetch current profile background color
+  // Fetch current profile avatar
   const { data: profile } = useQuery({
     queryKey: ['user-profile-bg', user?.id],
     queryFn: async () => {
       if (!user) return null;
       const { data } = await supabase
         .from('user_profiles')
-        .select('profile_bg_color, avatar_url')
+        .select('avatar_url')
         .eq('user_id', user.id)
         .maybeSingle();
       return data;
@@ -46,9 +45,6 @@ export function AvatarPicker({ isOpen, onClose, currentAvatar }: AvatarPickerPro
 
   // Set initial values when profile loads
   useState(() => {
-    if (profile?.profile_bg_color) {
-      setSelectedBgColor(profile.profile_bg_color);
-    }
     if (profile?.avatar_url) {
       // Check if it's a custom uploaded URL
       if (profile.avatar_url.startsWith('http')) {
@@ -114,10 +110,7 @@ export function AvatarPicker({ isOpen, onClose, currentAvatar }: AvatarPickerPro
 
       const { error } = await supabase
         .from('user_profiles')
-        .update({ 
-          avatar_url: avatarValue,
-          profile_bg_color: selectedBgColor 
-        })
+        .update({ avatar_url: avatarValue })
         .eq('user_id', user.id);
       
       if (error) throw error;
@@ -166,7 +159,7 @@ export function AvatarPicker({ isOpen, onClose, currentAvatar }: AvatarPickerPro
             </motion.div>
             <div>
               <span className="block text-lg font-bold">Personnaliser le profil</span>
-              <span className="text-xs font-normal text-muted-foreground">Avatar et couleur de fond</span>
+              <span className="text-xs font-normal text-muted-foreground">Choisissez votre avatar</span>
             </div>
           </DialogTitle>
         </DialogHeader>
@@ -333,13 +326,6 @@ export function AvatarPicker({ isOpen, onClose, currentAvatar }: AvatarPickerPro
             </div>
           )}
           
-          {/* Background color picker - always visible */}
-          <div className="pt-4 border-t">
-            <ProfileBackgroundPicker
-              selectedColor={selectedBgColor}
-              onSelect={setSelectedBgColor}
-            />
-          </div>
         </div>
         
         <div className="p-4 border-t bg-background">

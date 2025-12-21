@@ -94,16 +94,32 @@ export function UserProfileModal({ isOpen, onClose, userProfile }: UserProfileMo
     enabled: !!userProfile?.user_id,
   });
 
-  // Fetch user languages
+  // Fetch user languages with proper join
   const { data: userLanguages } = useQuery({
     queryKey: ['public-user-languages', userProfile?.user_id],
     queryFn: async () => {
       if (!userProfile?.user_id) return [];
-      const { data } = await supabase
+      
+      // First get user language preferences
+      const { data: preferences } = await supabase
         .from('user_language_preferences')
-        .select('*, languages:target_language(name, flag_emoji)')
+        .select('id, target_language, level')
         .eq('user_id', userProfile.user_id);
-      return data || [];
+      
+      if (!preferences || preferences.length === 0) return [];
+      
+      // Then get language details
+      const targetCodes = preferences.map(p => p.target_language);
+      const { data: languages } = await supabase
+        .from('languages')
+        .select('code, name, flag_emoji')
+        .in('code', targetCodes);
+      
+      // Combine the data
+      return preferences.map(pref => ({
+        ...pref,
+        language: languages?.find(l => l.code === pref.target_language)
+      }));
     },
     enabled: !!userProfile?.user_id,
   });
@@ -350,8 +366,8 @@ export function UserProfileModal({ isOpen, onClose, userProfile }: UserProfileMo
                     transition={{ delay: 0.3 + index * 0.1 }}
                     className="inline-flex items-center gap-2 bg-primary/10 px-3 py-1.5 rounded-full text-sm font-medium text-primary"
                   >
-                    <span className="text-lg">{lang.languages?.flag_emoji || '🌍'}</span>
-                    <span>{lang.languages?.name || lang.target_language}</span>
+                    <span className="text-lg">{lang.language?.flag_emoji || '🌍'}</span>
+                    <span>{lang.language?.name || lang.target_language}</span>
                     {lang.level && (
                       <span className="text-xs bg-primary/20 px-1.5 py-0.5 rounded-full">
                         {lang.level}
