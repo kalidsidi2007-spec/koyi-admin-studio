@@ -19,8 +19,7 @@ import { ProfileStats, ProfileStatsSecondary } from '@/user/components/profile/P
 import { ProfileBadges } from '@/user/components/profile/ProfileBadges';
 import { ProfileQuickActions } from '@/user/components/profile/ProfileQuickActions';
 import { ProfileActionButtons } from '@/user/components/profile/ProfileActionButtons';
-import { LanguageStatsSection } from '@/user/components/profile/LanguageStatsSection';
-import { LanguageProgressChart } from '@/user/components/profile/LanguageProgressChart';
+import { LanguageProgressStats } from '@/user/components/profile/LanguageProgressStats';
 import { FavoritesModal } from '@/user/components/profile/FavoritesModal';
 import { FriendsSearchModal } from '@/user/components/profile/FriendsSearchModal';
 import { InvitationsModal } from '@/user/components/profile/InvitationsModal';
@@ -246,9 +245,7 @@ export default function ProfilePage() {
           earnedBadgeIds={earnedBadgeIds}
         />
 
-        <LanguageStatsSection userId={user?.id} />
-
-        <LanguageProgressChart userId={user?.id} />
+        <LanguageProgressStats userId={user?.id} />
 
         <div className="mb-8">
           <OfflineCoursesManager />
