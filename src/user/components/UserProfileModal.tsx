@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import { Trophy, Flame, Zap, Medal, Star, User, UserPlus, X, Crown, Sparkles, Target, BookOpen, Calendar, TrendingUp, Globe } from 'lucide-react';
+import { Trophy, Flame, Zap, Medal, Star, User, UserPlus, X, Crown, Sparkles, Target, BookOpen, Globe } from 'lucide-react';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -8,6 +8,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { CharacterAvatar } from '@/user/components/CharacterAvatar';
+import { XpStatsChart } from '@/user/components/profile/XpStatsChart';
 
 interface UserProfileModalProps {
   isOpen: boolean;
@@ -107,11 +108,17 @@ export function UserProfileModal({ isOpen, onClose, userProfile }: UserProfileMo
     enabled: !!userProfile?.user_id,
   });
 
-  // Fetch XP stats for this week and month
+  // Fetch XP stats for this week and month with daily breakdown
   const { data: xpStats } = useQuery({
     queryKey: ['public-user-xp-stats', userProfile?.user_id],
     queryFn: async () => {
-      if (!userProfile?.user_id) return { weeklyXp: 0, monthlyXp: 0, lessonsThisWeek: 0 };
+      if (!userProfile?.user_id) return { 
+        weeklyXp: 0, 
+        monthlyXp: 0, 
+        lessonsThisWeek: 0,
+        weeklyData: [],
+        monthlyData: []
+      };
       
       const now = new Date();
       const startOfWeek = new Date(now);
@@ -129,7 +136,7 @@ export function UserProfileModal({ isOpen, onClose, userProfile }: UserProfileMo
       
       const { data: monthlyProgress } = await supabase
         .from('user_lesson_progress')
-        .select('xp_earned')
+        .select('xp_earned, completed_at')
         .eq('user_id', userProfile.user_id)
         .gte('completed_at', startOfMonth.toISOString());
       
@@ -137,7 +144,42 @@ export function UserProfileModal({ isOpen, onClose, userProfile }: UserProfileMo
       const monthlyXp = monthlyProgress?.reduce((sum, p) => sum + (p.xp_earned || 0), 0) || 0;
       const lessonsThisWeek = weeklyProgress?.length || 0;
       
-      return { weeklyXp, monthlyXp, lessonsThisWeek };
+      // Create daily breakdown for the week
+      const dayNames = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
+      const weeklyData = dayNames.map((day, index) => {
+        const dayDate = new Date(startOfWeek);
+        dayDate.setDate(startOfWeek.getDate() + index);
+        const dayStart = new Date(dayDate);
+        dayStart.setHours(0, 0, 0, 0);
+        const dayEnd = new Date(dayDate);
+        dayEnd.setHours(23, 59, 59, 999);
+        
+        const dayXp = weeklyProgress?.filter(p => {
+          const completedDate = new Date(p.completed_at);
+          return completedDate >= dayStart && completedDate <= dayEnd;
+        }).reduce((sum, p) => sum + (p.xp_earned || 0), 0) || 0;
+        
+        return { day, xp: dayXp };
+      });
+      
+      // Create weekly breakdown for the month
+      const weeksInMonth = Math.ceil((now.getDate() + startOfMonth.getDay()) / 7);
+      const monthlyData = Array.from({ length: Math.min(weeksInMonth, 5) }, (_, weekIndex) => {
+        const weekStart = new Date(startOfMonth);
+        weekStart.setDate(startOfMonth.getDate() + (weekIndex * 7));
+        const weekEnd = new Date(weekStart);
+        weekEnd.setDate(weekStart.getDate() + 6);
+        weekEnd.setHours(23, 59, 59, 999);
+        
+        const weekXp = monthlyProgress?.filter(p => {
+          const completedDate = new Date(p.completed_at);
+          return completedDate >= weekStart && completedDate <= weekEnd;
+        }).reduce((sum, p) => sum + (p.xp_earned || 0), 0) || 0;
+        
+        return { week: `S${weekIndex + 1}`, xp: weekXp };
+      });
+      
+      return { weeklyXp, monthlyXp, lessonsThisWeek, weeklyData, monthlyData };
     },
     enabled: !!userProfile?.user_id,
   });
@@ -371,31 +413,13 @@ export function UserProfileModal({ isOpen, onClose, userProfile }: UserProfileMo
             </motion.div>
           </motion.div>
 
-          {/* Weekly & Monthly XP Stats */}
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.35 }}
-            className="grid grid-cols-2 gap-3 mb-5"
-          >
-            <div className="bg-gradient-to-br from-emerald-500/10 to-emerald-600/5 rounded-2xl p-4 border border-emerald-500/20">
-              <div className="flex items-center gap-2 mb-2">
-                <Calendar className="w-4 h-4 text-emerald-500" />
-                <span className="text-xs font-medium text-muted-foreground">Cette semaine</span>
-              </div>
-              <p className="text-xl font-bold text-foreground">{(xpStats?.weeklyXp || 0).toLocaleString()}</p>
-              <p className="text-xs text-emerald-600">XP gagnés</p>
-            </div>
-            
-            <div className="bg-gradient-to-br from-purple-500/10 to-purple-600/5 rounded-2xl p-4 border border-purple-500/20">
-              <div className="flex items-center gap-2 mb-2">
-                <TrendingUp className="w-4 h-4 text-purple-500" />
-                <span className="text-xs font-medium text-muted-foreground">Ce mois</span>
-              </div>
-              <p className="text-xl font-bold text-foreground">{(xpStats?.monthlyXp || 0).toLocaleString()}</p>
-              <p className="text-xs text-purple-600">XP gagnés</p>
-            </div>
-          </motion.div>
+          {/* XP Stats Chart with period selector */}
+          <XpStatsChart
+            weeklyData={xpStats?.weeklyData || []}
+            monthlyData={xpStats?.monthlyData || []}
+            weeklyTotal={xpStats?.weeklyXp || 0}
+            monthlyTotal={xpStats?.monthlyXp || 0}
+          />
 
           {/* Lessons & Dojo Stats */}
           <motion.div
