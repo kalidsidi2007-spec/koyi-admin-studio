@@ -63,8 +63,12 @@ export default function LanguageSelectionPage() {
       if (data && data.length > 0) {
         setExistingLanguages(data.map(d => d.target_language));
         
-        // Only redirect if NOT adding/changing language
-        if (!isAddingLanguage && !isChangingLanguage) {
+        // Only redirect if NOT adding/changing language AND state is not set
+        // Check location.state directly to avoid timing issues
+        const locationState = location.state as { addLanguage?: boolean; changeLanguage?: boolean } | null;
+        const shouldRedirect = !locationState?.addLanguage && !locationState?.changeLanguage;
+        
+        if (shouldRedirect) {
           // Use the first language preference found
           const firstPref = data[0];
           localStorage.setItem('koyi_source_lang', firstPref.source_language);
@@ -74,7 +78,7 @@ export default function LanguageSelectionPage() {
       }
     };
     checkExistingPrefs();
-  }, [user, navigate, isAddingLanguage, isChangingLanguage]);
+  }, [user, navigate, location.state]);
 
   const handleSourceSelect = (code: string) => {
     setSourceLanguage(code);
