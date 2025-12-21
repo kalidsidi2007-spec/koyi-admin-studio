@@ -12,6 +12,9 @@ import koyiIcon from '@/assets/koyi-icon.png';
 const emailSchema = z.string().email('Email invalide');
 const passwordSchema = z.string().min(6, 'Le mot de passe doit contenir au moins 6 caractères');
 
+// Admin emails that cannot use the user app
+const BLOCKED_ADMIN_EMAILS = ['koyi.ad@gmail.com'];
+
 export default function UserAuthPage() {
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState('');
@@ -42,6 +45,11 @@ export default function UserAuthPage() {
     const emailResult = emailSchema.safeParse(email);
     if (!emailResult.success) {
       newErrors.email = emailResult.error.errors[0].message;
+    }
+    
+    // Block admin emails from using the user app
+    if (BLOCKED_ADMIN_EMAILS.includes(email.toLowerCase().trim())) {
+      newErrors.email = 'Ce compte ne peut pas être utilisé ici';
     }
     
     const passwordResult = passwordSchema.safeParse(password);
