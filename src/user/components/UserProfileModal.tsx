@@ -1,13 +1,13 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { Trophy, Flame, Zap, Medal, Star, User, UserPlus, X, Crown, Sparkles, Target, BookOpen, Calendar, TrendingUp, Globe } from 'lucide-react';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { useAuth } from '@/hooks/useAuth';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { CharacterAvatar } from '@/user/components/CharacterAvatar';
 
 interface UserProfileModalProps {
   isOpen: boolean;
@@ -262,12 +262,12 @@ export function UserProfileModal({ isOpen, onClose, userProfile }: UserProfileMo
               transition={{ duration: 4, repeat: Infinity }}
               className="absolute -inset-2 rounded-full bg-gradient-to-r from-primary to-accent opacity-50 blur-lg"
             />
-            <Avatar className="h-28 w-28 border-4 border-background shadow-2xl relative">
-              <AvatarImage src={userProfile.avatar_url || undefined} />
-              <AvatarFallback className={`bg-gradient-to-br ${league.color} text-white text-3xl`}>
-                {userProfile.display_name?.charAt(0).toUpperCase() || <User className="w-12 h-12" />}
-              </AvatarFallback>
-            </Avatar>
+            <CharacterAvatar 
+              avatarId={userProfile.avatar_url}
+              fallbackName={userProfile.display_name}
+              size="xl"
+              className="h-28 w-28 border-4 border-background shadow-2xl"
+            />
           </div>
         </motion.div>
 

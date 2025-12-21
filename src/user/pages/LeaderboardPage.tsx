@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Trophy, Medal, Crown, Flame, User, Sparkles, Zap } from 'lucide-react';
+import { Trophy, Medal, Crown, Flame, Sparkles, Zap } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useLeaderboard, LeaderboardProfile } from '@/hooks/useLeaderboard';
 import { GameHeader } from '@/user/components/GameHeader';
 import { BottomTabBar } from '@/user/components/BottomTabBar';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { CharacterAvatar } from '@/user/components/CharacterAvatar';
 import { UserProfileModal } from '@/user/components/UserProfileModal';
 
 const LEAGUES = [
@@ -122,12 +122,12 @@ export default function LeaderboardPage() {
                   transition={{ duration: 8, repeat: Infinity, ease: 'linear' }}
                   className="absolute -inset-1 rounded-full border-2 border-white/30 border-dashed"
                 />
-                <Avatar className="h-16 w-16 border-3 border-white shadow-lg">
-                  <AvatarImage src={currentUser.avatar_url || undefined} />
-                  <AvatarFallback className="bg-white/20 text-white text-xl font-bold">
-                    {currentUser.display_name?.charAt(0).toUpperCase() || <User className="h-7 w-7" />}
-                  </AvatarFallback>
-                </Avatar>
+                <CharacterAvatar 
+                  avatarId={currentUser.avatar_url}
+                  fallbackName={currentUser.display_name}
+                  size="xl"
+                  className="border-3 border-white shadow-lg"
+                />
               </motion.div>
               <div className="flex-1">
                 <p className="font-bold text-lg">{currentUser.display_name || 'Vous'}</p>
@@ -309,12 +309,12 @@ export default function LeaderboardPage() {
                       whileHover={{ scale: 1.1, rotate: 5 }}
                       className="relative"
                     >
-                      <Avatar className={`h-14 w-14 ${isCurrentUser ? 'border-2 border-white' : 'border-2 border-transparent'}`}>
-                        <AvatarImage src={leaderUser.avatar_url || undefined} />
-                        <AvatarFallback className={isCurrentUser ? 'bg-white/30 text-white' : 'bg-muted'}>
-                          {leaderUser.display_name?.charAt(0).toUpperCase() || <User className="h-6 w-6" />}
-                        </AvatarFallback>
-                      </Avatar>
+                      <CharacterAvatar 
+                        avatarId={leaderUser.avatar_url}
+                        fallbackName={leaderUser.display_name}
+                        size="lg"
+                        className={isCurrentUser ? 'border-2 border-white' : 'border-2 border-transparent'}
+                      />
                       {globalRank <= 3 && (
                         <motion.div
                           animate={{ scale: [1, 1.2, 1] }}
