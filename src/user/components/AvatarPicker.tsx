@@ -7,20 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-
-// Import all avatar images
-import avatarTuaregMan from '@/assets/avatars/avatar-tuareg-man.png';
-import avatarSaharaMan from '@/assets/avatars/avatar-sahara-man.png';
-import avatarBoyBrown from '@/assets/avatars/avatar-boy-brown.png';
-import avatarBoyBlue from '@/assets/avatars/avatar-boy-blue.png';
-import avatarManBlueCap from '@/assets/avatars/avatar-man-blue-cap.png';
-import avatarFulaniMan from '@/assets/avatars/avatar-fulani-man.png';
-import avatarWomanBlueHijab from '@/assets/avatars/avatar-woman-blue-hijab.png';
-import avatarWomanColorful from '@/assets/avatars/avatar-woman-colorful.png';
-import avatarGirlBraids from '@/assets/avatars/avatar-girl-braids.png';
-import avatarWomanElegant from '@/assets/avatars/avatar-woman-elegant.png';
-import avatarWomanBeige from '@/assets/avatars/avatar-woman-beige.png';
-import avatarManBoubou from '@/assets/avatars/avatar-man-boubou.png';
+import { CHARACTER_AVATARS, AVATAR_CATEGORIES, getAvatarsByCategory } from '@/user/utils/avatarHelpers';
 
 interface AvatarPickerProps {
   isOpen: boolean;
@@ -28,26 +15,11 @@ interface AvatarPickerProps {
   currentAvatar?: string | null;
 }
 
-// Character avatars with background colors matching Duolingo style
-const characterAvatars = [
-  { id: 'tuareg-man', src: avatarTuaregMan, label: 'Tuareg', bgColor: 'from-blue-900 to-blue-700' },
-  { id: 'sahara-man', src: avatarSaharaMan, label: 'Sahara', bgColor: 'from-amber-200 to-amber-100' },
-  { id: 'boy-brown', src: avatarBoyBrown, label: 'Garçon', bgColor: 'from-orange-200 to-amber-100' },
-  { id: 'boy-blue', src: avatarBoyBlue, label: 'Jeune', bgColor: 'from-sky-200 to-blue-100' },
-  { id: 'man-blue-cap', src: avatarManBlueCap, label: 'Noble', bgColor: 'from-blue-500 to-blue-400' },
-  { id: 'fulani-man', src: avatarFulaniMan, label: 'Peul', bgColor: 'from-red-400 to-orange-300' },
-  { id: 'woman-blue-hijab', src: avatarWomanBlueHijab, label: 'Élégante', bgColor: 'from-indigo-500 to-purple-400' },
-  { id: 'woman-colorful', src: avatarWomanColorful, label: 'Colorée', bgColor: 'from-yellow-400 to-green-400' },
-  { id: 'girl-braids', src: avatarGirlBraids, label: 'Fille', bgColor: 'from-teal-400 to-cyan-300' },
-  { id: 'woman-elegant', src: avatarWomanElegant, label: 'Touareg', bgColor: 'from-blue-800 to-indigo-700' },
-  { id: 'woman-beige', src: avatarWomanBeige, label: 'Douce', bgColor: 'from-orange-100 to-amber-50' },
-  { id: 'man-boubou', src: avatarManBoubou, label: 'Boubou', bgColor: 'from-blue-500 to-cyan-400' },
-];
-
 export function AvatarPicker({ isOpen, onClose, currentAvatar }: AvatarPickerProps) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [selectedAvatar, setSelectedAvatar] = useState<string | null>(currentAvatar || null);
+  const [selectedCategory, setSelectedCategory] = useState<string>('men');
   const [isSaving, setIsSaving] = useState(false);
 
   const handleSave = async () => {
@@ -74,9 +46,10 @@ export function AvatarPicker({ isOpen, onClose, currentAvatar }: AvatarPickerPro
   };
 
   const getAvatarSrc = (avatarId: string) => {
-    const avatar = characterAvatars.find(a => a.id === avatarId);
-    return avatar?.src || null;
+    return CHARACTER_AVATARS[avatarId]?.src || null;
   };
+
+  const avatarsInCategory = getAvatarsByCategory(selectedCategory);
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -105,57 +78,72 @@ export function AvatarPicker({ isOpen, onClose, currentAvatar }: AvatarPickerPro
           </DialogTitle>
         </DialogHeader>
         
-        <div className="flex-1 overflow-y-auto p-6">
-          <div className="grid grid-cols-3 gap-4">
-            {characterAvatars.map((avatar, index) => (
-              <motion.button
-                key={avatar.id}
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: index * 0.05, type: 'spring' }}
-                whileHover={{ scale: 1.08, y: -4 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={() => setSelectedAvatar(avatar.id)}
-                className={`relative aspect-square rounded-2xl overflow-hidden transition-all ${
-                  selectedAvatar === avatar.id
-                    ? 'ring-4 ring-primary ring-offset-2 ring-offset-background shadow-xl'
-                    : 'shadow-md hover:shadow-lg border-2 border-transparent hover:border-primary/30'
-                }`}
-              >
-                {/* Background gradient */}
-                <div className={`absolute inset-0 bg-gradient-to-br ${avatar.bgColor}`} />
-                
-                {/* Avatar image */}
-                <img 
-                  src={avatar.src} 
-                  alt={avatar.label}
-                  className="relative w-full h-full object-cover object-top"
-                />
-                
-                {/* Selection check */}
-                <AnimatePresence>
-                  {selectedAvatar === avatar.id && (
-                    <motion.div
-                      initial={{ scale: 0 }}
-                      animate={{ scale: 1 }}
-                      exit={{ scale: 0 }}
-                      className="absolute top-1 right-1 w-6 h-6 bg-primary rounded-full flex items-center justify-center shadow-lg"
-                    >
-                      <Check className="w-4 h-4 text-white" />
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-                
-                {/* Label */}
-                <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent p-2">
-                  <span className="text-xs font-medium text-white drop-shadow-lg">{avatar.label}</span>
-                </div>
-              </motion.button>
-            ))}
+        {/* Category tabs */}
+        <div className="px-4 pt-4 pb-2 flex gap-2 overflow-x-auto scrollbar-hide">
+          {AVATAR_CATEGORIES.map((category) => (
+            <button
+              key={category.id}
+              onClick={() => setSelectedCategory(category.id)}
+              className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all ${
+                selectedCategory === category.id
+                  ? 'bg-primary text-primary-foreground shadow-md'
+                  : 'bg-muted text-muted-foreground hover:bg-muted/80'
+              }`}
+            >
+              {category.label}
+            </button>
+          ))}
+        </div>
+        
+        <div className="flex-1 overflow-y-auto p-4">
+          <div className="grid grid-cols-3 gap-3">
+            <AnimatePresence mode="popLayout">
+              {avatarsInCategory.map((avatar, index) => (
+                <motion.button
+                  key={avatar.id}
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.8 }}
+                  transition={{ delay: index * 0.03, type: 'spring' }}
+                  whileHover={{ scale: 1.08, y: -4 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => setSelectedAvatar(avatar.id)}
+                  className={`relative aspect-square rounded-2xl overflow-hidden transition-all ${
+                    selectedAvatar === avatar.id
+                      ? 'ring-4 ring-primary ring-offset-2 ring-offset-background shadow-xl'
+                      : 'shadow-md hover:shadow-lg border-2 border-transparent hover:border-primary/30'
+                  }`}
+                >
+                  {/* Background gradient */}
+                  <div className={`absolute inset-0 bg-gradient-to-br ${avatar.bgColor}`} />
+                  
+                  {/* Avatar image */}
+                  <img 
+                    src={avatar.src} 
+                    alt="Avatar"
+                    className="relative w-full h-full object-cover object-top"
+                  />
+                  
+                  {/* Selection check */}
+                  <AnimatePresence>
+                    {selectedAvatar === avatar.id && (
+                      <motion.div
+                        initial={{ scale: 0 }}
+                        animate={{ scale: 1 }}
+                        exit={{ scale: 0 }}
+                        className="absolute top-1 right-1 w-6 h-6 bg-primary rounded-full flex items-center justify-center shadow-lg"
+                      >
+                        <Check className="w-4 h-4 text-white" />
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </motion.button>
+              ))}
+            </AnimatePresence>
           </div>
         </div>
         
-        <div className="p-6 pt-4 border-t bg-background">
+        <div className="p-4 border-t bg-background">
           <Button
             onClick={handleSave}
             disabled={!selectedAvatar || isSaving}
