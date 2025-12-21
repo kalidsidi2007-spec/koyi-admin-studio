@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { UserPlus, Bell, Users, Sparkles, LogOut, ChevronRight, RotateCcw } from 'lucide-react';
+import { UserPlus, Bell, Users, LogOut, ChevronRight, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
@@ -10,7 +10,7 @@ interface ProfileActionButtonsProps {
   onSearchFriend: () => void;
   onShowInvitations: () => void;
   onShowFriendsList: () => void;
-  onChangeLanguage: () => void;
+  
   onResetProgress: () => void;
   onSignOut: () => void;
 }
@@ -22,7 +22,7 @@ export function ProfileActionButtons({
   onSearchFriend,
   onShowInvitations,
   onShowFriendsList,
-  onChangeLanguage,
+  
   onResetProgress,
   onSignOut,
 }: ProfileActionButtonsProps) {
@@ -85,19 +85,6 @@ export function ProfileActionButtons({
         </Button>
       </motion.div>
 
-      <motion.div whileTap={{ scale: 0.98 }}>
-        <Button
-          variant="outline"
-          onClick={onChangeLanguage}
-          className="w-full justify-between gap-3 py-6 rounded-2xl"
-        >
-          <div className="flex items-center gap-3">
-            <Sparkles className="w-5 h-5" />
-            Changer de langue
-          </div>
-          <ChevronRight className="w-5 h-5 text-muted-foreground" />
-        </Button>
-      </motion.div>
 
 
       <motion.div whileTap={{ scale: 0.98 }}>
