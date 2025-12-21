@@ -6,7 +6,7 @@ import { useLanguages } from '@/hooks/useLanguages';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import iakoHappy from '@/assets/iako-happy.png';
+import lakoWelcome from '@/assets/lako-welcome.png';
 
 // Mapping emoji vers code pays pour les drapeaux
 const FLAG_EMOJI_TO_CODE: Record<string, string> = {
@@ -106,47 +106,60 @@ export default function TargetLanguagePage() {
         </motion.button>
       )}
 
-      {/* Iako avec bulle */}
+      {/* Lako avec bulle de dialogue stylée */}
       <motion.div 
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="p-6 pb-0"
+        className="p-6 pb-4"
       >
-        <div className="flex items-start gap-4">
-          {/* Iako mascot */}
+        <div className="flex items-center gap-4">
+          {/* Lako mascot */}
           <motion.div
             animate={{ 
-              y: [0, -8, 0],
+              y: [0, -6, 0],
+              rotate: [0, 2, -2, 0]
             }}
-            transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+            transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
             className="flex-shrink-0"
           >
             <img 
-              src={iakoHappy} 
-              alt="Iako" 
-              className="w-24 h-24 object-contain"
+              src={lakoWelcome} 
+              alt="Lako" 
+              className="w-28 h-28 object-contain drop-shadow-lg"
             />
           </motion.div>
 
-          {/* Speech bubble */}
-          <div className="relative flex-1 mt-2">
+          {/* Speech bubble stylée */}
+          <div className="relative flex-1">
             <motion.div 
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 0.2 }}
-              className="bg-foreground/90 dark:bg-foreground/80 rounded-2xl px-5 py-4 shadow-lg"
+              initial={{ opacity: 0, scale: 0.8, x: -20 }}
+              animate={{ opacity: 1, scale: 1, x: 0 }}
+              transition={{ delay: 0.3, type: "spring", stiffness: 200 }}
+              className="bg-gradient-to-br from-primary via-primary to-primary/90 rounded-3xl px-5 py-4 shadow-xl border-2 border-primary-foreground/20"
             >
-              <h1 className="text-xl font-bold text-background mb-1">
-                Choisis une langue à apprendre
-              </h1>
-              <p className="text-background/70 text-sm">
-                {isAddingLanguage ? 'Ajoute une nouvelle langue !' : 'Quelle langue veux-tu découvrir ?'}
+              <p className="text-primary-foreground font-bold text-base leading-relaxed">
+                Salut, je suis <span className="text-amber-200">Lako</span> ! 👋
+              </p>
+              <p className="text-primary-foreground/90 text-sm mt-1 leading-relaxed">
+                C'est parti pour <span className="font-semibold text-amber-200">3 petites questions</span> puis on passe à ton premier cours..
               </p>
             </motion.div>
-            {/* Speech bubble tail */}
-            <div className="absolute top-4 -left-2 w-0 h-0 border-t-[8px] border-t-transparent border-b-[8px] border-b-transparent border-r-[10px] border-r-foreground/90 dark:border-r-foreground/80" />
+            {/* Tail de la bulle */}
+            <div className="absolute top-1/2 -left-3 -translate-y-1/2 w-0 h-0 border-t-[10px] border-t-transparent border-b-[10px] border-b-transparent border-r-[14px] border-r-primary" />
           </div>
         </div>
+      </motion.div>
+
+      {/* Titre de la section */}
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 0.5 }}
+        className="px-6 pb-4"
+      >
+        <h2 className="text-lg font-bold text-foreground">
+          {isAddingLanguage ? 'Choisis une langue à apprendre' : 'Quelle langue veux-tu découvrir ?'}
+        </h2>
       </motion.div>
 
       {/* Languages List */}
