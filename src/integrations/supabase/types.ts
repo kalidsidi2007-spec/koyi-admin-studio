@@ -1066,6 +1066,7 @@ export type Database = {
           league: string | null
           lessons_completed: number | null
           longest_streak: number | null
+          profile_bg_color: string | null
           updated_at: string
           user_id: string
           xp_total: number | null
@@ -1083,6 +1084,7 @@ export type Database = {
           league?: string | null
           lessons_completed?: number | null
           longest_streak?: number | null
+          profile_bg_color?: string | null
           updated_at?: string
           user_id: string
           xp_total?: number | null
@@ -1100,6 +1102,7 @@ export type Database = {
           league?: string | null
           lessons_completed?: number | null
           longest_streak?: number | null
+          profile_bg_color?: string | null
           updated_at?: string
           user_id?: string
           xp_total?: number | null
