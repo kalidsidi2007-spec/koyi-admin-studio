@@ -18,7 +18,8 @@ export default function LanguageSelectionPage() {
   const { user } = useAuth();
   const { data: dbLanguages, isLoading: languagesLoading } = useUserLanguages();
   
-  // Check if we're changing language (from profile) or first time setup
+  // Check if we're adding a new language or first time setup
+  const isAddingLanguage = location.state?.addLanguage === true;
   const isChangingLanguage = location.state?.changeLanguage === true;
   
   const [step, setStep] = useState<'source' | 'target' | 'level'>('source');
@@ -28,6 +29,7 @@ export default function LanguageSelectionPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [showReaction, setShowReaction] = useState(false);
   const [reactionType, setReactionType] = useState<'nod' | 'bounce'>('nod');
+  const [existingLanguages, setExistingLanguages] = useState<string[]>([]);
 
   const LEVELS = [
     { id: 'débutant', name: 'Débutant', icon: '🌱', desc: 'Je découvre cette langue' },
@@ -48,27 +50,31 @@ export default function LanguageSelectionPage() {
     { code: 'ta', name: 'Tamashek', icon: '🏜️' },
   ];
 
-  // Check if user already has language preferences (only if NOT changing language)
+  // Fetch user's existing languages and check for redirect
   useEffect(() => {
-    if (isChangingLanguage) return; // Skip redirect if changing language
-    
     const checkExistingPrefs = async () => {
-      if (user) {
-        const { data } = await supabase
-          .from('user_language_preferences')
-          .select('*')
-          .eq('user_id', user.id)
-          .single();
+      if (!user) return;
+      
+      const { data } = await supabase
+        .from('user_language_preferences')
+        .select('target_language, source_language')
+        .eq('user_id', user.id);
+      
+      if (data && data.length > 0) {
+        setExistingLanguages(data.map(d => d.target_language));
         
-        if (data) {
-          localStorage.setItem('koyi_source_lang', data.source_language);
-          localStorage.setItem('koyi_target_lang', data.target_language);
+        // Only redirect if NOT adding/changing language
+        if (!isAddingLanguage && !isChangingLanguage) {
+          // Use the first language preference found
+          const firstPref = data[0];
+          localStorage.setItem('koyi_source_lang', firstPref.source_language);
+          localStorage.setItem('koyi_target_lang', firstPref.target_language);
           navigate('/app/home');
         }
       }
     };
     checkExistingPrefs();
-  }, [user, navigate, isChangingLanguage]);
+  }, [user, navigate, isAddingLanguage, isChangingLanguage]);
 
   const handleSourceSelect = (code: string) => {
     setSourceLanguage(code);
@@ -86,6 +92,13 @@ export default function LanguageSelectionPage() {
       toast.error('Veuillez choisir une langue différente');
       return;
     }
+    
+    // Check if user already learns this language
+    if (existingLanguages.includes(code)) {
+      toast.error('Vous apprenez déjà cette langue !');
+      return;
+    }
+    
     setTargetLanguage(code);
     // Trigger Iako reaction
     setReactionType('bounce');
@@ -102,26 +115,43 @@ export default function LanguageSelectionPage() {
 
     try {
       if (user) {
-        // Delete existing preferences first to avoid unique constraint violation
-        await supabase
-          .from('user_language_preferences')
-          .delete()
-          .eq('user_id', user.id);
+        if (isAddingLanguage) {
+          // ADD new language (don't delete existing ones)
+          const { error: insertError } = await supabase
+            .from('user_language_preferences')
+            .insert({
+              user_id: user.id,
+              source_language: sourceLanguage!,
+              target_language: targetLanguage!,
+              level: selectedLevel,
+            });
 
-        // Insert new preferences
-        const { error: insertError } = await supabase
-          .from('user_language_preferences')
-          .insert({
-            user_id: user.id,
-            source_language: sourceLanguage!,
-            target_language: targetLanguage!,
-            level: selectedLevel,
-          });
+          if (insertError) {
+            console.error('Insert error:', insertError);
+            throw insertError;
+          }
+        } else {
+          // First time setup OR changing language - replace all
+          await supabase
+            .from('user_language_preferences')
+            .delete()
+            .eq('user_id', user.id);
 
-        if (insertError) {
-          console.error('Insert error:', insertError);
-          throw insertError;
+          const { error: insertError } = await supabase
+            .from('user_language_preferences')
+            .insert({
+              user_id: user.id,
+              source_language: sourceLanguage!,
+              target_language: targetLanguage!,
+              level: selectedLevel,
+            });
+
+          if (insertError) {
+            console.error('Insert error:', insertError);
+            throw insertError;
+          }
         }
+
         // Create user profile if it doesn't exist
         const { data: profile } = await supabase
           .from('user_profiles')
@@ -139,7 +169,7 @@ export default function LanguageSelectionPage() {
         }
       }
 
-      // Store in localStorage for quick access
+      // Store in localStorage for quick access (use the new language)
       localStorage.setItem('koyi_source_lang', sourceLanguage!);
       localStorage.setItem('koyi_target_lang', targetLanguage!);
       localStorage.setItem('koyi_level', selectedLevel);
@@ -147,8 +177,10 @@ export default function LanguageSelectionPage() {
       // Rafraîchir les listes basées sur la paire de langues
       queryClient.invalidateQueries({ queryKey: ['user-courses'] });
       queryClient.invalidateQueries({ queryKey: ['user-lessons'] });
+      queryClient.invalidateQueries({ queryKey: ['userLearnedLanguages'] });
+      queryClient.invalidateQueries({ queryKey: ['userLanguagePreferences'] });
       
-      toast.success(isChangingLanguage ? 'Langue changée avec succès !' : 'Préférences enregistrées !');
+      toast.success(isAddingLanguage ? 'Nouvelle langue ajoutée !' : 'Préférences enregistrées !');
       navigate('/app/home');
     } catch (error) {
       console.error('Error saving preferences:', error);
@@ -158,8 +190,9 @@ export default function LanguageSelectionPage() {
     }
   };
 
+  // Filter languages: remove source language from target, and already learned languages when adding
   const filteredLanguages = step === 'target' 
-    ? LANGUAGES.filter(l => l.code !== sourceLanguage)
+    ? LANGUAGES.filter(l => l.code !== sourceLanguage && (isAddingLanguage ? !existingLanguages.includes(l.code) : true))
     : LANGUAGES;
 
   const sourceLang = LANGUAGES.find(l => l.code === sourceLanguage);
@@ -181,8 +214,8 @@ export default function LanguageSelectionPage() {
         animate={{ opacity: 1, y: 0 }}
         className="p-6 text-center relative"
       >
-        {/* Back button when changing language */}
-        {isChangingLanguage && step === 'source' && (
+        {/* Back button */}
+        {(isAddingLanguage || isChangingLanguage || step !== 'source') && step === 'source' && (
           <motion.button
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
@@ -200,7 +233,7 @@ export default function LanguageSelectionPage() {
           </h1>
         </div>
         <p className="text-muted-foreground">
-          {isChangingLanguage ? 'Changer ma paire de langues' : 'Apprenez les langues du Niger'}
+          {isAddingLanguage ? 'Ajouter une nouvelle langue' : isChangingLanguage ? 'Changer ma langue' : 'Apprenez les langues du Niger'}
         </p>
       </motion.div>
 
@@ -253,7 +286,7 @@ export default function LanguageSelectionPage() {
               ) : step === 'target' ? (
                 <>
                   <h2 className="text-xl font-bold text-background mb-1">
-                    Je veux apprendre...
+                    {isAddingLanguage ? 'Nouvelle langue à apprendre...' : 'Je veux apprendre...'}
                   </h2>
                   <p className="text-background/70 text-sm flex items-center gap-2">
                     <span className="bg-background/20 px-2 py-0.5 rounded font-bold">{sourceLang?.icon}</span>
@@ -308,28 +341,34 @@ export default function LanguageSelectionPage() {
           </div>
         ) : (
           <div className="space-y-3">
-            {filteredLanguages.map((lang, index) => (
-              <motion.button
-                key={lang.code}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.05 }}
-                onClick={() => step === 'source' ? handleSourceSelect(lang.code) : handleTargetSelect(lang.code)}
-                disabled={isLoading}
-                className="w-full bg-card hover:bg-accent/50 border border-border rounded-2xl p-4 flex items-center justify-between transition-all hover:scale-[1.02] active:scale-95 disabled:opacity-50"
-              >
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-                    <span className="text-2xl">{lang.icon}</span>
+            {filteredLanguages.map((lang, index) => {
+              const isAlreadyLearned = existingLanguages.includes(lang.code) && step === 'target';
+              
+              return (
+                <motion.button
+                  key={lang.code}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: index * 0.05 }}
+                  onClick={() => step === 'source' ? handleSourceSelect(lang.code) : handleTargetSelect(lang.code)}
+                  disabled={isLoading || isAlreadyLearned}
+                  className={`w-full bg-card hover:bg-accent/50 border border-border rounded-2xl p-4 flex items-center justify-between transition-all hover:scale-[1.02] active:scale-95 disabled:opacity-50 ${isAlreadyLearned ? 'opacity-50 cursor-not-allowed' : ''}`}
+                >
+                  <div className="flex items-center gap-4">
+                    <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
+                      <span className="text-2xl">{lang.icon}</span>
+                    </div>
+                    <div className="text-left">
+                      <p className="font-semibold text-foreground">{lang.name}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {isAlreadyLearned ? 'Déjà en cours d\'apprentissage' : lang.code.toUpperCase()}
+                      </p>
+                    </div>
                   </div>
-                  <div className="text-left">
-                    <p className="font-semibold text-foreground">{lang.name}</p>
-                    <p className="text-sm text-muted-foreground">{lang.code.toUpperCase()}</p>
-                  </div>
-                </div>
-                <ChevronRight className="h-5 w-5 text-muted-foreground" />
-              </motion.button>
-            ))}
+                  <ChevronRight className="h-5 w-5 text-muted-foreground" />
+                </motion.button>
+              );
+            })}
           </div>
         )}
       </div>
