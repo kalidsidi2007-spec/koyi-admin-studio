@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { UserPlus, Bell, Users, Sparkles, Settings, LogOut, ChevronRight, RotateCcw } from 'lucide-react';
+import { UserPlus, Bell, Users, Sparkles, LogOut, ChevronRight, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
@@ -99,18 +99,6 @@ export function ProfileActionButtons({
         </Button>
       </motion.div>
 
-      <motion.div whileTap={{ scale: 0.98 }}>
-        <Button
-          variant="outline"
-          className="w-full justify-between gap-3 py-6 rounded-2xl"
-        >
-          <div className="flex items-center gap-3">
-            <Settings className="w-5 h-5" />
-            Paramètres
-          </div>
-          <ChevronRight className="w-5 h-5 text-muted-foreground" />
-        </Button>
-      </motion.div>
 
       <motion.div whileTap={{ scale: 0.98 }}>
         <Button
