@@ -18,7 +18,9 @@ import UserLayout from "./user/pages/UserLayout";
 import UserAuthPage from "./user/pages/UserAuthPage";
 import WelcomePage from "./user/pages/WelcomePage";
 import HomePage from "./user/pages/HomePage";
-import LanguageSelectionPage from "./user/pages/LanguageSelectionPage";
+import SourceLanguagePage from "./user/pages/SourceLanguagePage";
+import TargetLanguagePage from "./user/pages/TargetLanguagePage";
+import LevelSelectionPage from "./user/pages/LevelSelectionPage";
 import CoursesPage from "./user/pages/CoursesPage";
 import LeaderboardPage from "./user/pages/LeaderboardPage";
 import CreationPage from "./user/pages/CreationPage";
@@ -62,7 +64,9 @@ const App = () => (
               <Route path="/app" element={<UserLayout />}>
                 <Route index element={<UserAuthPage />} />
                 <Route path="welcome" element={<WelcomePage />} />
-                <Route path="select-language" element={<LanguageSelectionPage />} />
+                <Route path="choose-source-language" element={<SourceLanguagePage />} />
+                <Route path="choose-target-language" element={<TargetLanguagePage />} />
+                <Route path="choose-level" element={<LevelSelectionPage />} />
                 <Route path="home" element={<HomePage />} />
                 <Route path="courses" element={<CoursesPage />} />
                 <Route path="dojo" element={<DojoPage />} />
