@@ -68,8 +68,8 @@ export default function WelcomePage() {
           </motion.div>
 
           {/* Mascot image - Iako statique avec animation de salutation */}
-          <div className="relative">
-            <img alt="Iako - la mascotte de Koyi" src="/lovable-uploads/aad208a2-e712-4f64-8434-d1c4518ba7df.png" className="w-72 h-72 object-contain drop-shadow-2xl border-8 border-none" />
+          <div className="relative -ml-8">
+            <img alt="Lako - la mascotte de Koyi" src="/lovable-uploads/aad208a2-e712-4f64-8434-d1c4518ba7df.png" className="w-72 h-72 object-contain drop-shadow-2xl border-8 border-none" />
             {/* Animation de main qui salue */}
             <motion.div animate={{
             rotate: [0, 20, -10, 20, 0],
