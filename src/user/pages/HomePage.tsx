@@ -60,7 +60,7 @@ export default function HomePage() {
         setIsReady(true);
       } else {
         // No preferences in DB, redirect to language selection
-        navigate('/app/select-language', { replace: true });
+        navigate('/app/welcome', { replace: true });
       }
     };
 
