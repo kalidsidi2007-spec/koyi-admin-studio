@@ -42,7 +42,7 @@ export default function WelcomePage() {
         duration: 0.5,
         ease: "easeOut"
       }} className="relative mb-8">
-          {/* Speech bubble */}
+          {/* Speech bubble avec message complet */}
           <motion.div initial={{
           opacity: 0,
           y: 10,
@@ -54,13 +54,16 @@ export default function WelcomePage() {
         }} transition={{
           delay: 0.4,
           duration: 0.4
-        }} className="absolute -top-4 right-0 transform translate-x-1/4">
-            <div className="relative bg-white rounded-2xl px-5 py-3 shadow-lg border-2 border-foreground/10">
-              <p className="text-foreground font-bold text-lg whitespace-nowrap">
-                Salut, je suis Iako !
+        }} className="absolute -top-8 right-0 transform translate-x-1/4">
+            <div className="relative bg-gradient-to-br from-primary via-primary to-primary/90 rounded-2xl px-5 py-4 shadow-xl border-2 border-primary-foreground/20 max-w-[260px]">
+              <p className="text-primary-foreground font-bold text-base leading-relaxed">
+                Salut, je suis <span className="text-amber-200">Lako</span> ! 👋
+              </p>
+              <p className="text-primary-foreground/90 text-sm mt-1 leading-relaxed">
+                C'est parti pour <span className="font-semibold text-amber-200">3 petites questions</span> puis on passe à ton premier cours..
               </p>
               {/* Speech bubble tail */}
-              <div className="absolute -bottom-2 left-8 w-4 h-4 bg-white border-r-2 border-b-2 border-foreground/10 transform rotate-45" />
+              <div className="absolute -bottom-2 left-8 w-4 h-4 bg-primary border-r-2 border-b-2 border-primary-foreground/10 transform rotate-45" />
             </div>
           </motion.div>
 
@@ -104,9 +107,6 @@ export default function WelcomePage() {
           <h1 className="text-2xl font-bold text-foreground mb-2">
             Bienvenue sur Koyi ! 🎉
           </h1>
-          <p className="text-muted-foreground">
-            Je vais t'aider à apprendre les langues du Niger de façon fun et efficace.
-          </p>
         </motion.div>
 
         {/* Continue button */}
