@@ -55,7 +55,7 @@ export default function WelcomePage() {
           delay: 0.4,
           duration: 0.4
         }} className="absolute -top-8 right-0 transform translate-x-1/4">
-            <div className="relative bg-gradient-to-br from-primary via-primary to-primary/90 rounded-2xl px-5 py-4 shadow-xl border-2 border-primary-foreground/20 max-w-[260px]">
+            <div className="relative bg-gradient-to-br from-primary via-primary to-primary/90 rounded-2xl shadow-xl border-primary-foreground/20 max-w-[260px] px-[7px] py-[15px] mx-0 my-0 pb-0 pr-0 pl-[19px] pt-[12px] border-0">
               <p className="text-primary-foreground font-bold text-base leading-relaxed">
                 Salut, je suis <span className="text-amber-200">Lako</span> ! 👋
               </p>
@@ -69,25 +69,17 @@ export default function WelcomePage() {
 
           {/* Mascot image - Iako statique avec animation de salutation */}
           <div className="relative">
-            <img 
-              alt="Iako - la mascotte de Koyi" 
-              className="w-72 h-72 object-contain drop-shadow-2xl" 
-              src="/lovable-uploads/aad208a2-e712-4f64-8434-d1c4518ba7df.png" 
-            />
+            <img alt="Iako - la mascotte de Koyi" className="w-72 h-72 object-contain drop-shadow-2xl" src="/lovable-uploads/aad208a2-e712-4f64-8434-d1c4518ba7df.png" />
             {/* Animation de main qui salue */}
-            <motion.div
-              animate={{
-                rotate: [0, 20, -10, 20, 0],
-                scale: [1, 1.15, 1, 1.15, 1]
-              }}
-              transition={{
-                duration: 1,
-                repeat: Infinity,
-                repeatDelay: 2,
-                ease: "easeInOut"
-              }}
-              className="absolute top-14 right-6 text-4xl origin-bottom"
-            >
+            <motion.div animate={{
+            rotate: [0, 20, -10, 20, 0],
+            scale: [1, 1.15, 1, 1.15, 1]
+          }} transition={{
+            duration: 1,
+            repeat: Infinity,
+            repeatDelay: 2,
+            ease: "easeInOut"
+          }} className="absolute top-14 right-6 text-4xl origin-bottom">
               👋
             </motion.div>
           </div>
