@@ -64,17 +64,30 @@ export default function WelcomePage() {
             </div>
           </motion.div>
 
-          {/* Mascot image - Iako with running pose */}
-          <motion.div animate={{
-          y: [0, -12, 0],
-          rotate: [-2, 2, -2]
-        }} transition={{
-          duration: 1.5,
-          repeat: Infinity,
-          ease: "easeInOut"
-        }}>
-            <img alt="Iako - la mascotte de Koyi" className="w-72 h-72 object-contain drop-shadow-2xl" src="/lovable-uploads/aad208a2-e712-4f64-8434-d1c4518ba7df.png" />
-          </motion.div>
+          {/* Mascot image - Iako statique avec animation de salutation */}
+          <div className="relative">
+            <img 
+              alt="Iako - la mascotte de Koyi" 
+              className="w-72 h-72 object-contain drop-shadow-2xl" 
+              src="/lovable-uploads/aad208a2-e712-4f64-8434-d1c4518ba7df.png" 
+            />
+            {/* Animation de main qui salue */}
+            <motion.div
+              animate={{
+                rotate: [0, 20, -10, 20, 0],
+                scale: [1, 1.15, 1, 1.15, 1]
+              }}
+              transition={{
+                duration: 1,
+                repeat: Infinity,
+                repeatDelay: 2,
+                ease: "easeInOut"
+              }}
+              className="absolute top-14 right-6 text-4xl origin-bottom"
+            >
+              👋
+            </motion.div>
+          </div>
         </motion.div>
 
         {/* Welcome text */}
