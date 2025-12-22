@@ -79,7 +79,7 @@ export default function WelcomePage() {
             repeat: Infinity,
             repeatDelay: 2,
             ease: "easeInOut"
-          }} className="absolute top-14 right-6 text-4xl origin-bottom">
+          }} className="absolute top-14 right-6 text-4xl origin-bottom px-[85px] py-[26px]">
               👋
             </motion.div>
           </div>
