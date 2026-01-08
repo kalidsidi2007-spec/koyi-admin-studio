@@ -1,18 +1,22 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '@/hooks/useAuth';
+import { useAdminCheck } from '@/hooks/useAdminCheck';
 import AdminDashboard from './AdminDashboard';
 import { Loader2 } from 'lucide-react';
 
 const AdminIndexPage = () => {
-  const { user, loading } = useAuth();
+  const { user, isAdmin, loading } = useAdminCheck();
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (!loading && !user) {
-      navigate('/admin/auth');
+    if (!loading) {
+      if (!user) {
+        navigate('/admin/auth');
+      } else if (!isAdmin) {
+        navigate('/app'); // Redirect non-admins to user app
+      }
     }
-  }, [user, loading, navigate]);
+  }, [user, isAdmin, loading, navigate]);
 
   if (loading) {
     return (
@@ -22,7 +26,7 @@ const AdminIndexPage = () => {
     );
   }
 
-  if (!user) return null;
+  if (!user || !isAdmin) return null;
 
   return <AdminDashboard />;
 };
